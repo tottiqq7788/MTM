@@ -94,7 +94,7 @@ enum ScreenshotShareCompletionTests {
             }
         }
         let session = Session()
-        let endpoint = URL(string: "https://example.com")!
+        let endpoint: URL? = URL(string: "https://example.com")
         let decoder = JSONDecoder()
         var removedRecordIDs = Set<String>()
         var records: [ScreenshotShareRecord] = []
@@ -206,7 +206,7 @@ enum ScreenshotShareCompletionTests {
     typealias ScreenshotQuickPreviewController = Controller
 
     @MainActor class UploadState {
-        let defaultsName = "vorss.tests.screenshot-shortcut.\(UUID().uuidString)"
+        let defaultsName = "mtm.tests.screenshot-shortcut.\(UUID().uuidString)"
         let defaults: UserDefaults
         let strings = ScreenshotFeatureStrings.enUS
         var uploadingCaptureID: UUID?

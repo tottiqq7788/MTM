@@ -11,7 +11,7 @@ import Foundation
 /// Native SwiftUI rendering and physical keyboard delivery remain integration checks.
 enum ShortcutClearingTests {
     enum UserDefaults {
-        static let suiteName = "vorss.tests.shortcut-clearing.\(UUID().uuidString)"
+        static let suiteName = "mtm.tests.shortcut-clearing.\(UUID().uuidString)"
         static let standard = Foundation.UserDefaults(suiteName: suiteName)!
         static func reopened() -> Foundation.UserDefaults {
             Foundation.UserDefaults(suiteName: suiteName)!

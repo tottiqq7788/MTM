@@ -197,7 +197,7 @@ enum FeatureCatalogTests {
         // 2s window made the gesture impossible for anyone pressing Escape
         // slower than once per two seconds (#697).
         let cleaningSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/CleaningMode/CleaningModeManager.swift",
+            contentsOfFile: "Sources/MTM/Services/CleaningMode/CleaningModeManager.swift",
             encoding: .utf8)) ?? ""
         let cleaningCode = cleaningSource
             .components(separatedBy: "\n")
@@ -520,7 +520,7 @@ enum FeatureCatalogTests {
         suite.expect(AppFeature.switcher.availabilityKey == "featureAvailable.switcher",
                "availability key derives from the raw value")
 
-        let installSuiteName = "com.vorssaint.tests.feature-install.\(UUID().uuidString)"
+        let installSuiteName = "com.mtm.tests.feature-install.\(UUID().uuidString)"
         if let installDefaults = UserDefaults(suiteName: installSuiteName) {
             func savedValues() -> [String: Any] {
                 installDefaults.persistentDomain(forName: installSuiteName) ?? [:]
@@ -553,7 +553,7 @@ enum FeatureCatalogTests {
         } else {
             suite.expect(false, "feature install defaults suite can be created")
         }
-        let runtimeSource = (try? String(contentsOfFile: "Sources/Vorssaint/App/FeatureRuntime.swift",
+        let runtimeSource = (try? String(contentsOfFile: "Sources/MTM/App/FeatureRuntime.swift",
                                          encoding: .utf8)) ?? ""
         suite.expect(runtimeSource.contains(
             "setAvailable(AppFeature.allCases, available, enablingFirstInstalls: false)"),
@@ -595,7 +595,7 @@ enum FeatureCatalogTests {
                 && (AppFeature.availabilityDefaults[AppFeature.notchMascot.availabilityKey] as? Bool) == false
                 && (AppFeature.availabilityDefaults[AppFeature.quitApps.availabilityKey] as? Bool) == false,
                "features added after the list was frozen wait on the Features page instead of installing themselves")
-        let linearScrollSuiteName = "com.vorssaint.tests.linear-scroll-availability.\(UUID().uuidString)"
+        let linearScrollSuiteName = "com.mtm.tests.linear-scroll-availability.\(UUID().uuidString)"
         if let linearDefaults = UserDefaults(suiteName: linearScrollSuiteName) {
             Defaults.migrateLinearScrollAvailability(in: linearDefaults)
             suite.expect(linearDefaults.object(forKey: AppFeature.linearScroll.availabilityKey) == nil,
@@ -613,7 +613,7 @@ enum FeatureCatalogTests {
             suite.expect(false, "linear scrolling availability suite can be created")
         }
 
-        let watchSuiteName = "com.vorssaint.tests.notch-watch-availability.\(UUID().uuidString)"
+        let watchSuiteName = "com.mtm.tests.notch-watch-availability.\(UUID().uuidString)"
         if let watchDefaults = UserDefaults(suiteName: watchSuiteName) {
             Defaults.migrateNotchWatchAvailability(in: watchDefaults)
             suite.expect(watchDefaults.object(forKey: AppFeature.notchWatch.availabilityKey) == nil,
@@ -668,7 +668,7 @@ enum FeatureCatalogTests {
                "an uninstalled feature is never offered")
         // The scroll axes migration saves the horizontal switch on every Mac
         // at launch, before any registered default exists.
-        let migratedAxesSuiteName = "com.vorssaint.tests.never-switched-on.\(UUID().uuidString)"
+        let migratedAxesSuiteName = "com.mtm.tests.never-switched-on.\(UUID().uuidString)"
         if let migratedAxesDefaults = UserDefaults(suiteName: migratedAxesSuiteName) {
             Defaults.migrateScrollInverterAxes(in: migratedAxesDefaults)
             let migrated = migratedAxesDefaults.persistentDomain(forName: migratedAxesSuiteName) ?? [:]
@@ -682,7 +682,7 @@ enum FeatureCatalogTests {
         }
         suite.expect(SettingsBackupSupport.exportKeys().contains(DefaultsKey.featureHubKeptFeatures),
                "features someone chose to keep travel in backups, so a restored Mac never offers them again")
-        let hubUndoSource = (try? String(contentsOfFile: "Sources/Vorssaint/UI/Settings/FeatureHubSettings.swift",
+        let hubUndoSource = (try? String(contentsOfFile: "Sources/MTM/UI/Settings/FeatureHubSettings.swift",
                                          encoding: .utf8)) ?? ""
         suite.expect(hubUndoSource.contains("setAvailable(batch, true, enablingFirstInstalls: false)"),
                "undoing the offer reinstalls without switching on what was never on")
@@ -716,7 +716,7 @@ enum FeatureCatalogTests {
             "appManagement", "calendar",
         ], "permission portal contains every supported permission")
         let onboardingViewSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Onboarding/OnboardingView.swift",
+            contentsOfFile: "Sources/MTM/UI/Onboarding/OnboardingView.swift",
             encoding: .utf8)) ?? ""
         suite.expect(onboardingViewSource.contains("let features = Set(AppFeature.allCases.filter(\\.isAvailable))")
                 && onboardingViewSource.contains("_selectedFeatures = State(initialValue: features)"),
@@ -760,10 +760,10 @@ enum FeatureCatalogTests {
                "no first-run preset installs a feature whose hardware the Mac may lack")
 
         let featureHubSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/FeatureHubSettings.swift",
+            contentsOfFile: "Sources/MTM/UI/Settings/FeatureHubSettings.swift",
             encoding: .utf8)) ?? ""
         let onboardingFeatureSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Onboarding/OnboardingView.swift",
+            contentsOfFile: "Sources/MTM/UI/Onboarding/OnboardingView.swift",
             encoding: .utf8)) ?? ""
         suite.expect(featureHubSource.contains("installBlockedReason")
                 && onboardingFeatureSource.contains("installBlockedReason"),
@@ -803,7 +803,7 @@ enum FeatureCatalogTests {
         // check: it keeps the eager stack and the preview above the scroll
         // view, not the scrolling itself.
         let monitorSettingsSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/MonitorSettings.swift",
+            contentsOfFile: "Sources/MTM/UI/Settings/MonitorSettings.swift",
             encoding: .utf8)) ?? ""
         let compactMonitorBody = compactMember("var body: some View {", in: monitorSettingsSource)
         let monitorPreviewAboveScroll: Bool = {
@@ -934,7 +934,7 @@ enum FeatureCatalogTests {
             applicationsURLs: []) == nil,
             "missing application-domain resolutions fail closed")
         let installerFixture = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vorss-installer-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mtm-installer-\(UUID().uuidString)", isDirectory: true)
         let installerFM = InstallerFileManager(root: installerFixture)
         let installerApp = URL(fileURLWithPath: "/Volumes/Installer/Example.app")
         let missingUserDestination = installerFM.userApplications!
@@ -1449,7 +1449,7 @@ enum FeatureCatalogTests {
                 && decodedLegacyFanSnapshot?.temperatures == nil,
                "fan snapshots remain compatible with an older installed helper")
 
-        let fanMigrationSuite = "com.vorssaint.tests.fan-migration.\(UUID().uuidString)"
+        let fanMigrationSuite = "com.mtm.tests.fan-migration.\(UUID().uuidString)"
         if let fanMigration = UserDefaults(suiteName: fanMigrationSuite) {
             fanMigration.set(true, forKey: DefaultsKey.monitorShowFanControlBeta)
             Defaults.migrateFanControlVisibility(in: fanMigration)
@@ -1919,7 +1919,7 @@ enum FeatureCatalogTests {
                "WindowServer is protected")
         suite.expect(KillProcessSupport.isProtected(pid: 9999, name: "loginwindow", path: "/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow"),
                "loginwindow is protected")
-        suite.expect(KillProcessSupport.isProtected(pid: ProcessInfo.processInfo.processIdentifier, name: "Vorssaint"),
+        suite.expect(KillProcessSupport.isProtected(pid: ProcessInfo.processInfo.processIdentifier, name: "MTM"),
                "current app PID is protected")
         suite.expect(!KillProcessSupport.isProtected(pid: 12345, name: "Safari", path: "/Applications/Safari.app/Contents/MacOS/Safari"),
                "ordinary user app is not protected")
@@ -2055,7 +2055,7 @@ enum FeatureCatalogTests {
                    !$0.permissions.contains(.accessibility)
                },
                "battery and quiet needs no accessibility permission at all")
-        let firstRunSuiteName = "com.vorssaint.tests.first-run.\(UUID().uuidString)"
+        let firstRunSuiteName = "com.mtm.tests.first-run.\(UUID().uuidString)"
         if let firstRunDefaults = UserDefaults(suiteName: firstRunSuiteName) {
             firstRunDefaults.register(defaults: AppFeature.availabilityDefaults)
             FeaturePreset.prepareFirstRunAvailability(in: firstRunDefaults)
@@ -2528,7 +2528,7 @@ enum FeatureCatalogTests {
         // AppKit reached from below the line would be a main thread violation
         // on every hotplug, wake and panel open.
         let brightnessSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/Display/BrightnessService.swift",
+            contentsOfFile: "Sources/MTM/Services/Display/BrightnessService.swift",
             encoding: .utf8)) ?? ""
         let brightnessWorkQueueHalf = brightnessSource
             .components(separatedBy: "// MARK: - Rebuild (work queue)").last ?? ""
@@ -2737,8 +2737,8 @@ enum FeatureCatalogTests {
                 && !SettingsBackupSupport.exportKeys().contains(
                     DefaultsKey.brightnessExtendedDimmingPaths),
                "the per-monitor extended dimming choice stays on this Mac")
-        for surface in ["Sources/Vorssaint/UI/Settings/EnergySettings.swift",
-                        "Sources/Vorssaint/UI/MenuPanel/BrightnessSection.swift"] {
+        for surface in ["Sources/MTM/UI/Settings/EnergySettings.swift",
+                        "Sources/MTM/UI/MenuPanel/BrightnessSection.swift"] {
             let source = (try? String(contentsOfFile: surface, encoding: .utf8)) ?? ""
             suite.expect(source.contains("SoftwareDimmingButton(display: display"),
                    "\(surface) offers the software dimming choice on its display rows")

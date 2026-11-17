@@ -1,0 +1,38 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-RENAME-001",
+  "name": "把产品名改为 MTM 并断开原项目身份",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "allowed_scope": [
+    "产品显示名、本地化文案、bundle id、构建产物名、源码目录名、内部队列名",
+    "指向原项目网站、仓库、赞助、反馈和临时分享服务的地址",
+    "商标图标替换为不沿用原标识的简单标记"
+  ],
+  "out_of_scope": [
+    "删除或改写 SPDX 与 Copyright (C) 2026 版权声明",
+    "更换 GPL-3.0-or-later",
+    "发明一个尚不存在的官网、更新源或分享服务",
+    "功能行为重构"
+  ],
+  "must_preserve": [
+    "每个源文件既有的 SPDX 与版权行",
+    "无自有远程时不向原项目检查更新、不上传截图或反馈"
+  ],
+  "must_reject": [
+    "继续以原产品名作为应用名或 bundle id",
+    "把原作者的网站、仓库或分享域名当作本产品的官方地址"
+  ],
+  "acceptance_criteria": [
+    "除版权声明和被明确保留的法律说明外，产品名称为 MTM",
+    "bundle id 不再使用 com.mtm",
+    "审计脚本通过"
+  ],
+  "stop_conditions": [
+    "若改名会删除版权声明，停止",
+    "若必须编造新的线上服务才能编译，改为关闭该网络入口"
+  ],
+  "required_evidence": ["static"]
+}

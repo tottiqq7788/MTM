@@ -146,7 +146,7 @@ enum MonitorVolumeKeySettingsTests {
         let defaults = MonitorVolumeKeySettings(stepPercent: .nan, minimumPercent: -1, maximumPercent: 0)
         suite.expect(defaults.stepPercent == 6.25 && defaults.minimumPercent == 0 && defaults.maximumPercent == 100,
                      "invalid or missing preferences use the standard grid and full range")
-        let domain = "vorss.tests.monitor-volume-keys.\(UUID().uuidString)"
+        let domain = "mtm.tests.monitor-volume-keys.\(UUID().uuidString)"
         if let preferences = UserDefaults(suiteName: domain) {
             defer { preferences.removePersistentDomain(forName: domain) }
             preferences.set(10.0, forKey: DefaultsKey.ddcVolumeStep)

@@ -1,6 +1,36 @@
 {
   "schema_version": "semantic-map:v0.1",
-  "l0_rules": [],
-  "l1_responsibilities": [],
-  "l2_components": []
+  "l0_rules": [
+    {
+      "id": "L0-MTM-001",
+      "name": "产品名称是 MTM",
+      "status": "approved",
+      "statement": "本仓库对外产品名是 MTM。不得再使用原产品名作为应用名、bundle id、签名身份、菜单栏标识或官方更新与分享地址。GPL-3.0-or-later 与既有版权声明保持不变，版权人姓名不是产品名。",
+      "source_refs": ["user-instruction-2026-11-18"]
+    }
+  ],
+  "l1_responsibilities": [
+    {
+      "id": "L1-MTM-001",
+      "name": "产品身份",
+      "status": "approved",
+      "responsibility": "应用显示名、bundle id、构建产物名和关于界面只表达 MTM，不把本构建指向原项目的网站、仓库、赞助或分享服务。",
+      "l0_refs": ["L0-MTM-001"],
+      "owners": ["implementation_owner"]
+    }
+  ],
+  "l2_components": [
+    {
+      "id": "L2-MTM-001",
+      "name": "身份与构建入口",
+      "status": "approved",
+      "l1_refs": ["L1-MTM-001"],
+      "selectors": [
+        "Sources/MTM/Core/AppInfo.swift",
+        "build.sh",
+        "Package.swift",
+        "Resources/Info.plist"
+      ]
+    }
+  ]
 }
