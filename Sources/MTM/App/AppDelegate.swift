@@ -1691,10 +1691,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             menu.addItem(shelfItem)
         }
 
-        let updatesItem = NSMenuItem(title: strings.menuCheckUpdates, action: #selector(menuCheckUpdates), keyEquivalent: "")
-        updatesItem.target = self
-        menu.addItem(updatesItem)
-
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: strings.menuQuit, action: #selector(quitApp), keyEquivalent: "q")
@@ -1744,11 +1740,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc private func menuOpenShelf() {
         ShelfService.shared.expandDocked()
-    }
-
-    @objc private func menuCheckUpdates() {
-        UpdateService.shared.check(manual: true)
-        openSettingsWindow()
     }
 
     @objc private func quitApp() {
@@ -2210,15 +2201,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
     }
 
-    /// Beta updates only introduce their new feature; other update surfaces
-    /// retain their own release gates.
+    /// What's New, the feature tour, support, and the update showcase stay closed.
     private func presentUpdateIntros() {
-        if showWhatsNewIfNeeded() { return }
-        if showUpdateHighlightsIfNeeded() { return }
-        if !AppInfo.isBeta {
-            if showSupportUpdateIntroIfNeeded() { return }
-            if showUpdateShowcaseIntroIfNeeded() { return }
-        }
         showBrightnessUpdatePromptIfNeeded()
     }
 

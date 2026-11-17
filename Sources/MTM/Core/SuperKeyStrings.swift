@@ -356,7 +356,7 @@ extension SuperKeyStrings {
     static let zhTW = SuperKeyStrings(
         pageTitle: "超級鍵",
         hubDescription: "把一個按鍵變成你選擇的修飾鍵組合。",
-        enableToggle: "將此鍵用作 Super 鍵",
+        enableToggle: "將此鍵用作超級鍵",
         enableCaption: "按住它再按任何鍵。請在下方選擇一個或多個修飾鍵。",
         modifierKeysNote: "請在系統設定 › 鍵盤 › 輔助按鍵中將此按鍵保留為預設動作。",
         sourceKey: "要按住的按鍵",
@@ -380,7 +380,7 @@ extension SuperKeyStrings {
     static let zhHK = SuperKeyStrings(
         pageTitle: "超級鍵",
         hubDescription: "將一個按鍵變成你揀嘅修飾鍵組合。",
-        enableToggle: "將此鍵用作 Super 鍵",
+        enableToggle: "將此鍵用作超級鍵",
         enableCaption: "按住佢再撳任何鍵。喺下面揀一個或多個修飾鍵。",
         modifierKeysNote: "請喺系統設定 › 鍵盤 › 輔助按鍵入面將呢個按鍵保留為預設動作。",
         sourceKey: "要按住嘅按鍵",

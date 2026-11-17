@@ -127,7 +127,7 @@ extension AppearanceStrings {
         system: "跟随系统",
         light: "浅色",
         dark: "深色",
-        liquidGlass: "Liquid Glass"
+        liquidGlass: "液态玻璃"
     )
 
     static let zhTW = AppearanceStrings(
@@ -135,7 +135,7 @@ extension AppearanceStrings {
         system: "跟隨系統",
         light: "淺色",
         dark: "深色",
-        liquidGlass: "Liquid Glass"
+        liquidGlass: "液態玻璃"
     )
 
     static let zhHK = AppearanceStrings(
@@ -143,7 +143,7 @@ extension AppearanceStrings {
         system: "跟隨系統",
         light: "淺色",
         dark: "深色",
-        liquidGlass: "Liquid Glass"
+        liquidGlass: "液態玻璃"
     )
     static let uk = AppearanceStrings(
         label: "Вигляд",

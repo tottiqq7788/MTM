@@ -144,20 +144,20 @@ extension FinderRenameFeatureStrings {
     )
 
     static let zhTW = FinderRenameFeatureStrings(
-        pageTitle: "Finder 快捷鍵",
+        pageTitle: "訪達快捷鍵",
         hubTitle: "重新命名快捷鍵",
         hubDescription: "使用你選擇的快捷鍵重新命名所選檔案或資料夾。",
         enableLabel: "使用快捷鍵重新命名",
-        caption: "快捷鍵只會在 Finder 中生效，不會影響文字欄位。F2 會當作一般按鍵使用；如果它用來調整亮度，請按 Fn-F2 或選擇其他快捷鍵。",
+        caption: "快捷鍵只會在訪達中生效，不會影響文字欄位。F2 會當作一般按鍵使用；如果它用來調整亮度，請按 Fn-F2 或選擇其他快捷鍵。",
         shortcutLabel: "重新命名"
     )
 
     static let zhHK = FinderRenameFeatureStrings(
-        pageTitle: "Finder 快捷鍵",
+        pageTitle: "訪達快捷鍵",
         hubTitle: "重新命名快捷鍵",
         hubDescription: "使用你選擇的快捷鍵重新命名所選檔案或資料夾。",
         enableLabel: "使用快捷鍵重新命名",
-        caption: "快捷鍵只會在 Finder 生效，不會影響文字欄位。F2 會當作一般按鍵使用；如果它用來調校亮度，請按 Fn-F2 或選擇其他快捷鍵。",
+        caption: "快捷鍵只會在訪達生效，不會影響文字欄位。F2 會當作一般按鍵使用；如果它用來調校亮度，請按 Fn-F2 或選擇其他快捷鍵。",
         shortcutLabel: "重新命名"
     )
     static let uk = FinderRenameFeatureStrings(

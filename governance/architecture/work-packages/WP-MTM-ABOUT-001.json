@@ -1,0 +1,37 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-ABOUT-001",
+  "name": "收起新功能、支持和关于页更新入口，版本改为 1.0.0",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "allowed_scope": [
+    "设置侧栏的新功能和支持页面入口",
+    "关于页的更新板块、重看介绍和新功能导览",
+    "菜单栏的检查更新项和启动时的新功能、导览、支持弹窗",
+    "Info.plist 的短版本和构建号"
+  ],
+  "out_of_scope": [
+    "删除版权声明",
+    "改写功能安装开关",
+    "发明新的更新服务器"
+  ],
+  "must_preserve": [
+    "关于页上方的应用名和版本",
+    "L0-MTM-001 的产品名和版权约束"
+  ],
+  "must_reject": [
+    "把版本继续显示为 3.4.4",
+    "在关于页保留更新检查、重看介绍或新功能导览"
+  ],
+  "acceptance_criteria": [
+    "Info.plist 短版本为 1.0.0，构建号为 1",
+    "设置侧栏不再列出新功能和支持",
+    "关于页保留版本，不显示更新板块和两个重看按钮"
+  ],
+  "stop_conditions": [
+    "若改动会删除版权声明，停止"
+  ],
+  "required_evidence": ["static"]
+}

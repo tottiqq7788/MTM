@@ -343,7 +343,7 @@ extension DiskImageInstallerStrings {
         verificationFailedBody: "這部 Mac 無法驗證此 App，因此沒有安裝。",
         alreadyInstalledBodyFormat: "%@ 已在「應用程式」中。",
         trashDownloadOption: "將下載檔案移到垃圾桶",
-        revealAppOption: "在 Finder 中顯示已安裝的 App",
+        revealAppOption: "在訪達中顯示已安裝的 App",
         installedKeptDownloadBodyFormat: "%@ 已可在%@中使用。磁碟映像檔已退出，下載檔案已保留。",
         installingFormat: "正在安裝 %@…"
     )
@@ -366,7 +366,7 @@ extension DiskImageInstallerStrings {
         verificationFailedBody: "這部 Mac 無法驗證此 App，因此沒有安裝。",
         alreadyInstalledBodyFormat: "%@ 已在「應用程式」中。",
         trashDownloadOption: "將下載檔案移到垃圾桶",
-        revealAppOption: "在 Finder 中顯示已安裝的 App",
+        revealAppOption: "在訪達中顯示已安裝的 App",
         installedKeptDownloadBodyFormat: "%@ 已可在%@中使用。磁碟映像檔已退出，下載檔案已保留。",
         installingFormat: "正在安裝 %@…"
     )

@@ -109,50 +109,23 @@ enum UpdateIntroFlowTests {
             DispatchQueue.main.drain()
             suite.expect(DispatchQueue.main.jobs.isEmpty, "intro transitions settle without a loop")
         }
-        for version in ["3.4.4", "3.4.5"] {
+        for version in ["1.0.0", "3.4.4", "3.4.5"] {
             for previous in [nil, "3.3.2", "3.4.0-beta.1"] as [String?] {
                 let host = reset(version)
                 UserDefaults.standard.set(previous, forKey: DefaultsKey.updateHighlightsSeenVersion)
-                // Older beta onboarding prematurely saved this value.
                 UserDefaults.standard.set("3.4.0", forKey: DefaultsKey.supportUpdateIntroVersion)
                 host.presentUpdateIntros()
-                suite.expect(host.shown == ["tour"], "stable upgraders see the tour first")
-                close(host.updateHighlightsWindow, in: host)
-                suite.expect(host.shown == ["tour", "support"], "finishing the tour opens only support next")
-                suite.expect(!host.windowShouldClose(host.supportIntroWindow!), "support waits for its Done action")
-                host.supportIntroCanClose = true
-                suite.expect(host.windowShouldClose(host.supportIntroWindow!), "Done allows support to close")
-                close(host.supportIntroWindow, in: host)
-                for nextVersion in [version, "3.4.20", "3.4.21"] {
-                    AppInfo.version = nextVersion
-                    let relaunch = Host()
-                    relaunch.presentUpdateIntros()
-                    suite.expect(relaunch.shown == ["finished"], "completed intros never repeat on relaunch or later hotfixes")
-                }
+                suite.expect(host.shown == ["finished"]
+                        && host.updateHighlightsWindow == nil
+                        && host.supportIntroWindow == nil
+                        && host.whatsNewWindow == nil,
+                       "launch does not open the tour, support, or what's new")
             }
         }
-        // Finishing both intros in the previous stable still allows the new invitation once.
-        let updated = reset("3.4.4")
-        UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)
-        UserDefaults.standard.set("3.4.3-support", forKey: DefaultsKey.supportUpdateIntroVersion)
-        updated.presentUpdateIntros()
-        suite.expect(updated.shown == ["support"], "3.4.3 users see the next support page in 3.4.4")
-        updated.supportIntroCanClose = true
-        close(updated.supportIntroWindow, in: updated)
-        AppInfo.version = "3.4.5"
-        let afterSupport = Host()
-        afterSupport.presentUpdateIntros()
-        suite.expect(afterSupport.shown == ["finished"], "the next support page does not repeat in later patches")
-
         let beta = reset("3.4.0-beta.7")
         beta.markOnboardingComplete()
         suite.expect(UserDefaults.standard.string(forKey: DefaultsKey.supportUpdateIntroVersion) == nil,
                      "beta onboarding cannot consume the future stable support screen")
-        AppInfo.version = "3.4.4"
-        let upgraded = Host()
-        upgraded.presentUpdateIntros()
-        close(upgraded.updateHighlightsWindow, in: upgraded)
-        suite.expect(upgraded.shown == ["tour", "support"], "a fresh beta install gets both intros on stable upgrade")
 
         for version in ["3.4.0-beta.7", "3.4.0", "3.4.2"] {
             let host = reset(version)
@@ -167,33 +140,6 @@ enum UpdateIntroFlowTests {
                              "manual review never consumes automatic launch markers")
             }
         }
-        for version in ["3.4.4", "3.4.5"] {
-            let clean = reset(version)
-            clean.markOnboardingComplete()
-            AppInfo.version = "3.4.20"
-            clean.presentUpdateIntros()
-            suite.expect(clean.shown == ["finished"], "fresh stable onboarding does not repeat introductions after a hotfix")
-        }
-        let partial = reset("3.4.4")
-        partial.presentUpdateIntros()
-        close(partial.updateHighlightsWindow, in: partial)
-        partial.isTerminating = true
-        close(partial.supportIntroWindow, in: partial)
-        AppInfo.version = "3.4.5"
-        let resumed = Host()
-        resumed.presentUpdateIntros()
-        suite.expect(resumed.shown == ["support"], "a hotfix resumes only the unfinished support page")
-        close(resumed.supportIntroWindow, in: resumed)
-        AppInfo.version = "3.4.20"
-        let completed = Host()
-        completed.presentUpdateIntros()
-        suite.expect(completed.shown == ["finished"], "finishing the remaining page prevents later repeats")
-        let interrupted = reset("3.4.0")
-        interrupted.presentUpdateIntros()
-        interrupted.isTerminating = true
-        close(interrupted.updateHighlightsWindow, in: interrupted)
-        suite.expect(UserDefaults.standard.string(forKey: DefaultsKey.updateHighlightsSeenVersion) == nil,
-                     "quitting during the tour does not consume it")
         let quittingReview = reset("3.4.0-beta.7")
         quittingReview.showUpdateHighlights(isReview: true)
         quittingReview.isTerminating = true
@@ -275,48 +221,33 @@ enum UpdateIntroFlowTests {
         UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)
         UserDefaults.standard.set("3.4.3-support", forKey: DefaultsKey.supportUpdateIntroVersion)
         launch(stable, previous: "3.4.3")
-        suite.expect(stable.shown == ["whatsNew 3.4.3"], "an update opens What's New before every other intro")
-        close(stable.whatsNewWindow, stable)
-        suite.expect(stable.shown == ["whatsNew 3.4.3", "support"], "the next support page follows What's New even after the old invitation was seen")
-        suite.expect(UserDefaults.standard.string(forKey: pendingKey) == nil
-                        && UserDefaults.standard.string(forKey: DefaultsKey.whatsNewSeenVersion) == "3.4.4",
-                     "closing What's New consumes the update")
-        suite.expect(UserDefaults.standard.string(forKey: DefaultsKey.whatsNewKnownFeatures)
-                        == WhatsNewInfo.knownFeaturesValue,
-                     "closing What's New records the features this version has")
-        stable.supportIntroCanClose = true
-        close(stable.supportIntroWindow, stable)
-        let relaunch = Host()
-        launch(relaunch, previous: "3.4.4")
-        suite.expect(relaunch.shown == ["finished"], "What's New never repeats for the same update")
+        suite.expect(stable.shown == ["finished"] && stable.whatsNewWindow == nil,
+                     "an update does not open What's New")
+        suite.expect(UserDefaults.standard.string(forKey: pendingKey) == "3.4.3",
+                     "the queued update stays recorded without opening the window")
 
         let olderUpgrade = reset("3.4.4")
         launch(olderUpgrade, previous: "3.3.2")
-        close(olderUpgrade.whatsNewWindow, olderUpgrade)
-        suite.expect(olderUpgrade.shown == ["whatsNew 3.3.2", "tour"],
-                     "an unseen feature tour follows the changelog before support")
-        close(olderUpgrade.updateHighlightsWindow, olderUpgrade)
-        suite.expect(olderUpgrade.shown == ["whatsNew 3.3.2", "tour", "support"],
-                     "support follows both the changelog and the pending feature tour")
+        suite.expect(olderUpgrade.shown == ["finished"]
+                && olderUpgrade.whatsNewWindow == nil
+                && olderUpgrade.updateHighlightsWindow == nil
+                && olderUpgrade.supportIntroWindow == nil,
+                     "an older upgrade does not open the changelog, tour, or support")
 
         let beta = reset("3.4.3-beta.1")
         UserDefaults.standard.set("3.4.0", forKey: DefaultsKey.updateHighlightsSeenVersion)
         launch(beta, previous: "3.4.2")
-        suite.expect(beta.shown == ["whatsNew 3.4.2"], "beta updates open What's New too")
-        close(beta.whatsNewWindow, beta)
-        suite.expect(beta.shown == ["whatsNew 3.4.2", "finished"], "a beta skips the stable-only intros after it")
+        suite.expect(beta.shown == ["finished"] && beta.whatsNewWindow == nil,
+                     "a beta update does not open What's New")
 
         let interrupted = reset("3.4.2")
-        launch(interrupted, previous: "3.4.0")
-        interrupted.isTerminating = true
-        close(interrupted.whatsNewWindow, interrupted)
-        suite.expect(interrupted.shown == ["whatsNew 3.4.0"]
-                        && UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
-                     "quitting during What's New keeps it for the next launch and opens nothing else")
+        interrupted.queueWhatsNewIfNeeded(previousVersion: "3.4.0")
+        suite.expect(UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
+                     "an update still queues the older start without opening a window")
         AppInfo.version = "3.4.3"
         let secondUpdate = Host()
-        launch(secondUpdate, previous: "3.4.2")
-        suite.expect(secondUpdate.shown == ["whatsNew 3.4.0"],
+        secondUpdate.queueWhatsNewIfNeeded(previousVersion: "3.4.2")
+        suite.expect(UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
                      "a second update before the window was read keeps the older start")
 
         let skippedStart = reset("3.4.2")
@@ -325,7 +256,9 @@ enum UpdateIntroFlowTests {
         UserDefaults.standard.set(AppInfo.version, forKey: DefaultsKey.lastUpdateIntroVersion)
         let nextStart = Host()
         launch(nextStart, previous: "3.4.2")
-        suite.expect(nextStart.shown.first == "whatsNew 3.4.0", "an interrupted start still shows What's New later")
+        suite.expect(nextStart.whatsNewWindow == nil
+                && UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
+                     "an interrupted start stays queued and does not open What's New")
 
         let downgraded = reset("3.4.2")
         launch(downgraded, previous: "3.4.0")
@@ -352,15 +285,17 @@ enum UpdateIntroFlowTests {
         UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)
         nothingForYou.whatsNewHasContent = false
         launch(nothingForYou, previous: "3.4.0")
-        suite.expect(nothingForYou.shown == ["support"] && UserDefaults.standard.string(forKey: pendingKey) == nil,
-                     "an update with nothing for this Mac skips What's New and consumes it")
+        suite.expect(nothingForYou.shown == ["finished"] && nothingForYou.whatsNewWindow == nil
+                && UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
+                     "an update does not open or consume What's New")
 
         let optedOut = reset("3.4.4")
         UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)
         UserDefaults.standard.set(false, forKey: DefaultsKey.releaseNotesOnUpdate)
         launch(optedOut, previous: "3.4.0")
-        suite.expect(optedOut.shown == ["support"] && UserDefaults.standard.string(forKey: pendingKey) == nil,
-                     "with What's New turned off the update counts as read and the next intro follows")
+        suite.expect(optedOut.shown == ["finished"] && optedOut.whatsNewWindow == nil
+                && UserDefaults.standard.string(forKey: pendingKey) == "3.4.0",
+                     "turning What's New off does not open it, and the queue remains")
 
         let fresh = reset("3.4.3")
         fresh.markOnboardingComplete()

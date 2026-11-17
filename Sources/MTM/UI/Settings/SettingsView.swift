@@ -740,8 +740,6 @@ struct AboutSettings: View {
             Section {
                 aboutContent
             }
-
-            UpdatesView()
         }
         .formStyle(.grouped)
     }
@@ -778,17 +776,6 @@ struct AboutSettings: View {
                 .font(.system(size: 12))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                Button(l10n.s.reviewIntro) {
-                    appDelegate()?.showOnboarding()
-                }
-                Button(l10n.s.reviewHighlights) {
-                    appDelegate()?.showUpdateHighlights(isReview: true)
-                }
-                if let repositoryURL = AppInfo.repositoryURL {
-                    Link(l10n.s.viewOnGitHub, destination: repositoryURL)
-                }
-            }
             Text(AppInfo.copyright)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)

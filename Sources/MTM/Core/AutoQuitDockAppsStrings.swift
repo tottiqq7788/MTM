@@ -140,7 +140,7 @@ extension AutoQuitDockAppsStrings {
 
     static let zhTW = AutoQuitDockAppsStrings(
         listTitle: "允許結束的選單列 App",
-        caption: "選單列 App 預設會保持執行。在此選取的 App 關閉最後一個視窗後，如果仍顯示在 Dock 中，即可結束。例外清單中的 App 仍會保持執行。",
+        caption: "選單列 App 預設會保持執行。在此選取的 App 關閉最後一個視窗後，如果仍顯示在程式塢中，即可結束。例外清單中的 App 仍會保持執行。",
         addButton: "加入 App…",
         removeButton: "移除",
         emptyNote: "沒有可加入的選單列 App。"
@@ -148,7 +148,7 @@ extension AutoQuitDockAppsStrings {
 
     static let zhHK = AutoQuitDockAppsStrings(
         listTitle: "允許結束的選單列 App",
-        caption: "選單列 App 預設會保持執行。在此選取的 App 關閉最後一個視窗後，如果仍顯示在 Dock 中，即可結束。例外清單中的 App 仍會保持執行。",
+        caption: "選單列 App 預設會保持執行。在此選取的 App 關閉最後一個視窗後，如果仍顯示在程式塢中，即可結束。例外清單中的 App 仍會保持執行。",
         addButton: "加入 App…",
         removeButton: "移除",
         emptyNote: "沒有可加入的選單列 App。"

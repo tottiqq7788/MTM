@@ -2499,11 +2499,14 @@ enum SwitcherModelFeatureTests {
         // decision above is made consciously, never by omission.
         let releasePlist = NSDictionary(contentsOfFile: "Resources/Info.plist")
         let plistVersion = (releasePlist?["CFBundleShortVersionString"] as? String) ?? ""
-        suite.expect(plistVersion == "3.4.4",
-               "bumping the app version requires re-deciding the support prompt pin above")
+        suite.expect(plistVersion == "1.0.0",
+               "MTM starts at version 1.0.0")
         let plistBuild = (releasePlist?["CFBundleVersion"] as? String) ?? ""
-        suite.expect(plistBuild == "106",
-               "every app version needs its own incremented bundle build")
+        suite.expect(plistBuild == "1",
+               "the 1.0.0 reset uses build 1")
+        suite.expect(!SupportUpdateIntroInfo.shouldShow(appVersion: "1.0.0", lastSeenVersion: nil)
+                && !UpdateHighlightsInfo.shouldShow(appVersion: "1.0.0", lastSeenVersion: nil),
+               "1.0.0 does not open the old support invitation or feature tour")
         suite.expect(SupportUpdateIntroInfo.releaseVersion == "3.4.4",
                "the support prompt is prepared for the 3.4.4 stable release")
         suite.expect(UpdateHighlightsInfo.releaseVersion == "3.4.0",
