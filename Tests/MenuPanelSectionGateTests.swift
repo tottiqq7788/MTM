@@ -29,5 +29,11 @@ enum MenuPanelSectionGateContract {
         expectGate(.utilities, keeps: UtilityPanelItem.allCases.map(\.feature), "utility")
         expectGate(.toggles, keeps: QuickToggleAction.allCases.map(\.feature), "quick toggle")
         expectGate(.system, keeps: [.connectedDevices], "connected devices")
+        suite.expect(PanelSectionID.resolved(.keepAwake, visible: []) == nil,
+                     "uninstalling every panel feature leaves no tab, rather than Keep Awake")
+        suite.expect(PanelSectionID.resolved(.keepAwake, visible: [.utilities]) == .utilities,
+                     "a Keep Awake selection opens the first tab that is still installed")
+        suite.expect(PanelSectionID.resolved(.utilities, visible: [.keepAwake, .utilities]) == .utilities,
+                     "the selected tab stays open while its feature is installed")
     }
 }

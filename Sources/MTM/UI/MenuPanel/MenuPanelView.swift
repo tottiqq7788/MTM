@@ -185,14 +185,18 @@ struct MenuPanelView: View {
     private func embeddedPanel(size: CGSize) -> some View {
         VStack(spacing: 12) {
             Group {
-                if let selectedMetric { metricNavigationHeader(selectedMetric) }
-                else { sectionNavigation }
+                if let selectedMetric {
+                    metricNavigationHeader(selectedMetric)
+                } else if displayedSection != nil {
+                    sectionNavigation
+                }
             }
-            .frame(height: 38)
+            .frame(height: displayedSection == nil && selectedMetric == nil ? 0 : 38)
             OverlayScrollView(measuredHeight: $navigableContentHeight) {
                 Group {
                     if let selectedMetric { MetricDetailView(kind: selectedMetric) }
-                    else { section(for: activeSection, collapsible: false) }
+                    else if let displayedSection { section(for: displayedSection, collapsible: false) }
+                    else { AboutIdentity() }
                 }
                 .frame(width: size.width)
                 .environment(\.notchPresentation, true)
@@ -208,21 +212,26 @@ struct MenuPanelView: View {
         VStack(alignment: .leading, spacing: 12) {
             UpdateBanner()
                 .reportHeight($updateBannerHeight)
-            header
-            sectionNavigation
-
-            OverlayScrollView(measuredHeight: $navigableContentHeight) {
-                VStack(alignment: .leading, spacing: 12) {
-                    section(for: activeSection, collapsible: false)
+            if let displayedSection {
+                header
+                sectionNavigation
+                OverlayScrollView(measuredHeight: $navigableContentHeight) {
+                    section(for: displayedSection, collapsible: false)
+                        .frame(width: 308)
                 }
-                .frame(width: 308)
+                .frame(width: 308, height: navigableScrollHeight)
+            } else {
+                // No installed section. The panel's usual minimum height would
+                // leave a blank field under the mark, so this is the About
+                // identity instead, at its own height.
+                AboutIdentity()
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
             }
-            .frame(width: 308, height: navigableScrollHeight)
-
             footer
         }
         .padding(12)
-        .frame(width: 332, height: navigablePanelHeight)
+        .frame(width: 332, height: displayedSection == nil ? nil : navigablePanelHeight)
         .panelGlassSurface()
     }
 
@@ -261,8 +270,15 @@ struct MenuPanelView: View {
         orderedSections.filter(isSectionVisible)
     }
 
+    /// What the panel actually draws. Nil when every gated feature is uninstalled.
+    private var displayedSection: PanelSectionID? {
+        PanelSectionID.resolved(selectedSection, visible: visibleSections)
+    }
+
+    /// Non-optional so the sampling plan can switch on it. With nothing to
+    /// draw it names Keep Awake, whose plan samples nothing.
     private var activeSection: PanelSectionID {
-        visibleSections.contains(selectedSection) ? selectedSection : (visibleSections.first ?? .keepAwake)
+        displayedSection ?? .keepAwake
     }
 
     private var navigableScrollHeight: CGFloat {
@@ -291,19 +307,20 @@ struct MenuPanelView: View {
     }
 
     private var estimatedNavigableContentHeight: CGFloat {
-        switch activeSection {
-        case .keepAwake: return 250
-        case .brightness: return 140
-        case .mixer: return 250
-        case .system: return 460
-        case .network: return 190
-        case .disk: return 360
-        case .power: return 170
-        case .fanControl: return 220
-        case .utilities: return 500
-        case .controls: return 360
-        case .toggles: return 420
-        case .wallpaper: return 480
+        switch displayedSection {
+        case .keepAwake?: return 250
+        case .brightness?: return 140
+        case .mixer?: return 250
+        case .system?: return 460
+        case .network?: return 190
+        case .disk?: return 360
+        case .power?: return 170
+        case .fanControl?: return 220
+        case .utilities?: return 500
+        case .controls?: return 360
+        case .toggles?: return 420
+        case .wallpaper?: return 480
+        case nil: return 0
         }
     }
 
@@ -324,7 +341,7 @@ struct MenuPanelView: View {
     @ViewBuilder
     private func section(for id: PanelSectionID, collapsible: Bool = true) -> some View {
         switch id {
-        case .keepAwake: KeepAwakeCard(collapsible: collapsible)
+        case .keepAwake: if isSectionVisible(.keepAwake) { KeepAwakeCard(collapsible: collapsible) }
         case .brightness: if showBrightness { BrightnessSection(collapsible: collapsible) }
         case .mixer: if showMixer { mixerOrPrioritySection(collapsible: collapsible) }
         case .system:
@@ -363,15 +380,19 @@ struct MenuPanelView: View {
     /// The rule lives in PanelLayout; reading the @AppStorage values here is
     /// what keeps the tabs refreshing when Settings flips one of them.
     private func isSectionVisible(_ id: PanelSectionID) -> Bool {
-        _ = (showKeepAwake, showBrightness, brightnessEnabled, showMixer, showSystem, showNetwork,
-             showDisk, showPower, showFanControl, showUtilities, showControls, showToggles, showWallpaper)
+        // revision is the availability signal. The show-in-panel keys below
+        // only move when a section is hidden by hand, so without it an
+        // uninstall leaves the last rendered tab on screen.
+        _ = (features.revision, showKeepAwake, showBrightness, brightnessEnabled, showMixer, showSystem,
+             showNetwork, showDisk, showPower, showFanControl, showUtilities, showControls, showToggles,
+             showWallpaper)
         return PanelLayout.isVisibleInPanel(id)
     }
 
     private var sectionNavigation: some View {
         HStack(spacing: 2) {
             ForEach(visibleSections) { id in
-                let isActive = activeSection == id
+                let isActive = displayedSection == id
                 Button {
                     selectedSection = id
                     focusedSection = id

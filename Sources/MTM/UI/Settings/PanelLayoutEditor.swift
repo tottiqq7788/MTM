@@ -95,7 +95,8 @@ struct PanelLayoutEditor: View {
     }
 
     private var editableOrder: [PanelSectionID] {
-        order.filter {
+        _ = features.revision
+        return order.filter {
             $0.isAvailable
                 && ($0 != .fanControl || showFanControl)
                 && ($0 != .brightness || brightnessEnabled)

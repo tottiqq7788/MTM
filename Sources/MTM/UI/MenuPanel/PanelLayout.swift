@@ -102,6 +102,12 @@ enum PanelSectionID: String, CaseIterable, Identifiable, Hashable {
     }
 
     var isAvailable: Bool { featureGate.contains(where: \.isAvailable) }
+
+    /// The tab to open. One that is not visible never wins, including when
+    /// nothing is installed: the panel then has no tab, rather than Keep Awake.
+    static func resolved(_ selected: PanelSectionID, visible: [PanelSectionID]) -> PanelSectionID? {
+        visible.contains(selected) ? selected : visible.first
+    }
 }
 
 /// Persisted panel layout: the order the sections appear in and which ones are

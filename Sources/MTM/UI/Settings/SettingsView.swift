@@ -733,8 +733,6 @@ struct UpdatesView: View {
 // MARK: - About
 
 struct AboutSettings: View {
-    @ObservedObject private var l10n = L10n.shared
-
     var body: some View {
         Form {
             Section {
@@ -745,6 +743,18 @@ struct AboutSettings: View {
     }
 
     private var aboutContent: some View {
+        AboutIdentity()
+            .padding(.vertical, 20)
+    }
+}
+
+/// The About page's identity block: icon, name, version, and the short
+/// description. The menu panel shows the same block when every feature is
+/// uninstalled, so that state is not an empty surface.
+struct AboutIdentity: View {
+    @ObservedObject private var l10n = L10n.shared
+
+    var body: some View {
         VStack(spacing: 14) {
             BrandBadge(size: 76)
             VStack(spacing: 3) {
@@ -781,7 +791,6 @@ struct AboutSettings: View {
                 .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
     }
 }
 
