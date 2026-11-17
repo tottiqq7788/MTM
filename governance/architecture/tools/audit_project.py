@@ -2,7 +2,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 from pathlib import Path
+
+
+# This copy audits one repository. The script lives at
+# governance/architecture/tools/audit_project.py; product files live in the
+# parent of governance/.
+GOVERNANCE_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = GOVERNANCE_ROOT.parent
+SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def read_json(path: Path, errors: list[str]) -> dict:
@@ -36,25 +46,71 @@ def unique_ids(items: object, label: str, errors: list[str]) -> set[str]:
     return set(ids)
 
 
-def audit(target: Path) -> list[str]:
+def resolve_target(target: Path | None) -> list[str]:
+    """Accept this project root or its governance/ directory. Anything else is refused."""
+    if target is None:
+        return []
+    resolved = target.expanduser().resolve()
+    if resolved in {PROJECT_ROOT, GOVERNANCE_ROOT}:
+        return []
+    return [
+        "this audit only covers "
+        f"{PROJECT_ROOT} (governance data in {GOVERNANCE_ROOT}); got {resolved}"
+    ]
+
+
+def baseline_errors(baseline: object) -> list[str]:
+    if not isinstance(baseline, dict) or baseline.get("status") not in {"frozen", "unversioned", "candidate"}:
+        return ["invalid baseline declaration"]
+    status = baseline.get("status")
+    commit = baseline.get("commit")
+    if status == "unversioned":
+        if commit != "unversioned":
+            return ["unversioned baseline commit must be the string unversioned"]
+        return []
+    if status != "frozen":
+        return []
+    if not isinstance(commit, str) or not SHA.fullmatch(commit):
+        return ["frozen baseline commit must be a 40-character hex sha"]
+    result = subprocess.run(
+        ["git", "-C", str(PROJECT_ROOT), "rev-parse", "--verify", f"{commit}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return [f"frozen baseline commit is not in this repository: {commit}"]
+    return []
+
+
+def audit() -> list[str]:
     errors: list[str] = []
-    architecture = target / "architecture"
+    protocol = PROJECT_ROOT / "AGENTS.md"
+    if not protocol.is_file():
+        errors.append(f"missing project agent protocol: {protocol}")
+    merged_copy = GOVERNANCE_ROOT / "AGENTS.md"
+    if merged_copy.exists():
+        errors.append(
+            "governance/AGENTS.md must stay merged into the project-root AGENTS.md"
+        )
+
+    architecture = GOVERNANCE_ROOT / "architecture"
     manifest = read_json(architecture / "governance.json", errors)
     if manifest.get("schema_version") != "governance-manifest:v0.1":
         errors.append("unsupported or missing governance manifest schema_version")
+    if manifest.get("project_id") != PROJECT_ROOT.name:
+        errors.append(f"project_id must be {PROJECT_ROOT.name}")
     if manifest.get("mode") not in {"new", "existing"}:
         errors.append("governance mode must be new or existing")
-    baseline = manifest.get("baseline")
-    if not isinstance(baseline, dict) or baseline.get("status") not in {"frozen", "unversioned", "candidate"}:
-        errors.append("invalid baseline declaration")
+    errors.extend(baseline_errors(manifest.get("baseline")))
 
     paths = manifest.get("paths") if isinstance(manifest.get("paths"), dict) else {}
     for name in ("semantic_map", "contracts", "inventories", "work_packages", "evidence"):
         value = paths.get(name)
-        if not isinstance(value, str) or not (target / value).exists():
+        if not isinstance(value, str) or not (GOVERNANCE_ROOT / value).exists():
             errors.append(f"manifest path is missing or unresolved: {name}")
 
-    semantic_path = target / paths.get("semantic_map", "architecture/traceability/semantic-map.json")
+    semantic_path = GOVERNANCE_ROOT / paths.get("semantic_map", "architecture/traceability/semantic-map.json")
     semantic = read_json(semantic_path, errors)
     if semantic.get("schema_version") != "semantic-map:v0.1":
         errors.append("unsupported or missing semantic map schema_version")
@@ -84,18 +140,37 @@ def audit(target: Path) -> list[str]:
     return errors
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit a v0.1 governance project")
-    parser.add_argument("--target", type=Path, default=Path.cwd())
-    args = parser.parse_args()
-    errors = audit(args.target.resolve())
+def report(errors: list[str]) -> int:
+    payload = {
+        "project_root": str(PROJECT_ROOT),
+        "governance_root": str(GOVERNANCE_ROOT),
+        "scope": "structure_and_references_only",
+        "runtime_evidence": "not_evaluated",
+    }
     if errors:
-        print(json.dumps({"status": "failed", "errors": errors}, ensure_ascii=False, indent=2))
+        payload["status"] = "failed"
+        payload["errors"] = errors
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 1
-    print(json.dumps({"status": "passed", "scope": "structure_and_references_only", "runtime_evidence": "not_evaluated"}, ensure_ascii=False, indent=2))
+    payload["status"] = "passed"
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Audit the mtm governance layout")
+    parser.add_argument(
+        "--target",
+        type=Path,
+        default=None,
+        help="This project root or its governance/ directory. Default: this repository.",
+    )
+    args = parser.parse_args()
+    errors = resolve_target(args.target)
+    if not errors:
+        errors = audit()
+    return report(errors)
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
