@@ -58,8 +58,12 @@ enum FeedbackError: Error {
 final class FeedbackService {
     static let shared = FeedbackService()
 
-    /// Nil until this project has its own feedback host.
-    private let endpoint: URL? = nil
+    /// Nil until this project has its own feedback host. Every way into the
+    /// feedback window reads `isAvailable`, so setting this brings them back.
+    nonisolated static let endpoint: URL? = nil
+
+    nonisolated static var isAvailable: Bool { endpoint != nil }
+
     private let session: URLSession
     private let encoder = JSONEncoder()
 
@@ -78,7 +82,7 @@ final class FeedbackService {
     func submit(kind: FeedbackKind,
                 message: String,
                 diagnostics: FeedbackDiagnostics?) async throws {
-        guard let endpoint else { throw FeedbackError.unavailable }
+        guard let endpoint = Self.endpoint else { throw FeedbackError.unavailable }
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.utf16.count >= 10, trimmed.utf16.count <= 2_000 else {
             throw FeedbackError.rejected

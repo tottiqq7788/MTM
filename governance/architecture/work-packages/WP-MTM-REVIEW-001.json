@@ -1,0 +1,41 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-REVIEW-001",
+  "name": "审查基线以来的改动：收起的反馈和更新入口不再留半截，设置标题栏修复收为单一监听",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "allowed_scope": [
+    "反馈服务的地址开关，以及命令栏、测试版面板和打开反馈窗口的入口",
+    "更新服务在没有发布仓库时的定时检查和激活检查",
+    "设置窗口标题栏里系统重复插入的侧边栏按钮和分隔线",
+    "以上规则的单元测试和本工作包的证据"
+  ],
+  "out_of_scope": [
+    "删除更新、新功能、支持或反馈的界面与安装流程",
+    "填写任何更新、反馈或分享地址",
+    "改动功能安装开关、面板布局或开关滑块的绘制时机"
+  ],
+  "must_preserve": [
+    "L0-MTM-001：不向原项目检查更新、不提交反馈",
+    "以后填上自有地址时，被收起的入口按同一个开关恢复",
+    "设置标题栏左侧自有的侧边栏、后退、前进按钮"
+  ],
+  "must_reject": [
+    "没有反馈地址时仍出现能打开反馈窗口的入口",
+    "没有发布仓库时仍定时或在激活时调度更新检查",
+    "切换设置页或收起侧边栏后标题栏右侧再出现系统侧边栏按钮或分隔线"
+  ],
+  "acceptance_criteria": [
+    "FeedbackService.isAvailable 为假时，命令栏不列出报告错误和建议功能，测试版面板不显示反馈按钮，openFeedbackWindow 不打开窗口",
+    "UpdateService.isConfigured 为假时，不创建定时器，checkIfStale 不发起检查",
+    "设置窗口打开、切页、收起和展开侧边栏后，标题栏只有一个侧边栏按钮以及后退、前进",
+    "updates、features、settings、command-bar、notch、localization、repository、keep-awake 测试套件通过，审计脚本通过"
+  ],
+  "stop_conditions": [
+    "若需要删除更新或反馈的实现才能满足验收，停止并重新准入",
+    "若系统工具栏标识变化导致需要改动自有按钮，停止"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"]
+}

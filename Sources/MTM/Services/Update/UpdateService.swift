@@ -28,8 +28,11 @@ final class UpdateService: ObservableObject {
     @Published private(set) var availableNotes: String?
 
     /// Nil until this project has its own release repository. Do not point this
-    /// at another project's GitHub releases.
-    private let repository: String? = nil
+    /// at another project's GitHub releases. While it is nil nothing is
+    /// scheduled and nothing reaches the network.
+    private static let repository: String? = nil
+
+    static var isConfigured: Bool { repository != nil }
     private var downloadURL: URL?
     /// Size the release advertises for the asset, used to bound the download.
     private var downloadExpectedBytes: Int64?
@@ -77,6 +80,7 @@ final class UpdateService: ObservableObject {
             }
             return
         }
+        guard Self.isConfigured else { return }
         configureAutomaticChecks()
         if autoCheckEnabled {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
@@ -88,7 +92,7 @@ final class UpdateService: ObservableObject {
     private func configureAutomaticChecks() {
         refreshTimer?.invalidate()
         refreshTimer = nil
-        guard autoCheckEnabled else { return }
+        guard Self.isConfigured, autoCheckEnabled else { return }
         // Hourly (was daily). Combined with the activate / panel-open checks, a new
         // release surfaces within the hour instead of up to a day later.
         let timer = Timer(timeInterval: 60 * 60, repeats: true) { [weak self] _ in
@@ -118,7 +122,7 @@ final class UpdateService: ObservableObject {
         if case .checking = state { return }
         if case .downloading = state { return }
         if case .installing = state { return }
-        guard let repository else {
+        guard let repository = Self.repository else {
             state = .upToDate
             availableNotes = nil
             lastChecked = Date()
@@ -202,7 +206,7 @@ final class UpdateService: ObservableObject {
     /// API. The hourly timer is the floor; this makes it feel immediate.
     func checkIfStale(maxAge: TimeInterval = 15 * 60) {
         if AppInfo.isDeveloperBuild { return }
-        guard autoCheckEnabled else { return }
+        guard Self.isConfigured, autoCheckEnabled else { return }
         switch state {
         case .checking, .downloading, .installing: return
         default: break

@@ -1913,6 +1913,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             window.contentViewController = host
             host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentWidth).isActive = true
             host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentHeight).isActive = true
+            watchSettingsToolbarForSystemExtras()
         }
         // Reopening on the very page that was showing at close never runs
         // that page's own onAppear, since its view was never removed from
@@ -1923,11 +1924,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.settingsWindow else { return }
             self.positionSettingsWindow(window, force: false, on: targetScreen)
-            self.removeDuplicateSidebarToggleFromSettings()
+            self.stripSystemExtrasFromSettingsToolbar()
         }
     }
 
     func openFeedbackWindow(kind: FeedbackKind = .bug) {
+        guard FeedbackService.isAvailable else { return }
         closePopover()
         let host = NSHostingController(rootView: FeedbackView(initialKind: kind) { [weak self] in
             self?.feedbackWindow?.close()
@@ -1949,47 +1951,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         feedbackWindow?.makeKeyAndOrderFront(nil)
     }
 
-    /// macOS 26 adds `navigationSplitView.toggleSidebar` and parks it on the
-    /// trailing edge, with a split-view separator beside it. The Settings
-    /// toolbar already has its own sidebar button next to Back and Forward, so
-    /// both system items are extras. Changing pages inserts them again, so
-    /// this watches the current toolbar and drops the extras as they arrive.
-    func removeDuplicateSidebarToggleFromSettings() {
-        if settingsToolbarAddObserver == nil {
-            settingsToolbarAddObserver = NotificationCenter.default.addObserver(
-                forName: NSToolbar.willAddItemNotification, object: nil, queue: .main
-            ) { [weak self] notification in
-                guard let self,
-                      let toolbar = notification.object as? NSToolbar,
-                      toolbar === self.settingsWindow?.toolbar,
-                      let item = notification.userInfo?[NSToolbarUserInfoKey.itemKey] as? NSToolbarItem,
-                      Self.isExtraSettingsToolbarItem(item) else { return }
-                if #available(macOS 15, *) {
-                    item.isHidden = true
-                }
-                DispatchQueue.main.async {
-                    self.stripExtraSettingsToolbarItems()
-                }
+    /// SwiftUI inserts the system sidebar toggle and its separator again on
+    /// every page change and sidebar toggle, sometimes on a new toolbar, so
+    /// the watch covers any toolbar and keeps only the Settings window's. The
+    /// item is hidden at once and removed on the next turn, because removing
+    /// it while the toolbar is still adding it is not allowed.
+    private func watchSettingsToolbarForSystemExtras() {
+        guard settingsToolbarAddObserver == nil else { return }
+        settingsToolbarAddObserver = NotificationCenter.default.addObserver(
+            forName: NSToolbar.willAddItemNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  let toolbar = notification.object as? NSToolbar,
+                  toolbar === self.settingsWindow?.toolbar,
+                  let item = notification.userInfo?[NSToolbarUserInfoKey.itemKey] as? NSToolbarItem,
+                  SettingsWindowSupport.isSystemToolbarExtra(item.itemIdentifier.rawValue)
+            else { return }
+            if #available(macOS 15, *) {
+                item.isHidden = true
             }
-        }
-        stripExtraSettingsToolbarItems()
-        DispatchQueue.main.async { [weak self] in
-            self?.stripExtraSettingsToolbarItems()
+            DispatchQueue.main.async { self.stripSystemExtrasFromSettingsToolbar() }
         }
     }
 
-    private func stripExtraSettingsToolbarItems() {
+    private func stripSystemExtrasFromSettingsToolbar() {
         guard let toolbar = settingsWindow?.toolbar else { return }
         for index in toolbar.items.indices.reversed()
-        where Self.isExtraSettingsToolbarItem(toolbar.items[index]) {
+        where SettingsWindowSupport.isSystemToolbarExtra(toolbar.items[index].itemIdentifier.rawValue) {
             toolbar.removeItem(at: index)
         }
-    }
-
-    private static func isExtraSettingsToolbarItem(_ item: NSToolbarItem) -> Bool {
-        let identifier = item.itemIdentifier.rawValue
-        return identifier == "com.apple.SwiftUI.navigationSplitView.toggleSidebar"
-            || identifier.hasPrefix("com.apple.SwiftUI.splitViewSeparator")
     }
 
     private func positionSettingsWindow(_ window: NSWindow, force: Bool, on targetScreen: NSScreen? = nil) {

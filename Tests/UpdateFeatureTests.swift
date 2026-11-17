@@ -840,6 +840,15 @@ enum UpdateFeatureTests {
                "exact minimum size is valid")
         suite.expect(SettingsWindowSupport.isValidContentSize(width: 1000, height: 800),
                "larger size is valid")
+        suite.expect(SettingsWindowSupport.isSystemToolbarExtra(
+                    "com.apple.SwiftUI.navigationSplitView.toggleSidebar"),
+               "the system sidebar toggle is dropped from the Settings toolbar")
+        suite.expect(SettingsWindowSupport.isSystemToolbarExtra("com.apple.SwiftUI.splitViewSeparator-0")
+                && SettingsWindowSupport.isSystemToolbarExtra("com.apple.SwiftUI.splitViewSeparator-1"),
+               "every split-view separator is dropped with it")
+        suite.expect(!SettingsWindowSupport.isSystemToolbarExtra("NSToolbarFlexibleSpaceItem")
+                && !SettingsWindowSupport.isSystemToolbarExtra("6C5E37D3-8B7F-4682-A334-E2B243A26176"),
+               "the app's own sidebar, Back and Forward items stay")
         let fullTourSize = CGSize(width: 600, height: 584)
         let tourSettingsSize = CGSize(width: 772, height: 750)
         let wideTourScreen = CGRect(x: -1600, y: 100, width: 1470, height: 900)

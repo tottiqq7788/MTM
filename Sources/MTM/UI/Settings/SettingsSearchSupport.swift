@@ -497,6 +497,14 @@ enum SettingsWindowSupport {
         width >= minContentWidth && height >= minContentHeight
     }
 
+    /// macOS 26 adds its own sidebar toggle to a split view's toolbar and parks
+    /// it on the trailing edge, with a separator beside it. Settings already
+    /// has a sidebar button next to Back and Forward, so both are extras.
+    static func isSystemToolbarExtra(_ identifier: String) -> Bool {
+        identifier == "com.apple.SwiftUI.navigationSplitView.toggleSidebar"
+            || identifier.hasPrefix("com.apple.SwiftUI.splitViewSeparator")
+    }
+
     /// A saved size wins when it is at least the minimum (0 means unset);
     /// otherwise the tall default, capped to the screen's available height.
     static func initialContentSize(savedWidth: Double, savedHeight: Double,
