@@ -1851,21 +1851,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             : nil) ?? NSScreen.withMouse
         let createdWindow = settingsWindow == nil
         if settingsWindow == nil {
-            let host = NSHostingController(rootView: SettingsView())
-            // Empty on purpose: any automatic option here (.intrinsicContentSize,
-            // .maxSize, .preferredContentSize) lets SwiftUI's content - which
-            // varies wildly page to page, from a short toggle list to Kill
-            // Process's few-hundred-row List - drive the window's size, either
-            // growing it to fit content or freezing it at a stale snapshot.
-            // The window's size is fully owned by SettingsWindowSupport's
-            // explicit sizing below plus ordinary user drag-resize.
-            host.sizingOptions = []
-            let window = SettingsWindow(contentViewController: host)
+            // The SwiftUI content is attached only after this window is on
+            // screen. macOS 26 builds a switch's glass knob while the view is
+            // being laid out; doing that before the first orderFront leaves an
+            // enabled switch as a solid accent capsule until the window is
+            // opened a second time.
+            let window = SettingsWindow(
+                contentRect: NSRect(x: 0, y: 0,
+                                    width: SettingsWindowSupport.minContentWidth,
+                                    height: SettingsWindowSupport.minContentHeight),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false)
             window.isMouseButtonCaptureActive = { MouseButtonShortcutService.isCaptureActive }
-            // .miniaturizable so the Window menu's Minimize (Cmd+M) actually works.
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentWidth).isActive = true
-            host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentHeight).isActive = true
             let minFrame = window.frameRect(forContentRect: NSRect(
                 x: 0, y: 0,
                 width: SettingsWindowSupport.minContentWidth,
@@ -1897,6 +1895,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        if createdWindow, let window = settingsWindow {
+            let host = NSHostingController(rootView: SettingsView())
+            // Empty on purpose: any automatic option here (.intrinsicContentSize,
+            // .maxSize, .preferredContentSize) lets SwiftUI's content - which
+            // varies wildly page to page, from a short toggle list to Kill
+            // Process's few-hundred-row List - drive the window's size, either
+            // growing it to fit content or freezing it at a stale snapshot.
+            // The window's size is fully owned by SettingsWindowSupport's
+            // explicit sizing above plus ordinary user drag-resize. The
+            // preferred size is pinned to that frame before the controller is
+            // installed: assigning it would otherwise adopt the view's fitting
+            // size, and resizing in this same turn drops the switch knob again.
+            host.sizingOptions = []
+            host.preferredContentSize = window.contentRect(forFrameRect: window.frame).size
+            window.contentViewController = host
+            host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentWidth).isActive = true
+            host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentHeight).isActive = true
+        }
         // Reopening on the very page that was showing at close never runs
         // that page's own onAppear, since its view was never removed from
         // the hierarchy; the window itself is the only reliable signal here.
