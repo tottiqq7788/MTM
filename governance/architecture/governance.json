@@ -3,8 +3,8 @@
   "project_id": "mtm",
   "mode": "existing",
   "baseline": {
-    "commit": "unversioned",
-    "status": "unversioned"
+    "commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+    "status": "frozen"
   },
   "paths": {
     "semantic_map": "architecture/traceability/semantic-map.json",
