@@ -218,6 +218,16 @@ struct SettingsView: View {
         .onChange(of: searchResults, initial: true) { previous, current in
             updateSearchSelection(previous: previous, current: current)
         }
+        .onChange(of: columnVisibility) { _, _ in
+            DispatchQueue.main.async {
+                appDelegate()?.removeDuplicateSidebarToggleFromSettings()
+            }
+        }
+        .onChange(of: router.page) { _, _ in
+            DispatchQueue.main.async {
+                appDelegate()?.removeDuplicateSidebarToggleFromSettings()
+            }
+        }
         .onChange(of: router.requestID) { _, _ in
             searchQuery = ""
             activeSearchIndex = nil

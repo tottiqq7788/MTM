@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var cancellables = Set<AnyCancellable>()
     private var settingsWindow: NSWindow?
     private var settingsKeepsAppRegular = false
+    private var settingsToolbarAddObserver: NSObjectProtocol?
     private var feedbackWindow: NSWindow?
     private var onboardingWindow: NSWindow?
     private var supportIntroWindow: NSWindow?
@@ -1922,6 +1923,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.settingsWindow else { return }
             self.positionSettingsWindow(window, force: false, on: targetScreen)
+            self.removeDuplicateSidebarToggleFromSettings()
         }
     }
 
@@ -1945,6 +1947,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         feedbackWindow?.title = FeatureStrings.feedback(L10n.shared.language).windowTitle
         NSApp.activate(ignoringOtherApps: true)
         feedbackWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// macOS 26 adds `navigationSplitView.toggleSidebar` and parks it on the
+    /// trailing edge, with a split-view separator beside it. The Settings
+    /// toolbar already has its own sidebar button next to Back and Forward, so
+    /// both system items are extras. Changing pages inserts them again, so
+    /// this watches the current toolbar and drops the extras as they arrive.
+    func removeDuplicateSidebarToggleFromSettings() {
+        if settingsToolbarAddObserver == nil {
+            settingsToolbarAddObserver = NotificationCenter.default.addObserver(
+                forName: NSToolbar.willAddItemNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                guard let self,
+                      let toolbar = notification.object as? NSToolbar,
+                      toolbar === self.settingsWindow?.toolbar,
+                      let item = notification.userInfo?[NSToolbarUserInfoKey.itemKey] as? NSToolbarItem,
+                      Self.isExtraSettingsToolbarItem(item) else { return }
+                if #available(macOS 15, *) {
+                    item.isHidden = true
+                }
+                DispatchQueue.main.async {
+                    self.stripExtraSettingsToolbarItems()
+                }
+            }
+        }
+        stripExtraSettingsToolbarItems()
+        DispatchQueue.main.async { [weak self] in
+            self?.stripExtraSettingsToolbarItems()
+        }
+    }
+
+    private func stripExtraSettingsToolbarItems() {
+        guard let toolbar = settingsWindow?.toolbar else { return }
+        for index in toolbar.items.indices.reversed()
+        where Self.isExtraSettingsToolbarItem(toolbar.items[index]) {
+            toolbar.removeItem(at: index)
+        }
+    }
+
+    private static func isExtraSettingsToolbarItem(_ item: NSToolbarItem) -> Bool {
+        let identifier = item.itemIdentifier.rawValue
+        return identifier == "com.apple.SwiftUI.navigationSplitView.toggleSidebar"
+            || identifier.hasPrefix("com.apple.SwiftUI.splitViewSeparator")
     }
 
     private func positionSettingsWindow(_ window: NSWindow, force: Bool, on targetScreen: NSScreen? = nil) {
