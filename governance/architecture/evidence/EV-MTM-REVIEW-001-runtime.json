@@ -1,0 +1,15 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-REVIEW-001-runtime",
+  "work_package_id": "WP-MTM-REVIEW-001",
+  "commit": "cd5c1d2bd0910b8c22ba8c73f96a44ac9e8eef43",
+  "type": "runtime_e2e",
+  "status": "passed",
+  "command_or_source": "./build.sh --dev 后启动开发版，从菜单栏面板打开设置，用辅助功能接口读取标题栏，依次检查：刚打开、切到结束进程、收起侧边栏、展开后切到菜单栏",
+  "result_summary": "四种状态下标题栏都只有一个侧边栏按钮（隐藏边栏或显示边栏）以及后退、前进。窗口截图里标题右侧没有多余按钮和竖线，开关有白色滑块。",
+  "limitations": [
+    "只在 macOS 26（darwin 25.6.0）开发版上验证，正式版和 macOS 14、15 未运行",
+    "由脚本驱动，不是人工逐项点按",
+    "命令栏里反馈条目消失没有在运行中查看"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-REVIEW-001-static",
+  "work_package_id": "WP-MTM-REVIEW-001",
+  "commit": "cd5c1d2bd0910b8c22ba8c73f96a44ac9e8eef43",
+  "type": "static",
+  "status": "passed",
+  "command_or_source": "python3 governance/architecture/tools/audit_project.py；源码检索 openFeedbackWindow、UpdateService.shared.check、简体与繁体字符串块中的英文功能名",
+  "result_summary": "审计 status passed。openFeedbackWindow 的三个调用处都在 FeedbackService.isAvailable 之后，窗口入口自身也先判断。更新检查只在 isConfigured 为真时调度。中文字符串块里没有 Dynamic Island、Super Key、Liquid Glass、Dock Preview、App Exposé 或原产品名。",
+  "limitations": [
+    "审计脚本只核对治理结构和引用，不评价产品行为"
+  ]
+}

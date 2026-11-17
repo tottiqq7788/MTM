@@ -1,0 +1,14 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-REVIEW-001-unit",
+  "work_package_id": "WP-MTM-REVIEW-001",
+  "commit": "cd5c1d2bd0910b8c22ba8c73f96a44ac9e8eef43",
+  "type": "unit",
+  "status": "passed",
+  "command_or_source": "./build.sh --test",
+  "result_summary": "TESTS OK (122868 checks)，另有 PREFERENCE CLEANUP、UNINSTALL SPACES、DEVELOPER INSTALL ISOLATION 三组通过。updates 套件新增三条：系统侧边栏按钮和每个 splitViewSeparator 被识别为多余，自有按钮和弹性空白不被识别。",
+  "limitations": [
+    "在提交前的同一工作树上运行，提交只多出本工作包 JSON，没有代码差异",
+    "FeedbackService.isAvailable 和 UpdateService.isConfigured 的入口判断没有单元测试：命令栏测试替换了 builtInEntries，更新服务在测试里是替身"
+  ]
+}
