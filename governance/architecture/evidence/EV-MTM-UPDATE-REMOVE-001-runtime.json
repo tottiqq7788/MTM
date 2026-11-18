@@ -1,0 +1,15 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-UPDATE-REMOVE-001-runtime",
+  "work_package_id": "WP-MTM-UPDATE-REMOVE-001",
+  "commit": "68f2a8f2f5affd025d06d1221aeb9ff36d2479cc",
+  "type": "runtime_e2e",
+  "status": "passed",
+  "command_or_source": "./build.sh --dev 后结束旧进程并重新启动开发版；点按菜单栏图标打开面板并截图；从面板打开设置，读取标题栏，截图侧边栏，再选中关于页截图",
+  "result_summary": "面板正常打开，顶部没有更新横幅留下的空白。设置侧边栏最后一项是关于，没有新功能或支持页。关于页显示图标、MTM、版本 1.0.0 和 © 2026 Vorssaint。标题栏仍只有一个隐藏边栏按钮以及后退、前进。",
+  "limitations": [
+    "运行的开发版由与本提交内容一致的工作树构建，构建标记显示为 2a407a4-dirty",
+    "只在 macOS 26（darwin 25.6.0）开发版上验证，正式版和 macOS 14、15 未运行",
+    "由脚本驱动，不是人工逐项点按；灵动岛展开后的标题行没有截图查看"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-UPDATE-REMOVE-001-static",
+  "work_package_id": "WP-MTM-UPDATE-REMOVE-001",
+  "commit": "68f2a8f2f5affd025d06d1221aeb9ff36d2479cc",
+  "type": "static",
+  "status": "passed",
+  "command_or_source": "python3 governance/architecture/tools/audit_project.py；在 Sources、Tests、build.sh 中检索 UpdateService、WhatsNew、UpdateHighlights、UpdateSupportIntro、SupportUpdateIntro、UpdateShowcase、ReleaseDigest、ReleaseNotes、UpdatePreview、NotchUpdateControl、UpdateBanner、UpdateInstallerSupport；对比 HEAD 前后列出不再被引用的文案字段；检索 docs 与 SECURITY.md 中对自更新的描述",
+  "result_summary": "审计 status passed。上述符号在源码、测试和构建脚本中零命中，只在历史工作包和证据记录里出现。删除的 57 个文案字段在 15 种语言中逐一移除（912 行，含声明）。隐私、权限、安全文档不再声称访问 api.github.com 检查新版本。开发版构建中本次改动涉及的文件没有新增警告。",
+  "limitations": [
+    "审计脚本只核对治理结构和引用，不评价产品行为",
+    "已有用户偏好文件中的旧更新键值不会被清理，只是不再读取",
+    "Discord、社区引导等改动前就已无人引用的文案不在本工作包范围，仍保留"
+  ]
+}

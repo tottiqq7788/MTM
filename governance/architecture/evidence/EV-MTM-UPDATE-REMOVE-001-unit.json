@@ -1,0 +1,14 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-UPDATE-REMOVE-001-unit",
+  "work_package_id": "WP-MTM-UPDATE-REMOVE-001",
+  "commit": "68f2a8f2f5affd025d06d1221aeb9ff36d2479cc",
+  "type": "unit",
+  "status": "passed",
+  "command_or_source": "./build.sh --test",
+  "result_summary": "TESTS OK (121799 checks)，另有 PREFERENCE CLEANUP、UNINSTALL SPACES、DEVELOPER INSTALL ISOLATION 三组通过。检查数比上一基线 122868 少，是因为删掉了只覆盖已删代码的测试：UpdateHighlightsTests、UpdateIntroFlowTests、ReleaseDigestTests、NotchUpdateTests、UpdateAdminInstallContract，以及 UpdateFeatureTests 里安装器、发布说明、导览摆放、beta 渠道的部分。保留并改写的：SemanticVersion 的解析和先后顺序、只读位置判断（改在 LaunchAtLoginSupport 下）、灵动岛标题行两种退让布局都以分区按钮收尾。",
+  "limitations": [
+    "在提交前的同一工作树上运行，跑完之后没有再改文件，内容与本提交一致",
+    "版本比较的覆盖由原先 isNewer 和候选版本选择的测试改写为直接比较 SemanticVersion，候选版本选择本身已随更新服务删除"
+  ]
+}
