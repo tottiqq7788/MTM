@@ -1,0 +1,42 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-UPDATE-REMOVE-001",
+  "name": "删除自更新、新功能、功能导览和支持窗口",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "allowed_scope": [
+    "自更新服务：检查、下载、安装、更新横幅、菜单栏和灵动岛的更新提示",
+    "新功能窗口、更新预览、更新展示、功能导览窗口及其说明文档摘要",
+    "支持窗口和设置里的新功能页、支持页、更新设置",
+    "只服务于以上界面的偏好键、文案字段、打包资源、构建脚本条目和测试",
+    "docs/PRIVACY.md、docs/PERMISSIONS.md、SECURITY.md 中描述自更新的段落",
+    "测试源码生成脚本删除不再生成的宿主文件，避免已删测试的残留产物参与编译"
+  ],
+  "out_of_scope": [
+    "第三方 App 更新功能（AppUpdates）",
+    "首次启动的引导（Onboarding）",
+    "版本号变化后的亮度提示和菜单栏图标找回",
+    "登录启动对只读位置的判断",
+    "反馈窗口"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "版本号比较、只读位置判断和通用的完成按钮文案仍供其他功能使用",
+    "设置里的关于页"
+  ],
+  "must_reject": [
+    "保留任何访问发布仓库或下载安装包的代码路径",
+    "删除被其他功能共用的类型或文案后用临时副本顶替"
+  ],
+  "acceptance_criteria": [
+    "源码中不再有 UpdateService、WhatsNew、UpdateHighlights、UpdateSupportIntro、UpdateShowcase、ReleaseDigest 和 ReleaseNotes",
+    "开发版能构建并打开设置和菜单栏面板",
+    "全量测试通过，审计脚本通过"
+  ],
+  "stop_conditions": [
+    "若删除需要改动第三方 App 更新、首次引导或反馈的行为，停止并重新准入"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"]
+}

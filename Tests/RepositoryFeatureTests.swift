@@ -1798,7 +1798,6 @@ enum RepositoryFeatureTests {
             shippedNames.insert((file as NSString).deletingPathExtension)
             shippedNames.insert(file)
         }
-        shippedNames.insert("CHANGELOG")
         let absentResources = namedResources.filter { !shippedNames.contains($0) }.sorted()
         suite.expect(absentResources.isEmpty,
                "every file the app asks for by name is in the bundle (\(absentResources.joined(separator: ", ")))")

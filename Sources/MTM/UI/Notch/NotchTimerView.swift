@@ -43,7 +43,7 @@ struct NotchTimerView: View {
         } trailing: {
             if service.session.hasSession {
                 NotchIconButton(symbol: "xmark",
-                                title: service.session.completed ? l10n.s.supportIntroDoneButton : l10n.s.mediaCancel,
+                                title: service.session.completed ? l10n.s.doneButton : l10n.s.mediaCancel,
                                 action: service.cancel)
             } else {
                 startButton

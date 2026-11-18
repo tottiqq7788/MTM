@@ -14,7 +14,7 @@ You can review or change every grant in System Settings, under Privacy and Secur
 | Calendars | Yes | Upcoming appointments in the notch |
 | Bluetooth | Yes | Accessory battery levels in Monitor, optional accessory alerts in the notch and Bluetooth on sleep |
 | Files and Folders | Yes | Monitoring downloads in a folder you choose |
-| Notifications | Yes | Keep awake, battery, Monitor and update alerts |
+| Notifications | Yes | Keep awake, battery, Monitor and app update alerts |
 | Full Disk Access | Yes | A deeper uninstaller scan and the optional cleanup offer for apps moved to the Trash |
 | Administrator (one time) | Yes | Password free closed lid toggling |
 | Automation | Yes | Finder actions and supported music playback controls |
@@ -117,7 +117,6 @@ Download monitoring watches only the folder you choose in the system picker. Fol
 - **Keep awake**, with a note when a keep awake timer finishes.
 - **Battery**, with the battery protection alerts.
 - **Monitor**, with optional alerts for the conditions you turn on.
-- **Updates**, with a one time note when a new version shows up, and only while automatic update checks are on.
 - **App updates**, with a note when other apps on the Mac have a newer version, and only while the background check is on.
 
 **If you say no.** These system notifications are not posted. Status remains available inside the app, and alarms from timers you start still work. Mirroring existing system banners uses Accessibility instead of this permission.

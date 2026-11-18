@@ -427,10 +427,6 @@ if (( TEST )); then
         Sources/MTM/Core/PortManagerStrings.swift
         Sources/MTM/Core/WhatsAppDownloadStrings.swift
         Sources/MTM/Core/WhatsAppOrganizerStrings.swift
-        Sources/MTM/Core/ReleaseNotes.swift
-        Sources/MTM/Core/ReleaseDigest.swift
-        Sources/MTM/Core/ReleaseChangeAliases.swift
-        Sources/MTM/Core/WhatsNewStrings.swift
         Sources/MTM/Core/URLCleaning.swift
         Sources/MTM/Services/URLCleanerLinkMetadata.swift
         Sources/MTM/Services/GeneralPasteboardAccess.swift
@@ -466,14 +462,12 @@ if (( TEST )); then
         Sources/MTM/Services/Shelf/ShelfFilePromiseTransfer.swift
         Sources/MTM/Core/ShelfPromiseDeliveryStrings.swift
         Sources/MTM/Services/Finder/FinderRenameSupport.swift
-        Sources/MTM/Services/Update/UpdateInstallerSupport.swift
-        Sources/MTM/Services/Update/UpdateServiceSupport.swift
+        Sources/MTM/Core/SemanticVersion.swift
         Sources/MTM/Services/InstalledApps.swift
         Sources/MTM/Services/LaunchAtLoginSupport.swift
         Sources/MTM/UI/Settings/SettingsSearchSupport.swift
         Sources/MTM/UI/Settings/SettingsSidebarSupport.swift
         Sources/MTM/UI/Settings/FeatureVisibilitySupport.swift
-        Sources/MTM/UI/Onboarding/WhatsNewSupport.swift
         Sources/MTM/UI/Settings/SettingsWindow.swift
         Sources/MTM/Core/SettingsNavigationStrings.swift
         Sources/MTM/App/MenuBarSpacingSupport.swift
@@ -713,7 +707,6 @@ cp Resources/agent-prices.json "$STAGE/Contents/Resources/agent-prices.json"
 cp Resources/com.mtm.app.fan-control.plist \
     "$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"
-cp CHANGELOG.md "$STAGE/Contents/Resources/CHANGELOG.md"
 for lproj in Resources/*.lproj(N); do
     cp -R "$lproj" "$STAGE/Contents/Resources/"
 done
@@ -753,14 +746,6 @@ cp Sources/RecorderGIFCodec/vendor/cgif/LICENSE "$STAGE/Contents/Resources/cgif-
 cp build/MenuBarIcon.png build/MenuBarIcon@2x.png build/BrandMark.png "$STAGE/Contents/Resources/"
 if [[ -f build/Assets.car ]]; then
     cp build/Assets.car "$STAGE/Contents/Resources/Assets.car"
-fi
-if [[ -d Resources/Gifs ]]; then
-    mkdir -p "$STAGE/Contents/Resources/Gifs"
-    cp Resources/Gifs/*.gif "$STAGE/Contents/Resources/Gifs/"
-fi
-if ! cmp -s Resources/Gifs/highlights-notch.gif "$STAGE/Contents/Resources/Gifs/highlights-notch.gif"; then
-    echo "Dynamic Island tour GIF is missing or differs from the bundled copy" >&2
-    exit 1
 fi
 if [[ -d Resources/Images ]]; then
     mkdir -p "$STAGE/Contents/Resources/Images"

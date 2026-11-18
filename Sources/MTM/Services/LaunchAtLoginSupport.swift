@@ -16,6 +16,16 @@ enum LaunchAtLoginSupport {
     /// alone cannot refresh a choice made in System Settings.
     static let settingsRefreshRequested = Notification.Name("MTM.launchAtLoginSettingsRefreshRequested")
 
+    /// True when the app runs from somewhere that will not exist next launch:
+    /// the randomized read-only mount Gatekeeper uses for translocated apps,
+    /// or any other read-only volume (the mounted DMG). External writable
+    /// volumes are fine, so this asks the file system instead of guessing
+    /// from the path.
+    static func runsFromImmutableLocation(appPath: String,
+                                          volumeIsReadOnly: (String) -> Bool) -> Bool {
+        appPath.contains("/AppTranslocation/") || volumeIsReadOnly(appPath)
+    }
+
     /// What the system holds for this app. `needsApproval` is a registration
     /// that exists but is not allowed to run. Background permission can block
     /// it even when it appears under Open at Login. Only the user can approve
