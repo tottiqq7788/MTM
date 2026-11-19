@@ -27,6 +27,9 @@ final class MenuPanelFocus: ObservableObject {
     @Published private(set) var activeMetric: MetricDetailKind?
     @Published private(set) var isSwitchingMetricAnchor = false
     @Published private(set) var popoverIsVisible = false
+    /// Set before this app activates, for the open that is about to happen.
+    /// Cleared when the popover hides so a later open samples the front app again.
+    private(set) var presentFinderForThisOpen = false
     private var serial = 0
 
     private init() {}
@@ -35,6 +38,12 @@ final class MenuPanelFocus: ObservableObject {
         serial += 1
         activeMetric = nil
         request = MenuPanelFocusRequest(target: .normal, serial: serial)
+        // The status item and the island both call this before activating MTM,
+        // so the frontmost app is still the one the user was in.
+        presentFinderForThisOpen = FinderActionsSupport.shouldFollowFinder(
+            enabled: UserDefaults.standard.bool(forKey: DefaultsKey.finderFollowEnabled),
+            frontBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+            finderSectionVisible: PanelLayout.isVisibleInPanel(.finder))
     }
 
     func focus(_ section: PanelSectionID) {
@@ -60,6 +69,7 @@ final class MenuPanelFocus: ObservableObject {
     func setPopoverVisible(_ visible: Bool) {
         guard popoverIsVisible != visible else { return }
         popoverIsVisible = visible
+        if !visible { presentFinderForThisOpen = false }
     }
 }
 
@@ -89,6 +99,8 @@ struct MenuPanelView: View {
     @State private var navigableContentHeight: CGFloat = 0
     @State private var metricContentHeight: CGFloat = 0
     @State private var selectedSection: PanelSectionID = PanelLayout.order.first ?? .keepAwake
+    /// The tab to restore when a Finder-follow open closes without a manual change.
+    @State private var sectionBeforeFollow: PanelSectionID?
     @State private var selectedMetric: MetricDetailKind?
     @FocusState private var focusedSection: PanelSectionID?
 
@@ -117,6 +129,9 @@ struct MenuPanelView: View {
         }
         .onAppear {
             applyFocus(panelFocus.request)
+            if notchSize != nil {
+                beginFinderFollow()
+            }
             KeepAwakeManager.shared.refreshPasswordlessStatus()
             syncMonitorSampling()
         }
@@ -134,8 +149,19 @@ struct MenuPanelView: View {
         .onChange(of: panelFocus.request) { _, request in
             applyFocus(request)
         }
+        .onChange(of: panelFocus.popoverIsVisible) { _, visible in
+            guard notchSize == nil else { return }
+            if visible {
+                beginFinderFollow()
+            } else {
+                restoreSectionAfterFollow()
+            }
+        }
         .onChange(of: focusedSection) { _, section in
-            if let section { selectedSection = section }
+            // While a follow open is showing Finder, focus can move without a
+            // click. That must not replace the manual tab or the page.
+            guard sectionBeforeFollow == nil, let section else { return }
+            selectedSection = section
         }
     }
 
@@ -163,14 +189,44 @@ struct MenuPanelView: View {
             selectedMetric = nil
         case .section(let section):
             guard isSectionVisible(section) else { return }
+            sectionBeforeFollow = nil
             selectedMetric = nil
             selectedSection = section
             focusedSection = section
         case .metric(let metric):
+            sectionBeforeFollow = nil
             focusedSection = nil
             selectedMetric = metric
             selectedSection = metric.panelSection
         }
+    }
+
+    /// Shows Finder for this open only. A click clears the saved tab. Closing
+    /// without one puts that tab back.
+    private func beginFinderFollow() {
+        guard panelFocus.presentFinderForThisOpen,
+              panelFocus.request?.target == .normal,
+              isSectionVisible(.finder) else { return }
+        let current = FinderFollowSelection(selected: selectedSection.rawValue,
+                                            saved: sectionBeforeFollow?.rawValue)
+        let next = current.followed(finderSection: PanelSectionID.finder.rawValue)
+        guard next != current else { return }
+        sectionBeforeFollow = next.saved.flatMap(PanelSectionID.init(rawValue:))
+        if let selected = PanelSectionID(rawValue: next.selected) {
+            selectedSection = selected
+        }
+        focusedSection = .finder
+    }
+
+    private func restoreSectionAfterFollow() {
+        guard sectionBeforeFollow != nil else { return }
+        let next = FinderFollowSelection(selected: selectedSection.rawValue,
+                                         saved: sectionBeforeFollow?.rawValue)
+            .closed(finderSection: PanelSectionID.finder.rawValue)
+        sectionBeforeFollow = nil
+        guard let selected = PanelSectionID(rawValue: next.selected) else { return }
+        selectedSection = selected
+        focusedSection = selected
     }
 
     /// Uses the same sections and actions inside an existing surface. The
@@ -381,8 +437,14 @@ struct MenuPanelView: View {
             ForEach(visibleSections) { id in
                 let isActive = displayedSection == id
                 Button {
-                    selectedSection = id
-                    focusedSection = id
+                    let next = FinderFollowSelection(selected: selectedSection.rawValue,
+                                                     saved: sectionBeforeFollow?.rawValue)
+                        .choosing(id.rawValue)
+                    sectionBeforeFollow = next.saved.flatMap(PanelSectionID.init(rawValue:))
+                    if let selected = PanelSectionID(rawValue: next.selected) {
+                        selectedSection = selected
+                        focusedSection = selected
+                    }
                 } label: {
                     Image(systemName: id.symbolName)
                         .font(.system(size: 13.5, weight: .semibold))

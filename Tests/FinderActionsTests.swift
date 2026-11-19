@@ -13,6 +13,7 @@ enum FinderActionsTests {
         dismiss(suite)
         documents(suite)
         catalog(suite)
+        follow(suite)
     }
 
     private static func placement(_ suite: TestSuite) {
@@ -191,6 +192,47 @@ enum FinderActionsTests {
                                   encoding: .utf8)) ?? ""
         suite.expect(layout.contains("case .finder: return [.finder]"),
                      "the menu bar section exists only for the Finder feature")
+    }
+
+    private static func follow(_ suite: TestSuite) {
+        suite.expect(!FinderActionsSupport.shouldFollowFinder(
+            enabled: false, frontBundleID: "com.apple.finder", finderSectionVisible: true),
+                     "follow stays off until the switch is on")
+        suite.expect(!FinderActionsSupport.shouldFollowFinder(
+            enabled: true, frontBundleID: "com.apple.Safari", finderSectionVisible: true),
+                     "another frontmost app does not open the Finder tab")
+        suite.expect(!FinderActionsSupport.shouldFollowFinder(
+            enabled: true, frontBundleID: "com.apple.finder", finderSectionVisible: false),
+                     "a hidden Finder section is not forced open")
+        suite.expect(!FinderActionsSupport.shouldFollowFinder(
+            enabled: true, frontBundleID: nil, finderSectionVisible: true),
+                     "no frontmost app does not count as Finder")
+        suite.expect(FinderActionsSupport.shouldFollowFinder(
+            enabled: true, frontBundleID: FinderActionsSupport.finderBundleID, finderSectionVisible: true),
+                     "Finder in front with the switch and the section visible opens that tab")
+        let manual = FinderFollowSelection(selected: "mixer", saved: nil)
+        let followed = manual.followed(finderSection: "finder")
+        suite.expect(followed == FinderFollowSelection(selected: "finder", saved: "mixer")
+                        && followed.followed(finderSection: "finder") == followed,
+                     "following remembers the manual tab and a second follow keeps it")
+        suite.expect(followed.closed(finderSection: "finder") == manual,
+                     "closing without another choice restores the manual tab")
+        suite.expect(followed.choosing("volume").closed(finderSection: "finder")
+                        == FinderFollowSelection(selected: "volume", saved: nil),
+                     "choosing a tab replaces the manual tab")
+        suite.expect(FinderFollowSelection(selected: "finder", saved: nil)
+                        .followed(finderSection: "finder")
+                        .closed(finderSection: "finder").selected == "finder",
+                     "following the tab already showing leaves it in place")
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.finderFollowEnabled] as? Bool == false,
+                     "follow is off until the user turns it on")
+        suite.expect(!AppFeature.finder.enabledKeys.contains(DefaultsKey.finderFollowEnabled),
+                     "follow does not count as the command-Q permission")
+        suite.expect(FeatureStrings.finder(.zhHans).settingsItemTitle == "访达增强"
+                        && FeatureStrings.finder(.zhHans).followTitle == "访达跟随"
+                        && FeatureStrings.finder(.zhHans).pageTitle == "访达"
+                        && FeatureStrings.finder(.zhHans).hubTitle == "访达",
+                     "the settings row is Enhanced Finder and the menu bar tab stays Finder")
     }
 
     private static func zipLists(_ data: Data) -> Bool {

@@ -101,6 +101,9 @@ enum SettingsDirectory {
                             if feature == .clipboardHistory {
                                 return FeatureStrings.commandBar(language).sourceClipboard
                             }
+                            if feature == .finder {
+                                return FeatureStrings.finder(language).settingsItemTitle
+                            }
                             return feature.hubTitle(s, hub: hub, language: language)
                         }
                     if pageItem.page == .screenshot {
@@ -202,7 +205,10 @@ enum SettingsDirectory {
             }
         let hub = FeatureStrings.hub(language)
         let featureItems = SettingsSearchSupport.featureItems(language: language) { feature in
-            feature.hubTitle(s, hub: hub, language: language)
+            if feature == .finder {
+                return FeatureStrings.finder(language).settingsItemTitle
+            }
+            return feature.hubTitle(s, hub: hub, language: language)
         }
         var items = SettingsSearchSupport.combinedItems(pageItems: pageItems,
                                                         featureItems: featureItems)
@@ -511,10 +517,12 @@ enum SettingsDirectory {
                                         (.pastePlain, [s.pastePlainName]),
                                        ]),
                 SettingsDirectoryItem(page: .finder,
-                                       title: FeatureStrings.finder(language).pageTitle,
+                                       title: FeatureStrings.finder(language).settingsItemTitle,
                                        icon: "folder",
                                        featureKeywords: [
-                                        (.finder, [FeatureStrings.finder(language).dismissTitle,
+                                        (.finder, [FeatureStrings.finder(language).followTitle,
+                                                   FeatureStrings.finder(language).followCaption,
+                                                   FeatureStrings.finder(language).dismissTitle,
                                                    FeatureStrings.finder(language).copyPath,
                                                    FeatureStrings.finder(language).newFile]),
                                        ]),

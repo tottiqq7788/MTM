@@ -6,6 +6,9 @@ import Foundation
 struct FinderActionsFeatureStrings {
     let pageTitle: String
     let hubTitle: String
+    let settingsItemTitle: String
+    let followTitle: String
+    let followCaption: String
     let hubDescription: String
     let panelDescription: String
     let actionsNote: String
@@ -56,6 +59,9 @@ extension FinderActionsFeatureStrings {
     static let enUS = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Enhanced Finder",
+        followTitle: "Follow Finder",
+        followCaption: "When the menu bar panel opens while Finder is in front, it shows the Finder section. After you leave Finder, it uses the section you chose last.",
         hubDescription: "Create files, copy paths and jump to a clipboard path from the menu bar, and let ⌘Q close Finder windows.",
         panelDescription: "New files, paths and hidden files in Finder.",
         actionsNote: "New files, copying a path, jumping to a clipboard path and showing hidden files are in the menu bar’s Finder section.",
@@ -83,6 +89,9 @@ extension FinderActionsFeatureStrings {
     static let ptBR = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder avançado",
+        followTitle: "Seguir o Finder",
+        followCaption: "Quando o painel da barra de menus abre com o Finder à frente, mostra a seção Finder. Depois de sair do Finder, usa a seção escolhida por último.",
         hubDescription: "Crie arquivos, copie caminhos e vá ao caminho da área de transferência pela barra de menus, e deixe ⌘Q fechar as janelas do Finder.",
         panelDescription: "Novos arquivos, caminhos e arquivos ocultos no Finder.",
         actionsNote: "Novos arquivos, copiar caminho, ir ao caminho da área de transferência e mostrar arquivos ocultos ficam na seção Finder da barra de menus.",
@@ -110,6 +119,9 @@ extension FinderActionsFeatureStrings {
     static let tr = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Gelişmiş Finder",
+        followTitle: "Finder’ı izle",
+        followCaption: "Menü paneli Finder öndeyken açılırsa Finder bölümünü gösterir. Finder’dan çıkınca son seçtiğiniz bölümü kullanır.",
         hubDescription: "Menü çubuğundan dosya oluşturun, yol kopyalayın ve panodaki yola gidin; ⌘Q Finder pencerelerini kapatabilir.",
         panelDescription: "Finder’da yeni dosyalar, yollar ve gizli dosyalar.",
         actionsNote: "Yeni dosya, yol kopyalama, panodaki yola gitme ve gizli dosyaları gösterme menü çubuğunun Finder bölümündedir.",
@@ -137,6 +149,9 @@ extension FinderActionsFeatureStrings {
     static let ru = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Расширенный Finder",
+        followTitle: "Следовать за Finder",
+        followCaption: "Если панель строки меню открывается, когда Finder на переднем плане, показывается раздел Finder. После ухода из Finder используется раздел, выбранный в прошлый раз.",
         hubDescription: "Создавайте файлы, копируйте пути и переходите к пути из буфера из строки меню, а ⌘Q может закрыть окна Finder.",
         panelDescription: "Новые файлы, пути и скрытые файлы в Finder.",
         actionsNote: "Новые файлы, копирование пути, переход к пути из буфера и показ скрытых файлов находятся в разделе Finder строки меню.",
@@ -164,6 +179,9 @@ extension FinderActionsFeatureStrings {
     static let es = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder mejorado",
+        followTitle: "Seguir al Finder",
+        followCaption: "Si el panel de la barra de menús se abre con el Finder delante, muestra la sección Finder. Al salir del Finder, usa la sección elegida la última vez.",
         hubDescription: "Crea archivos, copia rutas y ve a la ruta del portapapeles desde la barra de menús, y deja que ⌘Q cierre las ventanas del Finder.",
         panelDescription: "Archivos nuevos, rutas y archivos ocultos en el Finder.",
         actionsNote: "Los archivos nuevos, copiar una ruta, ir a la ruta del portapapeles y mostrar archivos ocultos están en la sección Finder de la barra de menús.",
@@ -191,6 +209,9 @@ extension FinderActionsFeatureStrings {
     static let sk = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Rozšírený Finder",
+        followTitle: "Sledovať Finder",
+        followCaption: "Keď sa panel ponuky otvorí a Finder je v popredí, zobrazí časť Finder. Po odchode z Finderu sa použije naposledy zvolená časť.",
         hubDescription: "Z panela ponuky vytvárajte súbory, kopírujte cesty a prejdite na cestu zo schránky. ⌘Q môže zavrieť okná Finderu.",
         panelDescription: "Nové súbory, cesty a skryté súbory vo Finderi.",
         actionsNote: "Nové súbory, kopírovanie cesty, prechod na cestu zo schránky a zobrazenie skrytých súborov sú v časti Finder panela ponuky.",
@@ -218,6 +239,9 @@ extension FinderActionsFeatureStrings {
     static let de = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Erweiterter Finder",
+        followTitle: "Finder folgen",
+        followCaption: "Öffnet sich das Menüleistenfenster, während der Finder vorne ist, zeigt es den Finder-Bereich. Nach dem Verlassen des Finders gilt der zuletzt gewählte Bereich.",
         hubDescription: "Lege Dateien an, kopiere Pfade und springe aus der Menüleiste zu einem Pfad in der Zwischenablage. ⌘Q kann die Finder-Fenster schließen.",
         panelDescription: "Neue Dateien, Pfade und ausgeblendete Dateien im Finder.",
         actionsNote: "Neue Dateien, Pfad kopieren, zum Pfad der Zwischenablage springen und ausgeblendete Dateien anzeigen liegen im Finder-Bereich der Menüleiste.",
@@ -245,6 +269,9 @@ extension FinderActionsFeatureStrings {
     static let fr = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder amélioré",
+        followTitle: "Suivre le Finder",
+        followCaption: "Si le panneau de la barre des menus s’ouvre alors que le Finder est au premier plan, il affiche la section Finder. Quand le Finder n’est plus au premier plan, il reprend la section choisie la dernière fois.",
         hubDescription: "Créez des fichiers, copiez des chemins et ouvrez un chemin du presse-papiers depuis la barre des menus. ⌘Q peut fermer les fenêtres du Finder.",
         panelDescription: "Nouveaux fichiers, chemins et fichiers masqués dans le Finder.",
         actionsNote: "Les nouveaux fichiers, la copie de chemin, le saut vers le chemin du presse-papiers et l’affichage des fichiers masqués sont dans la section Finder de la barre des menus.",
@@ -272,6 +299,9 @@ extension FinderActionsFeatureStrings {
     static let it = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder avanzato",
+        followTitle: "Segui il Finder",
+        followCaption: "Se il pannello della barra dei menu si apre mentre il Finder è in primo piano, mostra la sezione Finder. Dopo aver lasciato il Finder, usa la sezione scelta l’ultima volta.",
         hubDescription: "Crea file, copia percorsi e vai al percorso negli appunti dalla barra dei menu. ⌘Q può chiudere le finestre del Finder.",
         panelDescription: "Nuovi file, percorsi e file nascosti nel Finder.",
         actionsNote: "Nuovi file, copia del percorso, salto al percorso negli appunti e mostra file nascosti sono nella sezione Finder della barra dei menu.",
@@ -299,6 +329,9 @@ extension FinderActionsFeatureStrings {
     static let ja = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder 拡張",
+        followTitle: "Finder に追従",
+        followCaption: "メニューバーのパネルを開いたとき前面が Finder なら、「Finder」を表示します。Finder を離れたあとは、前回手動で選んだページに戻ります。",
         hubDescription: "メニューバーからファイルの作成、パスのコピー、クリップボードのパスへの移動ができます。⌘Q で Finder のウインドウを閉じられます。",
         panelDescription: "Finder での新規ファイル、パス、不可視ファイル。",
         actionsNote: "新規ファイル、パスのコピー、クリップボードのパスへの移動、不可視ファイルの表示はメニューバーの「Finder」にあります。",
@@ -326,6 +359,9 @@ extension FinderActionsFeatureStrings {
     static let ko = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Finder 강화",
+        followTitle: "Finder 따라가기",
+        followCaption: "메뉴 막대 패널을 열 때 앞의 앱이 Finder이면 Finder 구역을 표시합니다. Finder를 떠나면 마지막으로 직접 고른 구역을 다시 씁니다.",
         hubDescription: "메뉴 막대에서 파일을 만들고, 경로를 복사하고, 클립보드 경로로 이동합니다. ⌘Q로 Finder 창을 닫을 수 있습니다.",
         panelDescription: "Finder의 새 파일, 경로, 숨김 파일.",
         actionsNote: "새 파일, 경로 복사, 클립보드 경로로 이동, 숨김 파일 표시는 메뉴 막대의 Finder 구역에 있습니다.",
@@ -353,6 +389,9 @@ extension FinderActionsFeatureStrings {
     static let zhHans = FinderActionsFeatureStrings(
         pageTitle: "访达",
         hubTitle: "访达",
+        settingsItemTitle: "访达增强",
+        followTitle: "访达跟随",
+        followCaption: "打开面板时若前台是访达，则显示访达分页；离开后仍用上次手动选择的分页。",
         hubDescription: "在菜单栏里新建文件、复制路径、跳转到剪贴板路径，并可让 ⌘Q 关闭访达窗口。",
         panelDescription: "在访达里新建文件、复制路径和显示隐藏文件。",
         actionsNote: "新建、复制路径、跳转到剪贴板路径、显示隐藏文件，都在菜单栏面板的「访达」里。",
@@ -380,6 +419,9 @@ extension FinderActionsFeatureStrings {
     static let zhTW = FinderActionsFeatureStrings(
         pageTitle: "訪達",
         hubTitle: "訪達",
+        settingsItemTitle: "訪達增強",
+        followTitle: "訪達跟隨",
+        followCaption: "打開面板時若前景是訪達，則顯示訪達分頁；離開後仍用上次手動選擇的分頁。",
         hubDescription: "在選單列裡新增檔案、複製路徑、跳到剪貼簿路徑，並可讓 ⌘Q 關閉訪達視窗。",
         panelDescription: "在訪達裡新增檔案、複製路徑和顯示隱藏檔案。",
         actionsNote: "新增、複製路徑、跳到剪貼簿路徑、顯示隱藏檔案，都在選單列面板的「訪達」裡。",
@@ -407,6 +449,9 @@ extension FinderActionsFeatureStrings {
     static let zhHK = FinderActionsFeatureStrings(
         pageTitle: "訪達",
         hubTitle: "訪達",
+        settingsItemTitle: "訪達增強",
+        followTitle: "訪達跟隨",
+        followCaption: "打開面板時若前景是訪達，則顯示訪達分頁；離開後仍用上次手動選擇的分頁。",
         hubDescription: "在選單列裡新增檔案、複製路徑、跳到剪貼簿路徑，並可讓 ⌘Q 關閉訪達視窗。",
         panelDescription: "在訪達裡新增檔案、複製路徑和顯示隱藏檔案。",
         actionsNote: "新增、複製路徑、跳到剪貼簿路徑、顯示隱藏檔案，都在選單列面板的「訪達」裡。",
@@ -434,6 +479,9 @@ extension FinderActionsFeatureStrings {
     static let uk = FinderActionsFeatureStrings(
         pageTitle: "Finder",
         hubTitle: "Finder",
+        settingsItemTitle: "Розширений Finder",
+        followTitle: "Стежити за Finder",
+        followCaption: "Якщо панель меню відкривається, коли Finder на передньому плані, показується розділ Finder. Після виходу з Finder використовується розділ, вибраний минулого разу.",
         hubDescription: "Створюйте файли, копіюйте шляхи й переходьте до шляху з буфера з панелі меню. ⌘Q може закрити вікна Finder.",
         panelDescription: "Нові файли, шляхи й приховані файли у Finder.",
         actionsNote: "Нові файли, копіювання шляху, перехід до шляху з буфера й показ прихованих файлів є в розділі Finder панелі меню.",

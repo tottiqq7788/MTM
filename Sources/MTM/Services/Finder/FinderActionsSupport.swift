@@ -36,7 +36,39 @@ enum FinderCreatePlacement: Equatable {
     case missing
 }
 
+/// The tab shown for one menu-bar open, and the manual tab to put back.
+/// `selected` and `saved` are section raw values. Following twice keeps the
+/// first saved tab. Choosing a tab makes that the manual one. Closing restores
+/// the saved tab only when the open is still on the Finder section.
+struct FinderFollowSelection: Equatable {
+    var selected: String
+    var saved: String?
+
+    func followed(finderSection: String) -> FinderFollowSelection {
+        guard saved == nil else { return self }
+        return FinderFollowSelection(selected: finderSection, saved: selected)
+    }
+
+    func choosing(_ section: String) -> FinderFollowSelection {
+        FinderFollowSelection(selected: section, saved: nil)
+    }
+
+    func closed(finderSection: String) -> FinderFollowSelection {
+        guard let saved else { return self }
+        return FinderFollowSelection(selected: selected == finderSection ? saved : selected, saved: nil)
+    }
+}
+
 enum FinderActionsSupport {
+    /// Whether this menu-bar open should show the Finder section. The caller
+    /// samples the frontmost app before this app activates, and passes whether
+    /// the section can currently be drawn.
+    static func shouldFollowFinder(enabled: Bool,
+                                   frontBundleID: String?,
+                                   finderSectionVisible: Bool) -> Bool {
+        enabled && finderSectionVisible && frontBundleID == finderBundleID
+    }
+
     /// ANSI Q. Used only when an event has no unicode letter.
     static let quitKeyCode: Int64 = 12
     static let finderBundleID = "com.apple.finder"

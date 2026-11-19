@@ -7,6 +7,7 @@ struct FinderSettings: View {
     @ObservedObject private var l10n = L10n.shared
     @ObservedObject private var permissions = Permissions.shared
     @AppStorage(DefaultsKey.finderDismissEnabled) private var dismissEnabled = false
+    @AppStorage(DefaultsKey.finderFollowEnabled) private var followEnabled = false
 
     private var text: FinderActionsFeatureStrings {
         FeatureStrings.finder(l10n.language)
@@ -20,6 +21,14 @@ struct FinderSettings: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            Section {
+                Toggle(text.followTitle, isOn: $followEnabled)
+                Text(text.followCaption)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .settingsFormSectionAnchor(.finder)
             Section {
                 Toggle(text.dismissTitle, isOn: $dismissEnabled)
                     .onChange(of: dismissEnabled) { _, enabled in
@@ -38,7 +47,6 @@ struct FinderSettings: View {
                     }
                 }
             }
-            .settingsFormSectionAnchor(.finder)
         }
         .formStyle(.grouped)
     }
