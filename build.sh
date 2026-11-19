@@ -364,6 +364,8 @@ if (( TEST )); then
         Sources/MTM/UI/MenuPanel/WallpaperThumbnailView.swift
         Sources/MTM/Core/ScratchpadStrings.swift
         Sources/MTM/Core/FinderRenameStrings.swift
+        Sources/MTM/Core/FinderActionsStrings.swift
+        Sources/MTM/Services/Finder/FinderActionsSupport.swift
         Sources/MTM/Core/CommandBarStrings.swift
         Sources/MTM/Core/FeedbackStrings.swift
         Sources/MTM/Core/RadialMenuStrings.swift

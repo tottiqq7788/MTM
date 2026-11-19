@@ -9,6 +9,8 @@ struct SettingsSidebarItem: Identifiable {
         case page(SettingsPage)
         case feature(AppFeature)
         case setting(SettingsSectionAnchor)
+        /// A non-selectable label inside a section. The string is a stable id.
+        case heading(String)
     }
 
     let id: ID
@@ -90,6 +92,7 @@ enum SettingsSidebarSupport {
                           in items: [SettingsSidebarItem],
                           preferredID: SettingsSidebarItem.ID? = nil)
         -> SettingsSidebarItem.ID? {
+        let items = items.filter { if case .heading = $0.id { return false }; return true }
         if let preferredID,
            items.contains(where: { $0.id == preferredID && $0.destination == destination }) {
             return preferredID
@@ -102,5 +105,73 @@ enum SettingsSidebarSupport {
             return .page(destination.page)
         }
         return items.first(where: { $0.destination.page == destination.page })?.id
+    }
+
+    /// Splits the old Files rows into Clipboard and Finder and files.
+    /// Class labels are not selectable. A class with no rows is omitted.
+    static func clipboardAndFinderSections(items: [SettingsSidebarItem],
+                                           clipboardTitle: String,
+                                           finderTitle: String,
+                                           finderClassTitle: String,
+                                           fileClassTitle: String)
+        -> [SettingsSidebarSection] {
+        var clipboard: [SettingsSidebarItem] = []
+        var finder: [SettingsSidebarItem] = []
+        var files: [SettingsSidebarItem] = []
+        for item in items {
+            switch bucket(item) {
+            case .clipboard: clipboard.append(item)
+            case .finder: finder.append(item)
+            case .files: files.append(item)
+            case nil: break
+            }
+        }
+        var sections: [SettingsSidebarSection] = []
+        if !clipboard.isEmpty {
+            sections.append(SettingsSidebarSection(id: 2, title: clipboardTitle, items: clipboard))
+        }
+        var finderItems: [SettingsSidebarItem] = []
+        if !finder.isEmpty {
+            finderItems.append(heading("finder", title: finderClassTitle))
+            finderItems.append(contentsOf: finder)
+        }
+        if !files.isEmpty {
+            finderItems.append(heading("files", title: fileClassTitle))
+            finderItems.append(contentsOf: files)
+        }
+        if !finderItems.isEmpty {
+            sections.append(SettingsSidebarSection(id: 9, title: finderTitle, items: finderItems))
+        }
+        return sections
+    }
+
+    private enum RowBucket {
+        case clipboard, finder, files
+    }
+
+    private static func bucket(_ item: SettingsSidebarItem) -> RowBucket? {
+        switch item.id {
+        case .feature(let feature):
+            switch feature {
+            case .clipboardHistory, .pastePlain, .urlCleaner: return .clipboard
+            case .finder, .finderCutPaste, .finderRename: return .finder
+            case .shelf, .mediaTools: return .files
+            default: return nil
+            }
+        case .page(let page):
+            switch page {
+            case .clipboard, .urlCleaner: return .clipboard
+            case .cutPaste, .finder: return .finder
+            case .shelf, .media: return .files
+            default: return nil
+            }
+        case .setting, .heading: return nil
+        }
+    }
+
+    private static func heading(_ id: String, title: String) -> SettingsSidebarItem {
+        SettingsSidebarItem(id: .heading(id),
+                            destination: FeatureSettingsDestination(.features),
+                            title: title, icon: "")
     }
 }

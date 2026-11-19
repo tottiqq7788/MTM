@@ -114,6 +114,8 @@ extension AppFeature {
                     .map { if case .modifiers = $0 { return true }; return false } == true
             if modifierTapRuns { return .inputs }
             return pointerTapRuns ? .pointer : .idle
+        case .finder:
+            return UserDefaults.standard.bool(forKey: DefaultsKey.finderDismissEnabled) ? .keyboard : .idle
         case .radialMenu:
             // A side button or the trackpad tap on any wheel keeps an input
             // tap running; shortcut-only costs nothing at rest.

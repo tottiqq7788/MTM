@@ -371,37 +371,10 @@ final class QuickTogglesService: ObservableObject {
     }
 
     /// The Finder only reads these preferences at launch, so it has to
-    /// restart. When the Finder Automation grant is already in (the Trash
-    /// and cut and paste share it), the restart is polite: a regular quit
-    /// followed by our own relaunch, which keeps launchd out of it and
-    /// avoids its "running in background" churn. Without the grant, or when
-    /// the Finder will not quit (an operation in progress), the classic
-    /// killall does it; never prompts either way. Work-queue only: the exit
-    /// poll blocks.
+    /// restart. The panel's hidden-files button uses the same restart.
+    /// Work-queue only: the exit poll blocks.
     private func restartFinder() -> Bool {
-        if Permissions.automationStatus(for: .finder) == .granted,
-           AppleScriptRunner.runDetailed(QuickTogglesSupport.quitFinderSource).ok,
-           waitForFinderExit() {
-            let url = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = false
-            NSWorkspace.shared.openApplication(at: url, configuration: configuration)
-            return true
-        }
-        return Shell.run("/usr/bin/killall", ["Finder"]).status == 0
-    }
-
-    /// A quit Finder stays quit (nothing relaunches it), so the poll only
-    /// confirms the exit before the relaunch; a Finder that is still around
-    /// after the timeout is busy and falls back to killall.
-    private func waitForFinderExit() -> Bool {
-        for _ in 0..<30 {
-            if Shell.run("/usr/bin/pgrep", ["-x", "Finder"]).status != 0 {
-                return true
-            }
-            usleep(100_000)
-        }
-        return false
+        FinderHiddenFiles.restart()
     }
 
     /// Marks the action as running; a second click while it runs is ignored.

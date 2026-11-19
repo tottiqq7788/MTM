@@ -1,0 +1,37 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-FINDER-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-FINDER-001",
+  "allowed_scope": [
+    "新的访达功能、菜单栏分区、设置页和 ⌘Q",
+    "功能组与设置侧栏：剪贴板、访达与文件",
+    "剪切、重命名、暂存架、媒体、磁盘映像安装和清理 URL 的分组",
+    "菜单栏控制区里已有的剪切开关",
+    "显示隐藏文件与快捷开关共用的访达重启",
+    "上述行为的单元测试"
+  ],
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-001", "L0-MTM-002"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "每个源文件既有的 SPDX 与版权行",
+    "剪切和重命名的现有键盘行为",
+    "显示隐藏文件仍写 AppleShowAllFiles，并与快捷开关是同一个动作",
+    "未安装快捷开关时不实例化它的服务"
+  ],
+  "must_reject": [
+    "在菜单栏显示剪切或重命名的开关",
+    "⌘Q 退出访达进程",
+    "新建时覆盖已有文件，或把 docx、xlsx、pptx、pdf 写成零字节",
+    "复制路径时用全角括号包裹",
+    "把这项放进 Essential 预设"
+  ],
+  "required_evidence": ["static", "unit"],
+  "stop_conditions": [
+    "若改动会删除版权声明或更换 bundle id，停止",
+    "若必须改已有功能的原始值才能编译，停止"
+  ],
+  "notes": "用户于 2026-11-19 要求实现已确认的规划，故本包为 approved。运行态点按访达窗口不在本包证据里。"
+}

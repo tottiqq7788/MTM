@@ -376,7 +376,7 @@ struct FeatureHubSettings: View {
     /// Groups start open and are measured before scrolling begins.
     /// Closing a group removes its feature rows until the user reopens it.
     private func groupCard(_ group: FeatureGroup) -> some View {
-        let members = AppFeature.features(in: group)
+        let members = AppFeature.displayOrder(in: group)
         let installed = members.filter(\.isAvailable).count
         return SettingsCard {
             DisclosureGroup(isExpanded: Binding(
@@ -388,17 +388,7 @@ struct FeatureHubSettings: View {
             )) {
                 if expandedGroups.contains(group) {
                     VStack(spacing: 0) {
-                        ForEach(members, id: \.self) { feature in
-                            FeatureHubRow(
-                                feature: feature,
-                                hub: hub,
-                                isHighlighted: highlightedFeature == feature
-                            )
-                            .id(feature)
-                            if feature != members.last {
-                                Divider().padding(.leading, 8)
-                            }
-                        }
+                        finderGroupRows(members)
                     }
                     if group == .monitor,
                        !FeatureVisibilitySupport.monitorFeatures.contains(where: \.isAvailable) {
@@ -413,6 +403,48 @@ struct FeatureHubSettings: View {
             }
         }
         .id(group)
+    }
+
+    @ViewBuilder
+    private func finderGroupRows(_ members: [AppFeature]) -> some View {
+        if members.first?.group == .finderFiles {
+            let finder = members.filter { $0.finderFilesClass == .finder }
+            let files = members.filter { $0.finderFilesClass == .file }
+            if !finder.isEmpty {
+                classTitle(hub.finderClassTitle)
+                featureRows(finder, dividedFromNext: !files.isEmpty)
+            }
+            if !files.isEmpty {
+                classTitle(hub.fileClassTitle)
+                featureRows(files, dividedFromNext: false)
+            }
+        } else {
+            featureRows(members, dividedFromNext: false)
+        }
+    }
+
+    private func classTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder
+    private func featureRows(_ members: [AppFeature], dividedFromNext: Bool) -> some View {
+        ForEach(Array(members.enumerated()), id: \.element) { index, feature in
+            FeatureHubRow(
+                feature: feature,
+                hub: hub,
+                isHighlighted: highlightedFeature == feature
+            )
+            .id(feature)
+            if index < members.count - 1 || dividedFromNext {
+                Divider().padding(.leading, 8)
+            }
+        }
     }
 
     private func groupHeader(_ group: FeatureGroup, installed: Int, total: Int) -> some View {
@@ -439,6 +471,7 @@ struct FeatureHubSettings: View {
         case .windowsDock: return hub.groupWindowsDock
         case .mouseKeyboard: return hub.groupMouseKeyboard
         case .clipboardFiles: return hub.groupClipboardFiles
+        case .finderFiles: return hub.groupFinderFiles
         case .sound: return hub.groupSound
         case .energyDisplay: return hub.groupEnergyDisplay
         case .tools: return hub.groupTools
@@ -586,6 +619,7 @@ private extension FeatureGroup {
         case .windowsDock: return "macwindow.on.rectangle"
         case .mouseKeyboard: return "computermouse"
         case .clipboardFiles: return "doc.on.clipboard"
+        case .finderFiles: return "folder"
         case .sound: return "speaker.wave.2.fill"
         case .energyDisplay: return "bolt.fill"
         case .tools: return "wrench.and.screwdriver.fill"
@@ -1164,6 +1198,7 @@ extension AppFeature {
         case .clipboardHistory: return FeatureStrings.clipboard(language).title
         case .pastePlain: return s.pastePlainName
         case .finderCutPaste: return s.cutPasteName
+        case .finder: return FeatureStrings.finder(language).hubTitle
         case .finderRename: return FeatureStrings.finderRename(language).hubTitle
         case .shelf: return s.shelfName
         case .urlCleaner: return s.urlCleanerName
@@ -1251,6 +1286,7 @@ extension AppFeature {
         case .clipboardHistory: return hub.descClipboardHistory
         case .pastePlain: return hub.descPastePlain
         case .finderCutPaste: return hub.descFinderCutPaste
+        case .finder: return FeatureStrings.finder(L10n.shared.language).hubDescription
         case .finderRename: return FeatureStrings.finderRename(L10n.shared.language).hubDescription
         case .shelf: return hub.descShelf
         case .urlCleaner: return hub.descURLCleaner

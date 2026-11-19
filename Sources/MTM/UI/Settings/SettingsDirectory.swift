@@ -78,7 +78,7 @@ struct SettingsDirectoryItem: Identifiable {
 enum SettingsDirectory {
     /// Shared pages whose tools cover the page without a separate overview row.
     private static let toolOnlyPages: Set<SettingsPage> = [
-        .energy, .mouse, .switcher, .dock, .clipboard, .cutPaste, .quickTools, .screenshot,
+        .energy, .mouse, .switcher, .dock, .clipboard, .cutPaste, .finder, .quickTools, .screenshot,
     ]
 
     /// Keep the directory's destinations, but show the most useful groups
@@ -166,10 +166,16 @@ enum SettingsDirectory {
             SettingsSidebarSection(id: 7, title: hub.groupEnergyDisplay, items: energy),
             SettingsSidebarSection(id: 1, title: hub.groupWindowsDock, items: byGroup.windowsDock),
             SettingsSidebarSection(id: 8, title: hub.groupMouseKeyboard, items: byGroup.mouseKeyboard),
-            SettingsSidebarSection(id: 2, title: categories.files, items: rows(2) + byGroup.files),
         ]
+        let fileSections = SettingsSidebarSupport.clipboardAndFinderSections(
+            items: rows(2) + byGroup.files,
+            clipboardTitle: hub.groupClipboardFiles,
+            finderTitle: hub.groupFinderFiles,
+            finderClassTitle: hub.finderClassTitle,
+            fileClassTitle: hub.fileClassTitle)
         let remaining = grouped.filter { ![0, 1, 2, 4].contains($0.id) }
-        return [featured[0]] + featured.dropFirst().filter { !$0.items.isEmpty } + remaining
+        return [featured[0]] + featured.dropFirst().filter { !$0.items.isEmpty }
+            + fileSections + remaining
     }
 
     static func sidebarItems(_ s: Strings,
@@ -503,6 +509,14 @@ enum SettingsDirectory {
                                                              FeatureStrings.clipboardIgnoredApps(language)
                                                                 .listTitle]),
                                         (.pastePlain, [s.pastePlainName]),
+                                       ]),
+                SettingsDirectoryItem(page: .finder,
+                                       title: FeatureStrings.finder(language).pageTitle,
+                                       icon: "folder",
+                                       featureKeywords: [
+                                        (.finder, [FeatureStrings.finder(language).dismissTitle,
+                                                   FeatureStrings.finder(language).copyPath,
+                                                   FeatureStrings.finder(language).newFile]),
                                        ]),
                 SettingsDirectoryItem(page: .cutPaste,
                                        title: FeatureStrings.finderRename(language).pageTitle,

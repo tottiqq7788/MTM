@@ -287,6 +287,7 @@ struct ShortcutsSettings: View {
         case .windowsDock: return hub.groupWindowsDock
         case .mouseKeyboard: return hub.groupMouseKeyboard
         case .clipboardFiles: return hub.groupClipboardFiles
+        case .finderFiles: return hub.groupFinderFiles
         case .sound: return hub.groupSound
         case .energyDisplay: return hub.groupEnergyDisplay
         case .tools: return hub.groupTools

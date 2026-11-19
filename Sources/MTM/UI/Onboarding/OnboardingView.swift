@@ -253,7 +253,7 @@ private struct PurposeStep: View {
                         Text(groupTitle(group))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        ForEach(AppFeature.features(in: group), id: \.self) { feature in
+                        ForEach(AppFeature.displayOrder(in: group), id: \.self) { feature in
                             featureCard(feature)
                         }
                     }
@@ -406,6 +406,7 @@ private struct PurposeStep: View {
         case .windowsDock: return hub.groupWindowsDock
         case .mouseKeyboard: return hub.groupMouseKeyboard
         case .clipboardFiles: return hub.groupClipboardFiles
+        case .finderFiles: return hub.groupFinderFiles
         case .sound: return hub.groupSound
         case .energyDisplay: return hub.groupEnergyDisplay
         case .tools: return hub.groupTools

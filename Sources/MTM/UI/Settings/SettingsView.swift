@@ -122,6 +122,7 @@ struct SettingsView: View {
 
     private func routeSidebarPick(_ selectedID: SettingsSidebarItem.ID?) {
         guard let selectedID else { return }
+        if case .heading = selectedID { return }
         sidebarPick = nil
         guard let item = sidebarItems.first(where: { $0.id == selectedID }) else { return }
         let feature: AppFeature?
@@ -354,16 +355,24 @@ struct SettingsView: View {
             Section {
                 if !collapsedSectionIDs.contains(section.id) {
                     ForEach(section.items) { item in
-                        HStack(spacing: 9) {
-                            Image(systemName: item.icon)
-                                .foregroundStyle(selectedID == item.id
-                                    ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
-                                .frame(width: 18)
+                        if case .heading = item.id {
                             Text(item.title)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 4)
+                                .selectionDisabled()
+                        } else {
+                            HStack(spacing: 9) {
+                                Image(systemName: item.icon)
+                                    .foregroundStyle(selectedID == item.id
+                                        ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                                    .frame(width: 18)
+                                Text(item.title)
+                            }
+                            .tag(item.id)
+                            .id(item.id)
+                            .help(item.title)
                         }
-                        .tag(item.id)
-                        .id(item.id)
-                        .help(item.title)
                     }
                 }
             } header: {
@@ -599,6 +608,7 @@ struct SettingsView: View {
         case .keyDebounce: KeyboardDebounceSettings()
         case .superKey: SuperKeySettings()
         case .cutPaste: CutPasteSettings()
+        case .finder: FinderSettings()
         case .autoQuit: AutoQuitSettings()
         case .quitProtection: QuitProtectionSettings()
         case .uninstaller: UninstallerView()

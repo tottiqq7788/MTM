@@ -83,6 +83,7 @@ struct MenuPanelView: View {
     @AppStorage(DefaultsKey.panelShowUtilities) private var showUtilities = true
     @AppStorage(DefaultsKey.panelShowControls) private var showControls = true
     @AppStorage(DefaultsKey.panelShowToggles) private var showToggles = true
+    @AppStorage(DefaultsKey.panelShowFinder) private var showFinder = true
     @AppStorage(DefaultsKey.panelShowWallpaper) private var showWallpaper = true
     @AppStorage(DefaultsKey.panelSectionOrder) private var sectionOrderRaw = ""
     @State private var navigableContentHeight: CGFloat = 0
@@ -303,6 +304,7 @@ struct MenuPanelView: View {
         case .utilities?: return 500
         case .controls?: return 360
         case .toggles?: return 420
+        case .finder?: return 320
         case .wallpaper?: return 480
         case nil: return 0
         }
@@ -347,6 +349,7 @@ struct MenuPanelView: View {
         case .utilities: UtilitiesSection(collapsible: collapsible, startCleaning: startCleaning)
         case .controls: QuickControlsSection(collapsible: collapsible)
         case .toggles: QuickTogglesSection(collapsible: collapsible)
+        case .finder: FinderPanelSection(collapsible: collapsible)
         case .wallpaper: if showWallpaper { WallpaperSection(collapsible: collapsible) }
         }
     }
@@ -369,7 +372,7 @@ struct MenuPanelView: View {
         // uninstall leaves the last rendered tab on screen.
         _ = (features.revision, showKeepAwake, showBrightness, brightnessEnabled, showMixer, showSystem,
              showNetwork, showDisk, showPower, showFanControl, showUtilities, showControls, showToggles,
-             showWallpaper)
+             showFinder, showWallpaper)
         return PanelLayout.isVisibleInPanel(id)
     }
 
@@ -1119,7 +1122,7 @@ struct UtilitiesSection: View {
 }
 
 private enum ControlPanelItem: String, PanelOrderItem, Identifiable {
-    case mouseScroll, smoothScroll, linearScroll, focusFollowsMouse, mouseAcceleration, mouseNavigation, switcher, cutPaste, autoQuit, shelf, windowMaximize, dockPreview, keyDebounce,
+    case mouseScroll, smoothScroll, linearScroll, focusFollowsMouse, mouseAcceleration, mouseNavigation, switcher, autoQuit, shelf, windowMaximize, dockPreview, keyDebounce,
          dockClick, dockClickHide, dockClickCycle, middleClick, textSnippets, radialMenu, mouseButtonShortcuts, superKey,
          mouseClickDebounce, notch, spacesOrder
 
@@ -1136,7 +1139,6 @@ private enum ControlPanelItem: String, PanelOrderItem, Identifiable {
         case .mouseAcceleration: return .mouseAcceleration
         case .mouseNavigation: return .mouseNavigation
         case .switcher: return .switcher
-        case .cutPaste: return .finderCutPaste
         case .autoQuit: return .autoQuit
         case .shelf: return .shelf
         case .windowMaximize: return .windowMaximizer
@@ -1170,7 +1172,7 @@ private enum ControlCategory: String, CaseIterable, Identifiable {
         case .mouseScroll, .smoothScroll, .linearScroll, .focusFollowsMouse, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts, .middleClick, .keyDebounce,
              .textSnippets, .radialMenu, .superKey, .mouseClickDebounce:
             return .inputDevices
-        case .cutPaste, .shelf:
+        case .shelf:
             return .files
         }
     }
@@ -1183,7 +1185,6 @@ struct QuickControlsSection: View {
     @ObservedObject private var inverter = ScrollInverter.shared
     @ObservedObject private var switcher = AppSwitcher.shared
     @ObservedObject private var dockPreview = DockPreviewService.shared
-    @ObservedObject private var cutPaste = FinderCutPaste.shared
     @ObservedObject private var autoQuit = AutoQuitService.shared
     @ObservedObject private var windowMaximizer = WindowMaximizer.shared
     @ObservedObject private var keyDebounce = KeyboardDebounceService.shared
@@ -1198,7 +1199,6 @@ struct QuickControlsSection: View {
     @AppStorage(DefaultsKey.switcherIconRowMode) private var switcherIconRowMode = false
     @AppStorage(DefaultsKey.switcherSimpleMode) private var switcherSimpleMode = false
     @AppStorage(DefaultsKey.dockPreviewEnabled) private var dockPreviewEnabled = false
-    @AppStorage(DefaultsKey.finderCutPasteEnabled) private var cutPasteEnabled = false
     @AppStorage(DefaultsKey.autoQuitEnabled) private var autoQuitEnabled = false
     @AppStorage(DefaultsKey.shelfEnabled) private var shelfEnabled = false
     @AppStorage(DefaultsKey.windowMaximizeEnabled) private var windowMaximizeEnabled = false
@@ -1231,7 +1231,6 @@ struct QuickControlsSection: View {
     @AppStorage(DefaultsKey.panelControlMouseNavigation) private var showMouseNavigation = true
     @AppStorage(DefaultsKey.panelControlSwitcher) private var showSwitcher = true
     @AppStorage(DefaultsKey.panelControlDockPreview) private var showDockPreview = true
-    @AppStorage(DefaultsKey.panelControlCutPaste) private var showCutPaste = true
     @AppStorage(DefaultsKey.panelControlAutoQuit) private var showAutoQuit = true
     @AppStorage(DefaultsKey.panelControlShelf) private var showShelf = true
     @AppStorage(DefaultsKey.panelControlWindowMaximize) private var showWindowMaximize = true
@@ -1354,7 +1353,6 @@ struct QuickControlsSection: View {
         case .mouseAcceleration: return mouseAccelerationDisabled
         case .mouseNavigation: return mouseNavigationEnabled
         case .switcher: return switcherEnabled
-        case .cutPaste: return cutPasteEnabled
         case .autoQuit: return autoQuitEnabled
         case .shelf: return shelfEnabled
         case .windowMaximize: return windowMaximizeEnabled
@@ -1436,7 +1434,6 @@ struct QuickControlsSection: View {
         case .mouseNavigation: return showMouseNavigation
         case .switcher: return showSwitcher
         case .keyDebounce: return showKeyDebounce
-        case .cutPaste: return showCutPaste
         case .autoQuit: return showAutoQuit
         case .shelf: return showShelf
         case .windowMaximize: return showWindowMaximize
@@ -1584,21 +1581,6 @@ struct QuickControlsSection: View {
                     keyDebounceWindowControl
                 }
             }
-        case .cutPaste:
-            PanelToggleRow(title: l10n.s.cutPasteName,
-                           caption: caption(l10n.s.cutPasteEnableCaption, needsAccessibility: cutPasteEnabled),
-                           systemImage: "scissors",
-                           isOn: $cutPasteEnabled,
-                           isEditing: editing,
-                           showsDragHandle: true,
-                           visibility: $showCutPaste,
-                           needsAttention: cutPasteEnabled && !permissions.accessibility,
-                           permissionButtonTitle: l10n.s.permissionRequest,
-                           permissionAction: accessibilityPermissionAction(cutPasteEnabled))
-                .onChange(of: cutPasteEnabled) { _, enabled in
-                    FinderCutPaste.shared.syncWithPreferences()
-                    requestAccessibilityIfNeeded(enabled)
-                }
         case .autoQuit:
             PanelToggleRow(title: l10n.s.autoQuitName,
                            caption: caption(l10n.s.autoQuitEnableCaption, needsAccessibility: autoQuitEnabled),
@@ -1923,7 +1905,6 @@ struct QuickControlsSection: View {
         showFocusFollowsMouse = true
         showMouseNavigation = true
         showSwitcher = true
-        showCutPaste = true
         showAutoQuit = true
         showShelf = true
         showWindowMaximize = true
