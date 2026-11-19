@@ -5,11 +5,13 @@ import SwiftUI
 
 struct FinderPanelSection: View {
     @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var panelFocus = MenuPanelFocus.shared
     @State private var placement: FinderCreatePlacement = .missing
     @State private var directory: String?
     @State private var naming: FinderNewFileFormat?
     @State private var draft = ""
     @State private var notice: String?
+    @State private var creating = false
     var collapsible = true
 
     private var text: FinderActionsFeatureStrings {
@@ -41,6 +43,15 @@ struct FinderPanelSection: View {
             }
             .padding(.horizontal, 4)
             .onAppear { refresh() }
+            .onChange(of: panelFocus.popoverIsVisible) { _, visible in
+                if visible {
+                    refresh()
+                } else {
+                    naming = nil
+                    notice = nil
+                    creating = false
+                }
+            }
         }
     }
 
@@ -82,7 +93,7 @@ struct FinderPanelSection: View {
                 Spacer()
                 Button(text.create) { create(format) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(creating || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
     }
@@ -106,14 +117,16 @@ struct FinderPanelSection: View {
 
     private func beginNaming(_ format: FinderNewFileFormat) {
         guard directory != nil else { return }
-        draft = text.defaultBaseName
+        draft = text.defaultBaseName + "." + format.filenameExtension
         notice = nil
         naming = format
     }
 
     private func create(_ format: FinderNewFileFormat) {
-        guard let directory else { return }
+        guard let directory, !creating else { return }
+        creating = true
         FinderActionsService.shared.create(format: format, draft: draft, directory: directory) { result in
+            creating = false
             switch result {
             case .success:
                 naming = nil

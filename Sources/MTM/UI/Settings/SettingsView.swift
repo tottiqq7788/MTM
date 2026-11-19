@@ -113,8 +113,9 @@ struct SettingsView: View {
             // The list sets its selection during a view update, where the
             // router must not publish, so the pick is routed once it ends.
             set: { selectedID in
-                guard let selectedID,
-                      sidebarItems.contains(where: { $0.id == selectedID }) else { return }
+                guard let selectedID else { return }
+                if case .heading = selectedID { return }
+                guard sidebarItems.contains(where: { $0.id == selectedID }) else { return }
                 sidebarPick = selectedID
             }
         )

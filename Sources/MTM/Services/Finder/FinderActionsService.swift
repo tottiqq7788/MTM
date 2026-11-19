@@ -12,6 +12,7 @@ final class FinderActionsService: ObservableObject {
     static let shared = FinderActionsService()
 
     private let queue = DispatchQueue(label: "com.mtm.finder-actions", qos: .userInitiated)
+    private let dismissLock = NSLock()
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var dismissing = false
@@ -21,6 +22,10 @@ final class FinderActionsService: ObservableObject {
     }
 
     func syncWithPreferences() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.syncWithPreferences() }
+            return
+        }
         let wanted = AppFeature.finder.isAvailable
             && UserDefaults.standard.bool(forKey: DefaultsKey.finderDismissEnabled)
         if SessionActivitySupport.tapShouldRun(featureWanted: wanted,
@@ -33,14 +38,16 @@ final class FinderActionsService: ObservableObject {
     }
 
     func suspend() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.suspend() }
+            return
+        }
         removeTap()
     }
 
     func refreshContext(completion: @escaping (FinderCreatePlacement) -> Void) {
         queue.async {
-            let selection = FinderBridge.selectionURLs().map { url in
-                FinderSelection(path: url.path, isDirectory: Self.isDirectory(url))
-            }
+            let selection = FinderBridge.selectionURLs().map(Self.selection(for:))
             let front = selection.isEmpty ? FinderBridge.insertionLocationPath() : nil
             let placement = FinderActionsSupport.placement(selection: selection,
                                                            frontWindowDirectory: front)
@@ -92,11 +99,12 @@ final class FinderActionsService: ObservableObject {
                     return
                 }
                 let url = URL(fileURLWithPath: path)
-                var isDirectory: ObjCBool = false
-                if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
-                   isDirectory.boolValue {
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+                switch FinderActionsSupport.reveal(isDirectory: values?.isDirectory == true,
+                                                   isPackage: values?.isPackage == true) {
+                case .openFolder:
                     NSWorkspace.shared.open(url)
-                } else {
+                case .selectItem:
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
                 completion(nil)
@@ -124,7 +132,9 @@ final class FinderActionsService: ObservableObject {
         }
         let destination = folder.appendingPathComponent(name)
         let fd = open(destination.path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
-        guard fd >= 0 else { return .failure(.nameConflict) }
+        guard fd >= 0 else {
+            return .failure(errno == EEXIST ? .nameConflict : .failed)
+        }
         let bytes = format.contents()
         let wrote = bytes.withUnsafeBytes { raw -> Bool in
             guard let base = raw.baseAddress else { return bytes.isEmpty }
@@ -132,7 +142,11 @@ final class FinderActionsService: ObservableObject {
             var cursor = base
             while remaining > 0 {
                 let count = Darwin.write(fd, cursor, remaining)
-                if count < 0 { return false }
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    return false
+                }
+                if count == 0 { return false }
                 remaining -= count
                 cursor = cursor.advanced(by: count)
             }
@@ -146,10 +160,13 @@ final class FinderActionsService: ObservableObject {
         return .success(destination)
     }
 
-    private static func isDirectory(_ url: URL) -> Bool {
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
-            && isDirectory.boolValue
+    private static func selection(for url: URL) -> FinderSelection {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+        return FinderSelection(
+            path: url.path,
+            isDirectory: FinderActionsSupport.isCreateDirectory(
+                isDirectory: values?.isDirectory == true,
+                isPackage: values?.isPackage == true))
     }
 
     private func installTap() {
@@ -210,8 +227,14 @@ final class FinderActionsService: ObservableObject {
                                        actualStringLength: &length,
                                        unicodeString: &characters)
         let unicode = length > 0 ? String(utf16CodeUnits: characters, count: length) : ""
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        // The tap sees every key. Only a bare ⌘Q is allowed to ask which app
+        // is front and whether a text field has the keyboard focus.
+        guard FinderActionsSupport.isQuitChord(keyCode: keyCode, unicode: unicode, flags: event.flags) else {
+            return Unmanaged.passUnretained(event)
+        }
         let dismiss = FinderActionsSupport.shouldDismissFinder(
-            keyCode: event.getIntegerValueField(.keyboardEventKeycode),
+            keyCode: keyCode,
             unicode: unicode,
             flags: event.flags,
             finderIsFrontmost: NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -225,18 +248,31 @@ final class FinderActionsService: ObservableObject {
 
     /// Closes every Finder window, then hides the process. The process stays.
     private func dismissFinder() {
-        guard !dismissing else { return }
+        dismissLock.lock()
+        if dismissing {
+            dismissLock.unlock()
+            return
+        }
         dismissing = true
+        dismissLock.unlock()
         queue.async { [weak self] in
             _ = AppleScriptRunner.consentToAutomate(bundleID: FinderActionsSupport.finderBundleID)
             _ = AppleScriptRunner.runDetailed(FinderActionsSupport.closeWindowsSource)
             DispatchQueue.main.async {
+                // Hide even when the close did not land. The key is already
+                // swallowed, and hiding is what keeps Finder from staying front.
                 NSRunningApplication.runningApplications(
                     withBundleIdentifier: FinderActionsSupport.finderBundleID
                 ).first?.hide()
-                self?.dismissing = false
+                self?.endDismiss()
             }
         }
+    }
+
+    private func endDismiss() {
+        dismissLock.lock()
+        dismissing = false
+        dismissLock.unlock()
     }
 
     private static func focusedRole() -> String? {

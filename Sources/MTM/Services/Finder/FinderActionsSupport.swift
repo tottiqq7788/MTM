@@ -47,6 +47,32 @@ enum FinderActionsSupport {
         "AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField",
     ]
 
+    /// A package is a file for this feature: new files go beside it, and
+    /// jumping to it selects it instead of opening or launching it.
+    static func isCreateDirectory(isDirectory: Bool, isPackage: Bool) -> Bool {
+        isDirectory && !isPackage
+    }
+
+    enum Reveal: Equatable {
+        case openFolder
+        case selectItem
+    }
+
+    static func reveal(isDirectory: Bool, isPackage: Bool) -> Reveal {
+        isCreateDirectory(isDirectory: isDirectory, isPackage: isPackage) ? .openFolder : .selectItem
+    }
+
+    /// The key chord alone, before asking which app is front or where the
+    /// keyboard focus is. Ordinary typing must not pay for either question.
+    static func isQuitChord(keyCode: Int64, unicode: String, flags: CGEventFlags) -> Bool {
+        let modifiers = flags.intersection([
+            .maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn,
+        ])
+        guard modifiers == .maskCommand else { return false }
+        let letter = unicode.lowercased()
+        return letter == "q" || (letter.isEmpty && keyCode == quitKeyCode)
+    }
+
     /// One selected folder is the destination. One selected file uses its
     /// parent. Nothing selected uses the front Finder window. Several
     /// selections do not create.
@@ -130,14 +156,11 @@ enum FinderActionsSupport {
                                     finderIsFrontmost: Bool,
                                     focusedRole: String?,
                                     enabled: Bool) -> Bool {
-        guard enabled, finderIsFrontmost else { return false }
+        guard enabled, finderIsFrontmost, isQuitChord(keyCode: keyCode, unicode: unicode, flags: flags) else {
+            return false
+        }
         if let focusedRole, textRoles.contains(focusedRole) { return false }
-        let modifiers = flags.intersection([
-            .maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn,
-        ])
-        guard modifiers == .maskCommand else { return false }
-        let letter = unicode.lowercased()
-        return letter == "q" || (letter.isEmpty && keyCode == quitKeyCode)
+        return true
     }
 }
 

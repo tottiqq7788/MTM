@@ -3,6 +3,7 @@
 
 import CoreGraphics
 import Foundation
+import PDFKit
 
 enum FinderActionsTests {
     static func run(_ suite: TestSuite) {
@@ -34,6 +35,14 @@ enum FinderActionsTests {
         ], frontWindowDirectory: "/tmp") == .multiple, "several selections do not create")
         suite.expect(FinderActionsSupport.placement(selection: [], frontWindowDirectory: nil) == .missing,
                      "nothing selected and no window has nowhere to create")
+        suite.expect(!FinderActionsSupport.isCreateDirectory(isDirectory: true, isPackage: true)
+                        && FinderActionsSupport.isCreateDirectory(isDirectory: true, isPackage: false)
+                        && !FinderActionsSupport.isCreateDirectory(isDirectory: false, isPackage: false),
+                     "a package is not a folder that receives a new file")
+        suite.expect(FinderActionsSupport.reveal(isDirectory: true, isPackage: false) == .openFolder
+                        && FinderActionsSupport.reveal(isDirectory: true, isPackage: true) == .selectItem
+                        && FinderActionsSupport.reveal(isDirectory: false, isPackage: false) == .selectItem,
+                     "jumping opens a folder and selects a file or a package")
     }
 
     private static func names(_ suite: TestSuite) {
@@ -108,6 +117,11 @@ enum FinderActionsTests {
             keyCode: 0, unicode: "a", flags: command,
             finderIsFrontmost: true, focusedRole: nil, enabled: true),
                      "another letter is not command-Q")
+        suite.expect(FinderActionsSupport.isQuitChord(keyCode: 12, unicode: "q", flags: command)
+                        && !FinderActionsSupport.isQuitChord(keyCode: 0, unicode: "a", flags: command)
+                        && !FinderActionsSupport.isQuitChord(keyCode: 12, unicode: "q",
+                                                             flags: [command, .maskShift]),
+                     "only a bare command-Q is worth asking which app is front")
         suite.expect(!FinderActionsSupport.closeWindowsSource.lowercased().contains("quit"),
                      "closing Finder windows does not quit Finder")
         let panel = (try? String(contentsOfFile: "Sources/MTM/UI/MenuPanel/FinderPanelSection.swift",
@@ -125,8 +139,11 @@ enum FinderActionsTests {
         }
         let pdf = FinderNewFileFormat.pdf.contents()
         let text = String(decoding: pdf, as: UTF8.self)
-        suite.expect(text.hasPrefix("%PDF-1.4\n") && text.contains("%%EOF"),
-                     "pdf is a document, not an empty file")
+        suite.expect(text.hasPrefix("%PDF-1.4\n") && text.contains("%%EOF")
+                        && PDFDocument(data: pdf)?.pageCount == 1,
+                     "pdf opens as one page")
+        suite.expect(textutilReads(FinderNewFileFormat.docx.contents(), fileExtension: "docx"),
+                     "docx is a document the system can read")
     }
 
     private static func catalog(_ suite: TestSuite) {
@@ -188,6 +205,25 @@ enum FinderActionsTests {
             let pipe = Pipe()
             process.standardOutput = pipe
             process.standardError = pipe
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    private static func textutilReads(_ data: Data, fileExtension: String) -> Bool {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mtm-finder-\(UUID().uuidString).\(fileExtension)")
+        do {
+            try data.write(to: url)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/textutil")
+            process.arguments = ["-convert", "txt", "-stdout", url.path]
+            process.standardOutput = Pipe()
+            process.standardError = Pipe()
             try process.run()
             process.waitUntilExit()
             return process.terminationStatus == 0
