@@ -1806,11 +1806,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             : nil) ?? NSScreen.withMouse
         let createdWindow = settingsWindow == nil
         if settingsWindow == nil {
-            // The SwiftUI content is attached only after this window is on
-            // screen. macOS 26 builds a switch's glass knob while the view is
-            // being laid out; doing that before the first orderFront leaves an
-            // enabled switch as a solid accent capsule until the window is
-            // opened a second time.
+            // The SwiftUI content stays off this window until it has been
+            // displayed. macOS 26 builds a switch's glass knob while the view
+            // is being laid out; doing that before the window is actually on
+            // screen leaves an enabled switch as a solid accent capsule.
             let window = SettingsWindow(
                 contentRect: NSRect(x: 0, y: 0,
                                     width: SettingsWindowSupport.minContentWidth,
@@ -1850,24 +1849,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
-        if createdWindow, let window = settingsWindow {
-            let host = NSHostingController(rootView: SettingsView())
-            // Empty on purpose: any automatic option here (.intrinsicContentSize,
-            // .maxSize, .preferredContentSize) lets SwiftUI's content - which
-            // varies wildly page to page, from a short toggle list to Kill
-            // Process's few-hundred-row List - drive the window's size, either
-            // growing it to fit content or freezing it at a stale snapshot.
-            // The window's size is fully owned by SettingsWindowSupport's
-            // explicit sizing above plus ordinary user drag-resize. The
-            // preferred size is pinned to that frame before the controller is
-            // installed: assigning it would otherwise adopt the view's fitting
-            // size, and resizing in this same turn drops the switch knob again.
-            host.sizingOptions = []
-            host.preferredContentSize = window.contentRect(forFrameRect: window.frame).size
-            window.contentViewController = host
-            host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentWidth).isActive = true
-            host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentHeight).isActive = true
-            watchSettingsToolbarForSystemExtras()
+        settingsWindow?.displayIfNeeded()
+        if settingsWindow?.contentViewController == nil, let window = settingsWindow {
+            // orderFront only schedules the first paint. Installing SwiftUI in
+            // this same turn still lays every switch out before the window is
+            // on screen, and macOS 26 then leaves an enabled switch as a solid
+            // accent capsule: the glass knob is never built. Wait until the
+            // next turn, when that paint has happened, and do not resize
+            // afterwards. A resize while the knob is being built drops it again.
+            DispatchQueue.main.async { [weak self] in
+                self?.installSettingsContentIfDisplayed(window, attemptsLeft: 5)
+            }
+        } else if let window = settingsWindow {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.positionSettingsWindow(window, force: false, on: targetScreen)
+                self.stripSystemExtrasFromSettingsToolbar()
+            }
         }
         // Reopening on the very page that was showing at close never runs
         // that page's own onAppear, since its view was never removed from
@@ -1875,10 +1873,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         SecureInputMonitor.shared.setSettingsWindowOpen(true)
         SettingsWindowVisibility.shared.set(true)
         NotificationCenter.default.post(name: LaunchAtLoginSupport.settingsRefreshRequested, object: nil)
+    }
+
+    /// Puts Settings into a window that is already on screen. A switch laid
+    /// out before that point never builds its glass knob. The toolbar watch
+    /// is registered first, because SwiftUI adds the system sidebar items
+    /// while the controller is being installed.
+    private func installSettingsContentIfDisplayed(_ window: NSWindow, attemptsLeft: Int) {
+        guard settingsWindow === window, window.contentViewController == nil else { return }
+        let displayed = window.isVisible && window.occlusionState.contains(.visible)
+        if !displayed, attemptsLeft > 0 {
+            DispatchQueue.main.async { [weak self] in
+                self?.installSettingsContentIfDisplayed(window, attemptsLeft: attemptsLeft - 1)
+            }
+            return
+        }
+        let host = NSHostingController(rootView: SettingsView())
+        // Empty on purpose: any automatic option here (.intrinsicContentSize,
+        // .maxSize, .preferredContentSize) lets SwiftUI's content - which
+        // varies wildly page to page, from a short toggle list to Kill
+        // Process's few-hundred-row List - drive the window's size, either
+        // growing it to fit content or freezing it at a stale snapshot.
+        // The window's size is fully owned by SettingsWindowSupport's
+        // explicit sizing above plus ordinary user drag-resize. The
+        // preferred size is pinned to that frame before the controller is
+        // installed: assigning it would otherwise adopt the view's fitting
+        // size, and resizing in this same turn drops the switch knob again.
+        host.sizingOptions = []
+        host.preferredContentSize = window.contentRect(forFrameRect: window.frame).size
+        watchSettingsToolbarForSystemExtras()
+        window.contentViewController = host
+        host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentWidth).isActive = true
+        host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsWindowSupport.minContentHeight).isActive = true
+        // Removing the system toolbar items waits a turn: the split view is
+        // still inserting them. This turn does not move or resize the window.
         DispatchQueue.main.async { [weak self] in
-            guard let self, let window = self.settingsWindow else { return }
-            self.positionSettingsWindow(window, force: false, on: targetScreen)
-            self.stripSystemExtrasFromSettingsToolbar()
+            self?.stripSystemExtrasFromSettingsToolbar()
         }
     }
 
@@ -1975,7 +2005,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             frame.origin.x = min(max(frame.origin.x, visible.minX + margin / 2), visible.maxX - width - margin / 2)
             frame.origin.y = min(max(frame.origin.y, visible.minY + margin / 2), visible.maxY - height - margin / 2)
         }
-        window.setFrame(frame.integral, display: false)
+        let integral = frame.integral
+        // Nothing to do when the window is already on this rect. Applying
+        // setFrame anyway is a resize, and a resize while a switch knob is
+        // being built drops that knob. Half a point ignores an integral that
+        // landed on the rect the window already has.
+        let current = window.frame
+        if abs(integral.origin.x - current.origin.x) >= 0.5
+            || abs(integral.origin.y - current.origin.y) >= 0.5
+            || abs(integral.size.width - current.size.width) >= 0.5
+            || abs(integral.size.height - current.size.height) >= 0.5 {
+            window.setFrame(integral, display: false)
+        }
     }
 
     /// Only the first launch of a newer version gets this bounded check. Normal
