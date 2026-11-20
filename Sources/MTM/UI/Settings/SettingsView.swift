@@ -608,6 +608,7 @@ struct SettingsView: View {
         case .dock: DockSettings()
         case .keyDebounce: KeyboardDebounceSettings()
         case .superKey: SuperKeySettings()
+        case .keyMapping: KeyMappingSettings()
         case .cutPaste: CutPasteSettings()
         case .finder: FinderSettings()
         case .autoQuit: AutoQuitSettings()

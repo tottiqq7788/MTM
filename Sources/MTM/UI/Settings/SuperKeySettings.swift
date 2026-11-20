@@ -99,6 +99,9 @@ struct SuperKeySettings: View {
                 Text(text.tottiCaption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Text(FeatureStrings.keyMapping(l10n.language).superKeyHint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 if tottiEnabled, !permissions.accessibility {
                     Text(text.tottiAccessibilityCaption)
                         .font(.caption)

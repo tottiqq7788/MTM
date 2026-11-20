@@ -161,14 +161,25 @@ enum SettingsDirectory {
             windowsControls: rows(1), utilities: rows(4).filter {
                 !islandPages.contains($0.id) && $0.id != .page(.notchMascot)
             })
+        var utilities = byGroup.utilities
+        var mouseKeyboard = byGroup.mouseKeyboard
+        let mappingRows = utilities.filter { $0.id == .page(.keyMapping) }
+        if !mappingRows.isEmpty {
+            utilities.removeAll { $0.id == .page(.keyMapping) }
+            if let index = mouseKeyboard.firstIndex(where: { $0.id == .page(.superKey) }) {
+                mouseKeyboard.insert(contentsOf: mappingRows, at: index + 1)
+            } else {
+                mouseKeyboard.append(contentsOf: mappingRows)
+            }
+        }
         let featured = [
             SettingsSidebarSection(id: 0, title: categories.essentials,
                                    items: Array(core.prefix(3)) + island + Array(core.dropFirst(3))),
-            SettingsSidebarSection(id: 4, title: categories.utilities, items: byGroup.utilities),
+            SettingsSidebarSection(id: 4, title: categories.utilities, items: utilities),
             SettingsSidebarSection(id: 6, title: hub.groupSound, items: sound + byGroup.sound),
             SettingsSidebarSection(id: 7, title: hub.groupEnergyDisplay, items: energy),
             SettingsSidebarSection(id: 1, title: hub.groupWindowsDock, items: byGroup.windowsDock),
-            SettingsSidebarSection(id: 8, title: hub.groupMouseKeyboard, items: byGroup.mouseKeyboard),
+            SettingsSidebarSection(id: 8, title: hub.groupMouseKeyboard, items: mouseKeyboard),
         ]
         let fileSections = SettingsSidebarSupport.clipboardAndFinderSections(
             items: rows(2) + byGroup.files,
@@ -630,6 +641,16 @@ enum SettingsDirectory {
                                           FeatureStrings.superKey(language).tottiToggle,
                                           FeatureStrings.superKey(language).tottiCaption,
                                           "Totti",
+                                      ]),
+                SettingsDirectoryItem(page: .keyMapping,
+                                      title: FeatureStrings.keyMapping(language).pageTitle,
+                                      icon: "arrow.left.arrow.right",
+                                      keywords: [
+                                          FeatureStrings.keyMapping(language).addButton,
+                                          FeatureStrings.keyMapping(language).caption,
+                                          FeatureStrings.keyMapping(language).searchArrow,
+                                          "Totti",
+                                          "totti+J",
                                       ]),
                 SettingsDirectoryItem(page: .textSnippets,
                                       title: FeatureStrings.snippets(language).pageTitle,

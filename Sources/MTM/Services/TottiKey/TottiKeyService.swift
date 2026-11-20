@@ -116,6 +116,12 @@ final class TottiKeyService {
             AppSwitcher.shared.noteTottiModifierReleased()
             return nil
         case .chord(let shortcut, let isRepeat):
+            // A saved mapping owns this combination. Mark it and let the
+            // mapping listener, which sits behind this one, send the target.
+            if KeyMappingService.shared.claims(shortcut) {
+                event.setIntegerValueField(.eventSourceUserData, value: TottiKeyMark.chord)
+                return Unmanaged.passUnretained(event)
+            }
             if swallowed?.keyCode == shortcut.keyCode { return nil }
             if !isRepeat, let press = TottiChordHotkeys.press(matching: shortcut) {
                 swallowed = shortcut

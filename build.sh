@@ -421,6 +421,7 @@ if (( TEST )); then
         Sources/MTM/Core/AppInfo.swift
         Sources/MTM/Core/GlobalShortcut.swift
         Sources/MTM/Services/TottiKey/TottiKeyEngine.swift
+        Sources/MTM/Services/KeyMapping/KeyMapping.swift
         Sources/MTM/Core/SymbolicHotKeys.swift
         Sources/MTM/Services/SystemShortcutTakeoverSupport.swift
         Sources/MTM/Core/Localization.swift
@@ -535,6 +536,7 @@ if (( TEST )); then
         Sources/MTM/Services/SuperKey/SuperKeySupport.swift
         Sources/MTM/Services/SuperKey/SuperKeyMappingGuard.swift
         Sources/MTM/Core/SuperKeyStrings.swift
+        Sources/MTM/Core/KeyMappingStrings.swift
         Sources/MTM/Core/InputSourceSelection.swift
         Sources/MTM/Services/SessionActivity.swift
         Sources/MTM/Services/SessionActivitySupport.swift
