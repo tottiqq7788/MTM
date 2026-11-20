@@ -158,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         FanControlService.recoverIfNeeded()
         SpacesOrderHold.recoverIfNeeded()
+        DockPopupRestrictService.recoverIfNeeded()
         // One binding per feature: only available features are touched, so a
         // feature switched off in the hub never even instantiates here.
         FeatureRuntime.shared.syncAtLaunch()
@@ -181,6 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                     .middleClick, .windowMaximizer, .keyboardDebounce, .windowLayout,
                     .textSnippets, .brightness, .radialMenu, .mouseButtonShortcuts,
                     .mouseClickDebounce, .superKey, .quitWindowProtection, .mixer, .musicBlock, .notch,
+                    .cleaningMode,
                 ])
                 TottiKeyService.shared.syncWithPreferences()
                 KeyMappingService.shared.syncWithPreferences()
@@ -320,7 +322,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             MouseAccelerationService.shared.stop()
         }
         MouseNavigationService.shared.suspend()
+        DockPopupRestrictService.suppressPreviewFollowUp = true
         DockPreviewService.shared.stop()
+        ScreenBlackoutService.shared.dismissForTeardown()
+        DockPopupRestrictService.shared.prepareForTermination()
         SoundOutputSwitcher.shared.stop()
         PreciseVolumeRollerService.shared.stop()
         AppVolumeMixer.shared.stopAll()

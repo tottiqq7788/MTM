@@ -136,6 +136,10 @@ struct GlobalShortcut: Equatable, Hashable {
 
     static let keepAwakeDefault = GlobalShortcut(keyCode: Int64(kVK_ANSI_K),
                                                  modifiers: [.control, .option, .command])
+    /// Placeholder only. The stored default is "none", so this combination
+    /// is never registered until someone replaces the empty shortcut.
+    static let screenBlackoutDefault = GlobalShortcut(keyCode: Int64(kVK_F19),
+                                                      modifiers: [.control, .option, .shift])
     static let shelfDefault = GlobalShortcut(keyCode: Int64(kVK_ANSI_D),
                                              modifiers: [.control, .option, .command])
     static let switcherDefault = GlobalShortcut(keyCode: Int64(kVK_Tab),
@@ -777,6 +781,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
     case keyboardBrightnessIncrease
     case pointerNextDisplay
     case notch
+    case screenBlackout
 
     var id: String { storageKey }
 
@@ -816,6 +821,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
         case .keyboardBrightnessIncrease: return DefaultsKey.keyboardBrightnessIncreaseShortcut
         case .pointerNextDisplay: return DefaultsKey.pointerDisplayShortcut
         case .notch: return DefaultsKey.notchShortcut
+        case .screenBlackout: return DefaultsKey.screenBlackoutShortcut
         }
     }
 
@@ -855,6 +861,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
         case .keyboardBrightnessIncrease: return .keyboardBrightnessIncreaseDefault
         case .pointerNextDisplay: return .pointerNextDisplayDefault
         case .notch: return .notchDefault
+        case .screenBlackout: return .screenBlackoutDefault
         }
     }
 
@@ -864,13 +871,21 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
 
     static let clearedShortcutStorageValue = "none"
 
-    var supportsClearing: Bool { self == .keepAwake || self == .snippetLibrary }
+    var supportsClearing: Bool {
+        self == .keepAwake || self == .snippetLibrary || self == .screenBlackout
+    }
+
+    /// The shipped value is "none". A missing key must not fall back to the
+    /// placeholder combination that only exists so defaults stay unique.
+    var clearsByDefault: Bool { self == .screenBlackout }
 
     func assignedShortcut(storedValue: (String) -> String? = { UserDefaults.standard.string(forKey: $0) })
         -> GlobalShortcut? {
         let raw = storedValue(storageKey)
         if supportsClearing && raw == Self.clearedShortcutStorageValue { return nil }
-        return raw.flatMap(GlobalShortcut.init(storageValue:)) ?? defaultShortcut
+        if let shortcut = raw.flatMap(GlobalShortcut.init(storageValue:)) { return shortcut }
+        if clearsByDefault && raw == nil { return nil }
+        return defaultShortcut
     }
 
     /// The switcher's event tap can handle its native combinations without
@@ -938,6 +953,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
             return FeatureStrings.brightness(L10n.shared.language).keyboardBrightnessIncrease
         case .pointerNextDisplay: return PointerDisplayStrings.localized(L10n.shared.language).title
         case .notch: return FeatureStrings.notch(L10n.shared.language).title
+        case .screenBlackout: return ScreenControlStrings.localized(L10n.shared.language).blackoutTitle
         }
     }
 
@@ -1002,6 +1018,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
             return [DefaultsKey.keyboardBrightnessShortcutsEnabled]
         case .pointerNextDisplay: return [DefaultsKey.pointerDisplayEnabled]
         case .notch: return [DefaultsKey.notchEnabled, DefaultsKey.notchShortcutEnabled]
+        case .screenBlackout: return []
         }
     }
 
@@ -1035,6 +1052,7 @@ enum GlobalShortcutRole: CaseIterable, Identifiable {
         case .keyboardBrightnessDecrease, .keyboardBrightnessIncrease: return .brightness
         case .pointerNextDisplay: return .windowLayout
         case .notch: return .notch
+        case .screenBlackout: return .cleaningMode
         }
     }
 

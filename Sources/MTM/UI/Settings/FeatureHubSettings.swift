@@ -1178,6 +1178,7 @@ extension AppFeature {
         case .windowLayout: return FeatureStrings.windowLayout(language).title
         case .autoQuit: return s.autoQuitName
         case .spacesOrder: return s.spacesOrderName
+        case .dockPopupRestrict: return ScreenControlStrings.localized(language).dockTitle
         case .quitWindowProtection: return FeatureStrings.quitProtection(language).name
         case .scrollInverter: return s.invertMouseScroll
         case .scrollHorizontal: return s.scrollHorizontalName
@@ -1238,7 +1239,7 @@ extension AppFeature {
         case .radialMenu: return FeatureStrings.radialMenu(language).pageTitle
         case .scratchpad: return FeatureStrings.scratchpad(language).pageTitle
         case .commandBar: return FeatureStrings.commandBar(language).pageTitle
-        case .cleaningMode: return s.cleaningMenuItem
+        case .cleaningMode: return ScreenControlStrings.localized(language).pageTitle
         case .mediaTools: return s.mediaName
         case .cleaner: return s.cleanerName
         case .uninstaller: return s.uninstallerName
@@ -1266,6 +1267,8 @@ extension AppFeature {
         case .windowLayout: return hub.descWindowLayout
         case .autoQuit: return hub.descAutoQuit
         case .spacesOrder: return L10n.shared.s.spacesOrderCaption
+        case .dockPopupRestrict:
+            return ScreenControlStrings.localized(L10n.shared.language).dockHubDescription
         case .quitWindowProtection: return FeatureStrings.quitProtection(L10n.shared.language).description
         case .scrollInverter: return hub.descScrollInverter
         case .scrollHorizontal: return L10n.shared.s.scrollHorizontalCaption

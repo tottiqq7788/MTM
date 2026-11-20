@@ -251,6 +251,7 @@ final class FeatureRuntime: ObservableObject {
         },
         .autoQuit: { AutoQuitService.shared.syncWithPreferences() },
         .spacesOrder: { SpacesOrderHold.shared.syncWithPreferences() },
+        .dockPopupRestrict: { DockPopupRestrictService.shared.syncWithPreferences() },
         .scrollInverter: { ScrollInverter.shared.syncWithPreferences() },
         .scrollHorizontal: { ScrollInverter.shared.syncWithPreferences() },
         .scrollZoom: { ScrollInverter.shared.syncWithPreferences() },
@@ -270,6 +271,7 @@ final class FeatureRuntime: ObservableObject {
             TextSnippetService.shared.syncWithPreferences()
             SnippetLibraryService.shared.syncWithPreferences()
         },
+        .cleaningMode: { ScreenBlackoutService.shared.syncWithPreferences() },
         .clipboardHistory: {
             ClipboardHistoryService.shared.syncWithPreferences()
             // Auto clear rides the clipboard feature's availability but not its

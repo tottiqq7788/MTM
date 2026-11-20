@@ -87,6 +87,22 @@ final class TottiKeyService {
         // one was installed later and sits in front. Either way the field owns
         // the keys, and a Totti shortcut must not fire while it is recorded.
         if ShortcutCapture.isCapturing { return Unmanaged.passUnretained(event) }
+        // The black cover has to see the key that lifts it. Updating the
+        // engine keeps a held space from staying armed, and the event itself
+        // is never swallowed.
+        if ScreenBlackoutVisibility.isPresented {
+            swallowed = nil
+            if type == .keyDown || type == .keyUp {
+                _ = engine.process(TottiKeyEvent(
+                    keyCode: event.getIntegerValueField(.keyboardEventKeycode),
+                    isKeyDown: type == .keyDown,
+                    isAutoRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+                    isSynthesized: event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.syntheticSpace,
+                    heldSystemModifiers: GlobalShortcutModifiers(cgFlags: event.flags),
+                    time: Date().timeIntervalSinceReferenceDate))
+            }
+            return Unmanaged.passUnretained(event)
+        }
 
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         if type == .keyUp, swallowed?.keyCode == keyCode {

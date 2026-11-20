@@ -476,6 +476,11 @@ enum SettingsDirectory {
                                                       s.dockClickMinimize, s.dockClickHide,
                                                       s.dockClickCycleWindows]),
                                         (.spacesOrder, [s.spacesOrderName]),
+                                        (.dockPopupRestrict, [
+                                            ScreenControlStrings.localized(language).dockTitle,
+                                            ScreenControlStrings.localized(language).dockToggle,
+                                            ScreenControlStrings.localized(language).dockFailed,
+                                        ]),
                                        ], terms: [
                                         .init([s.dockPreviewOpenDelay, s.dockPreviewBackgroundOpacity,
                                                s.dockPreviewQuitAppOnClose, s.dockPreviewKeepDockVisible,
@@ -622,7 +627,10 @@ enum SettingsDirectory {
                                         (.wallpaper,
                                          [FeatureStrings.wallpaper(language).pageTitle]),
                                         (.scratchpad, [FeatureStrings.scratchpad(language).pageTitle]),
-                                        (.cleaningMode, [s.cleaningMenuItem, s.cleaningKeepScreenVisibleToggle]),
+                                        (.cleaningMode, [s.cleaningMenuItem, s.cleaningKeepScreenVisibleToggle,
+                                                         ScreenControlStrings.localized(language).pageTitle,
+                                                         ScreenControlStrings.localized(language).blackoutTitle,
+                                                         ScreenControlStrings.localized(language).blackoutNow]),
                                        ]),
                 SettingsDirectoryItem(page: .screenshot,
                                        title: FeatureStrings.screenshot(language).screenCaptureTitle,

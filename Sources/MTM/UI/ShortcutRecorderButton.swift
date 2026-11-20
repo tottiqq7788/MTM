@@ -403,7 +403,9 @@ struct ShortcutPreferenceRow: View {
                                 .accessibilityHidden(true)
                         }
                         Button(l10n.s.shortcutReset, action: reset)
-                        .disabled(!isEnabled || (assignedShortcut == role.defaultShortcut))
+                        .disabled(!isEnabled || (role.clearsByDefault
+                                                 ? assignedShortcut == nil
+                                                 : assignedShortcut == role.defaultShortcut))
                     }
                     if let alternative = superKeyAlternative {
                         Text(String(format: FeatureStrings.shortcuts(l10n.language)
@@ -462,6 +464,10 @@ struct ShortcutPreferenceRow: View {
         // A cleared combination may now belong to another action. Reset has
         // to pass the same conflict and macOS takeover checks as a new capture.
         pendingTakeOver = nil
+        if role.clearsByDefault {
+            clear()
+            return
+        }
         save(role.defaultShortcut)
     }
 

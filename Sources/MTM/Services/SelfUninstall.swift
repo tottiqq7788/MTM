@@ -155,7 +155,10 @@ enum SelfUninstall {
         WindowLayoutService.shared.suspend()
         PointerDisplayService.shared.suspend()
         AppSwitcher.shared.suspend()
+        DockPopupRestrictService.suppressPreviewFollowUp = true
         DockPreviewService.shared.stop()
+        ScreenBlackoutService.shared.dismissForTeardown()
+        DockPopupRestrictService.shared.prepareForTermination()
         BrightnessService.shared.suspendInputTaps()
         AutoQuitService.shared.suspend()
         FinderCutPaste.shared.suspend()

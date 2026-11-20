@@ -105,6 +105,11 @@ final class KeyMappingService: ObservableObject {
             releaseHeld()
             return Unmanaged.passUnretained(event)
         }
+        // A mapped key would be swallowed, and the black cover could not lift.
+        if ScreenBlackoutVisibility.isPresented {
+            releaseHeld()
+            return Unmanaged.passUnretained(event)
+        }
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let userData = event.getIntegerValueField(.eventSourceUserData)
         var modifiers = GlobalShortcutModifiers(cgFlags: event.flags)

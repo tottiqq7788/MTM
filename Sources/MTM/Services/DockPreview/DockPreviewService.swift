@@ -33,6 +33,7 @@ final class DockPreviewService: ObservableObject {
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var settingsTimer: Timer?
+    private static weak var liveInstance: DockPreviewService?
     private let dockAutohideHold = DockAutohideHold()
     private var dockFrameRestoration: DockPreviewFrameRestoration?
     private var dockFrameRestorationGeneration = 0
@@ -68,7 +69,13 @@ final class DockPreviewService: ObservableObject {
     private var currentSpaceOnly = false
     private var spaceChangeObserver: NSObjectProtocol?
 
-    private init() {}
+    /// True only while a live preview is holding the Dock on screen. Reading
+    /// this does not create the preview service.
+    static var isHoldingDockAutohide: Bool {
+        liveInstance?.dockAutohideHold.isHolding ?? false
+    }
+
+    private init() { Self.liveInstance = self }
 
     var isVisible: Bool {
         panel?.isVisible == true
@@ -1064,6 +1071,10 @@ final class DockPreviewService: ObservableObject {
         // Restore before invalidating an active input callback: detaching the
         // tap must never let its key reach the system ahead of this write.
         dockAutohideHold.end()
+        // The limit may have been uninstalled while the preview held the Dock.
+        // The follow-up is empty until that service exists, and it no-ops when
+        // nothing is waiting to restart.
+        DockPopupRestrictFollowUp.notePreviewEnded()
         dockFrameRestoration = nil
         stopDockHoldInputTap()
         for observer in dockHoldObservers {

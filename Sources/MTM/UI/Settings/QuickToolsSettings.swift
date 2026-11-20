@@ -25,8 +25,6 @@ struct QuickToolsSettings: View {
     @AppStorage(DefaultsKey.scratchpadBackgroundOpacity) private var scratchpadBackgroundOpacity = 0.0
     @AppStorage(DefaultsKey.scratchpadTextSize) private var scratchpadTextSize = ScratchpadSupport.defaultTextSize
     @AppStorage(DefaultsKey.micMuteMenuBarIndicator) private var micMenuBarIndicator = false
-    @AppStorage(DefaultsKey.cleaningModeKeepScreenVisible) private var cleaningModeKeepScreenVisible = false
-
     var body: some View {
         Form {
             if AppFeature.quickLauncher.isAvailable {
@@ -315,23 +313,7 @@ struct QuickToolsSettings: View {
             }
 
             if AppFeature.cleaningMode.isAvailable {
-                Section {
-                    Button {
-                        CleaningModeManager.shared.activate()
-                    } label: {
-                        Label(l10n.s.cleaningStartNow, systemImage: "bubbles.and.sparkles")
-                    }
-                    Text(l10n.s.cleaningPanelCaption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Toggle(l10n.s.cleaningKeepScreenVisibleToggle, isOn: $cleaningModeKeepScreenVisible)
-                    Text(l10n.s.cleaningKeepScreenVisibleCaption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text(l10n.s.cleaningMenuItem)
-                }
-                .settingsFormSectionAnchor(.cleaningMode)
+                ScreenControlSection()
             }
         }
         .formStyle(.grouped)
@@ -349,6 +331,74 @@ struct QuickToolsSettings: View {
             get: { ScratchpadSupport.sanitizedTextSize(scratchpadTextSize) },
             set: { scratchpadTextSize = ScratchpadSupport.sanitizedTextSize($0) }
         )
+    }
+}
+
+/// Cleaning and the temporary black cover share the installed cleaning feature,
+/// so the sidebar stays one row. The menu-bar button still only starts cleaning.
+private struct ScreenControlSection: View {
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var permissions = Permissions.shared
+    @ObservedObject private var blackout = ScreenBlackoutService.shared
+    @AppStorage(DefaultsKey.cleaningModeKeepScreenVisible) private var cleaningModeKeepScreenVisible = false
+    @AppStorage(DefaultsKey.screenBlackoutShortcut) private var screenBlackoutShortcut = "none"
+
+    private var text: ScreenControlStrings { ScreenControlStrings.localized(l10n.language) }
+    private var blackoutAssigned: Bool {
+        GlobalShortcutRole.screenBlackout.assignedShortcut { _ in screenBlackoutShortcut } != nil
+    }
+
+    var body: some View {
+        Section {
+            Text(text.intro)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(text.cleaningTitle)
+                .font(.headline)
+            Text(text.cleaningCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button {
+                CleaningModeManager.shared.activate()
+            } label: {
+                Label(l10n.s.cleaningStartNow, systemImage: "bubbles.and.sparkles")
+            }
+            Text(l10n.s.cleaningPanelCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Toggle(l10n.s.cleaningKeepScreenVisibleToggle, isOn: $cleaningModeKeepScreenVisible)
+            Text(l10n.s.cleaningKeepScreenVisibleCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(text.blackoutTitle)
+                .font(.headline)
+                .padding(.top, 6)
+            Text(text.blackoutCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button {
+                blackout.showFromButton()
+            } label: {
+                Label(text.blackoutNow, systemImage: "rectangle.fill")
+            }
+            ShortcutPreferenceRow(role: .screenBlackout) {
+                blackout.syncWithPreferences()
+            }
+            if blackoutAssigned, !permissions.accessibility {
+                Text(text.accessibilityCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                PermissionRow(kind: .accessibility)
+            }
+            if blackout.registrationFailed {
+                Text(l10n.s.shortcutUnavailable)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text(text.pageTitle)
+        }
+        .settingsFormSectionAnchor(.cleaningMode)
     }
 }
 

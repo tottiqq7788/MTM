@@ -52,6 +52,10 @@ struct DockSettings: View {
                     spacesOrderCard
                         .settingsSectionAnchor(.spacesOrder, cornerRadius: 16)
                 }
+                if AppFeature.dockPopupRestrict.isAvailable {
+                    DockPopupRestrictCard()
+                        .settingsSectionAnchor(.dockPopupRestrict, cornerRadius: 16)
+                }
                 if AppFeature.dockPreview.isAvailable {
                     WindowPreviewsCard(sizeKey: DefaultsKey.previewSize,
                                        excludedAppsKey: DefaultsKey.windowPreviewExcludedApps)
@@ -247,5 +251,52 @@ struct DockSettings: View {
         formatter.usesGroupingSeparator = false
         return formatter
     }()
+}
+
+/// The hover-delay limit. It does not turn on the system’s auto-hide, and it
+/// restarts the Dock when the switch changes.
+private struct DockPopupRestrictCard: View {
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var restrict = DockPopupRestrictService.shared
+
+    private var text: ScreenControlStrings { ScreenControlStrings.localized(l10n.language) }
+    private var failed: Bool {
+        restrict.failure == .writeFailed || restrict.failure == .restartFailed
+    }
+
+    var body: some View {
+        SettingsCard(title: text.dockTitle) {
+            SettingsRow(symbol: AppFeature.dockPopupRestrict.symbolName,
+                        title: text.dockToggle) {
+                Toggle(text.dockToggle, isOn: Binding(
+                    get: { restrict.isEnabled },
+                    set: { restrict.setEnabled($0) }
+                ))
+                .labelsHidden()
+            }
+            Text(status)
+                .font(.caption)
+                .foregroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .fixedSize(horizontal: false, vertical: true)
+            if !restrict.isEnabled, !restrict.autohide, !failed {
+                Button(FeatureStrings.windowLayout(l10n.language).edgeSnapOpenSystemSettings) {
+                    NSWorkspace.shared.open(WindowEdgeSnapSupport.desktopAndDockSettingsURL)
+                }
+                .controlSize(.small)
+            }
+        }
+        .onAppear { restrict.refreshAutohide() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            restrict.refreshAutohide()
+        }
+    }
+
+    private var status: String {
+        if failed { return text.dockFailed }
+        if restrict.isEnabled, restrict.autohide { return text.dockActiveCaption }
+        if restrict.isEnabled { return text.dockAutohidePaused }
+        if restrict.autohide { return text.dockOffCaption }
+        return text.dockNeedsAutohide
+    }
 }
 
