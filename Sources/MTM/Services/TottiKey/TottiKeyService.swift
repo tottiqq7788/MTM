@@ -87,10 +87,10 @@ final class TottiKeyService {
         // one was installed later and sits in front. Either way the field owns
         // the keys, and a Totti shortcut must not fire while it is recorded.
         if ShortcutCapture.isCapturing { return Unmanaged.passUnretained(event) }
-        // The black cover has to see the key that lifts it. Updating the
-        // engine keeps a held space from staying armed, and the event itself
-        // is never swallowed.
-        if ScreenBlackoutVisibility.isPresented {
+        // Every display is covered, so this key would fire a chord the person
+        // cannot see. Updating the engine keeps a held space from staying
+        // armed, and the cover itself discards the key.
+        if ScreenBlackoutVisibility.swallowsKeys {
             swallowed = nil
             if type == .keyDown || type == .keyUp {
                 _ = engine.process(TottiKeyEvent(

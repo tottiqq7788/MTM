@@ -11,33 +11,53 @@ enum ScreenControlTests {
     }
 
     private static func blackout(_ suite: TestSuite) {
-        func step(_ phase: ScreenBlackout.Phase, _ command: ScreenBlackout.Command, blocked: Bool = false)
-            -> (phase: ScreenBlackout.Phase, change: ScreenBlackout.Change) {
-            ScreenBlackout.step(phase: phase, command: command, blocked: blocked)
+        func step(_ covered: Set<Int>, _ command: ScreenBlackout.Command<Int>, blocked: Bool = false)
+            -> (covered: Set<Int>, change: ScreenBlackout.Change<Int>) {
+            ScreenBlackout.step(covered: covered, command: command, blocked: blocked)
         }
 
-        suite.expect(step(.hidden, .button) == (.shown, .show),
-                     "the button covers the screen")
-        suite.expect(step(.shown, .button) == (.shown, .none),
-                     "pressing the button again while covered does nothing")
-        suite.expect(step(.hidden, .button, blocked: true) == (.hidden, .none),
-                     "a password prompt or the lock screen refuses the cover")
-        suite.expect(step(.hidden, .shortcut) == (.shown, .show),
-                     "the shortcut covers the screen")
-        suite.expect(step(.shown, .shortcut) == (.hidden, .dismiss),
-                     "the shortcut lifts a cover that is already up")
-        suite.expect(step(.hidden, .shortcut, blocked: true) == (.hidden, .none),
-                     "the shortcut does not cover a password prompt")
-        suite.expect(step(.shown, .keyDown) == (.hidden, .dismiss)
-                     && step(.shown, .mouseDown) == (.hidden, .dismiss),
-                     "a key or a click lifts the cover")
-        suite.expect(step(.shown, .mouseMove) == (.shown, .none)
-                     && step(.hidden, .keyDown) == (.hidden, .none)
-                     && step(.hidden, .mouseDown) == (.hidden, .none),
-                     "moving the pointer does nothing, and a key does nothing before the cover is up")
-        suite.expect(step(.shown, .forceDismiss) == (.hidden, .dismiss)
-                     && step(.hidden, .forceDismiss) == (.hidden, .none),
-                     "quit and uninstall lift the cover and are harmless when it is already down")
+        let screens: Set<Int> = [1, 2, 3]
+        let shown = step([], .trigger(screens: screens))
+        suite.expect(shown.covered == screens && shown.change.added == screens && shown.change.removed.isEmpty,
+                     "a trigger covers every connected screen")
+        let again = step(screens, .trigger(screens: screens))
+        suite.expect(again.covered == screens && again.change.isEmpty,
+                     "a second trigger does not stack another cover on a screen")
+        let blocked = step([], .trigger(screens: screens), blocked: true)
+        suite.expect(blocked.covered.isEmpty && blocked.change.isEmpty,
+                     "a password prompt or the lock screen refuses a new cover")
+        let kept = step(screens, .trigger(screens: screens), blocked: true)
+        suite.expect(kept.covered == screens && kept.change.isEmpty,
+                     "a blocked trigger adds nothing to covers that are already up")
+        let one = step(screens, .click(2))
+        suite.expect(one.covered == Set([1, 3]) && one.change.removed == Set([2]) && one.change.added.isEmpty,
+                     "a click lifts only the cover that was clicked")
+        let missing = step(Set([1, 3]), .click(2))
+        suite.expect(missing.covered == Set([1, 3]) && missing.change.isEmpty,
+                     "a click on a screen that is already clear does nothing")
+        let filled = step(Set([1, 3]), .trigger(screens: screens))
+        suite.expect(filled.covered == screens && filled.change.added == Set([2]) && filled.change.removed.isEmpty,
+                     "triggering again restores only the screens that were uncovered")
+        let keys = step(screens, .keyDown)
+        let moved = step(screens, .mouseMove)
+        suite.expect(keys.covered == screens && keys.change.isEmpty
+                     && moved.covered == screens && moved.change.isEmpty,
+                     "a key or a pointer move leaves every cover in place")
+        let cleared = step(Set([1, 3]), .forceDismiss)
+        let idle = step([], .forceDismiss)
+        suite.expect(cleared.covered.isEmpty && cleared.change.removed == Set([1, 3])
+                     && idle.covered.isEmpty && idle.change.isEmpty,
+                     "quit and uninstall lift every cover and are harmless when none is up")
+        let unplugged = step(screens, .reconcile(present: Set([1, 3])))
+        suite.expect(unplugged.covered == Set([1, 3]) && unplugged.change.removed == Set([2]),
+                     "unplugging a display lifts only that display")
+        let arrived = step(Set([1, 3]), .reconcile(present: Set([1, 3, 4])))
+        suite.expect(arrived.covered == Set([1, 3]) && arrived.change.isEmpty,
+                     "a display connected while covers are up stays clear until the next trigger")
+        suite.expect(ScreenBlackout.swallowsKeys(covered: screens, present: screens)
+                     && !ScreenBlackout.swallowsKeys(covered: Set([1, 3]), present: screens)
+                     && !ScreenBlackout.swallowsKeys(covered: [], present: screens),
+                     "keys are swallowed only while every connected display is covered")
     }
 
     private static func dock(_ suite: TestSuite) {

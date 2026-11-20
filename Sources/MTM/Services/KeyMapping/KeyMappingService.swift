@@ -105,8 +105,9 @@ final class KeyMappingService: ObservableObject {
             releaseHeld()
             return Unmanaged.passUnretained(event)
         }
-        // A mapped key would be swallowed, and the black cover could not lift.
-        if ScreenBlackoutVisibility.isPresented {
+        // Every display is covered, so a mapped key would land in an app the
+        // person cannot see. The cover discards the key instead.
+        if ScreenBlackoutVisibility.swallowsKeys {
             releaseHeld()
             return Unmanaged.passUnretained(event)
         }
