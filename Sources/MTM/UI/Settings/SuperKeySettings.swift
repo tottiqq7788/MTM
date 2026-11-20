@@ -12,6 +12,7 @@ struct SuperKeySettings: View {
     @AppStorage(DefaultsKey.superKeyModifiers) private var modifierStorage =
         SuperKeySupport.defaultModifierStorageValue
     @AppStorage(DefaultsKey.superKeySoloAction) private var soloActionRaw = SuperKeySoloAction.none.rawValue
+    @AppStorage(DefaultsKey.tottiKeyEnabled) private var tottiEnabled = false
 
     private var text: SuperKeyStrings { FeatureStrings.superKey(l10n.language) }
 
@@ -87,7 +88,25 @@ struct SuperKeySettings: View {
                 MouseExceptionsList(scope: .superKey)
             }
 
-            if enabled, !permissions.accessibility {
+            Section(text.tottiSection) {
+                Toggle(text.tottiToggle, isOn: $tottiEnabled)
+                    .onChange(of: tottiEnabled) { _, value in
+                        TottiKeyService.shared.syncWithPreferences()
+                        guard value, !permissions.accessibility else { return }
+                        permissions.requestAccessibility()
+                        permissions.openAccessibilitySettings()
+                    }
+                Text(text.tottiCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if tottiEnabled, !permissions.accessibility {
+                    Text(text.tottiAccessibilityCaption)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if (enabled || tottiEnabled), !permissions.accessibility {
                 Section(l10n.s.permissionRequired) {
                     PermissionRow(kind: .accessibility)
                 }

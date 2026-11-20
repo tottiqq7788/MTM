@@ -46,6 +46,7 @@ final class WindowLayoutService: ObservableObject {
     // must distinguish a settled placement from a later change by hand.
     private var settledFrames: [WindowLayoutWindowKey: WindowLayoutSettledFrame] = [:]
     private var hotKeyRefs: [WindowLayoutAction: EventHotKeyRef] = [:]
+    private var tottiChordIDs: Set<String> = []
     private var eventHandler: EventHandlerRef?
     private var registeredShortcuts: [WindowLayoutAction: GlobalShortcut] = [:]
     private var directionalHotKeyRef: EventHotKeyRef?
@@ -846,7 +847,8 @@ final class WindowLayoutService: ObservableObject {
         let shortcuts = Dictionary(uniqueKeysWithValues: WindowLayoutAction.shortcutActions.compactMap { action in
             action.savedShortcut.map { (action, $0) }
         })
-        if !hotKeyRefs.isEmpty, shortcuts == registeredShortcuts { return }
+        if shortcuts == registeredShortcuts,
+           hotKeyRefs.count + tottiChordIDs.count == shortcuts.count { return }
         unregisterHotkeys()
 
         ensureHotKeyEventHandler()
@@ -854,6 +856,14 @@ final class WindowLayoutService: ObservableObject {
         var failures = Set<WindowLayoutAction>()
         for action in WindowLayoutAction.shortcutActions {
             guard let shortcut = shortcuts[action] else { continue }
+            if shortcut.modifiers.contains(.totti) {
+                let chordID = "layout-" + action.shortcutKey
+                TottiChordHotkeys.register(id: chordID, shortcut: shortcut) { [weak self] in
+                    self?.apply(action)
+                }
+                tottiChordIDs.insert(chordID)
+                continue
+            }
             let id = EventHotKeyID(signature: 0x5655_574C, id: action.shortcutID) // 'VUWL'
             var ref: EventHotKeyRef?
             let status = RegisterEventHotKey(shortcut.carbonKeyCode,
@@ -924,6 +934,8 @@ final class WindowLayoutService: ObservableObject {
             SystemShortcutTakeover.release(action.shortcutKey)
         }
         hotKeyRefs.removeAll()
+        for id in tottiChordIDs { TottiChordHotkeys.unregister(id: id) }
+        tottiChordIDs.removeAll()
         registeredShortcuts.removeAll()
         failedShortcutActions.removeAll()
     }
@@ -937,6 +949,8 @@ final class WindowLayoutService: ObservableObject {
         }
         if registeredDirectionalTrigger == trigger {
             switch trigger {
+            case .key(let shortcut) where shortcut.modifiers.contains(.totti)
+                && TottiChordHotkeys.owns("window-directional", shortcut: shortcut): return
             case .key where directionalHotKeyRef != nil: return
             case .modifiers where directionalModifierTap != nil: return
             default: break
@@ -953,6 +967,15 @@ final class WindowLayoutService: ObservableObject {
             return
         }
         guard case .key(let shortcut) = trigger else { return }
+        if shortcut.modifiers.contains(.totti) {
+            TottiChordHotkeys.register(
+                id: "window-directional",
+                shortcut: shortcut,
+                onPress: { [weak self] in self?.beginDirectionalGesture() },
+                onRelease: { [weak self] in self?.finishDirectionalGesture() })
+            directionalShortcutRegistrationFailed = false
+            return
+        }
         ensureHotKeyEventHandler()
         var ref: EventHotKeyRef?
         let id = EventHotKeyID(signature: 0x5655_5744, id: 56)
@@ -973,6 +996,7 @@ final class WindowLayoutService: ObservableObject {
             SystemShortcutTakeover.release(DefaultsKey.windowDirectionalShortcut)
         }
         directionalHotKeyRef = nil
+        TottiChordHotkeys.unregister(id: "window-directional")
         registeredDirectionalTrigger = nil
         directionalShortcutRegistrationFailed = false
         stopDirectionalModifierTap()

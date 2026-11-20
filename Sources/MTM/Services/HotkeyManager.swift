@@ -32,6 +32,20 @@ final class HotkeyManager: ObservableObject {
             unregister()
             return
         }
+        if shortcut.modifiers.contains(.totti) {
+            if TottiChordHotkeys.owns("keep-awake", shortcut: shortcut) {
+                registeredShortcut = shortcut
+                registrationFailed = false
+                return
+            }
+            unregister()
+            TottiChordHotkeys.register(id: "keep-awake", shortcut: shortcut) { [weak self] in
+                self?.onActivate?()
+            }
+            registeredShortcut = shortcut
+            registrationFailed = false
+            return
+        }
         if hotKeyRef != nil, registeredShortcut == shortcut { return }
         unregister()
         if eventHandler == nil {
@@ -87,5 +101,6 @@ final class HotkeyManager: ObservableObject {
         }
         registeredShortcut = nil
         registrationFailed = false
+        TottiChordHotkeys.unregister(id: "keep-awake")
     }
 }

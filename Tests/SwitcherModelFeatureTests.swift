@@ -2472,11 +2472,11 @@ enum SwitcherModelFeatureTests {
         // every version bump, so a bump is made consciously, never by omission.
         let releasePlist = NSDictionary(contentsOfFile: "Resources/Info.plist")
         let plistVersion = (releasePlist?["CFBundleShortVersionString"] as? String) ?? ""
-        suite.expect(plistVersion == "1.3.0",
-               "the short version is 1.3.0")
+        suite.expect(plistVersion == "1.4.0",
+               "the short version is 1.4.0")
         let plistBuild = (releasePlist?["CFBundleVersion"] as? String) ?? ""
-        suite.expect(plistBuild == "6",
-               "build 6 follows short version 1.3.0")
+        suite.expect(plistBuild == "7",
+               "build 7 follows short version 1.4.0")
         suite.expect(registeredDefaults[DefaultsKey.mixerLowerVolumeOnHeadphonesDisconnect] as? Bool == false,
                "headphone disconnect volume lowering is opt-in")
         suite.expect(registeredDefaults[DefaultsKey.mixerHeadphonesDisconnectVolumePercent] as? Int

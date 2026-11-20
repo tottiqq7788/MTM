@@ -280,6 +280,21 @@ final class AppSwitcher: ObservableObject {
         removeTap()
     }
 
+    /// Space used as Totti came up. A switcher shortcut that includes Totti
+    /// cannot watch for that in the modifier flags, so the session ends here,
+    /// the same way releasing ⌘ ends a ⌘Tab session.
+    func noteTottiModifierReleased() {
+        routeLock.withLock {
+            guard var pending = routePendingSessionStart,
+                  pending.shortcut.modifiers.contains(.totti) else { return }
+            pending.commitWhenReady = true
+            routePendingSessionStart = pending
+        }
+        if sessionShortcut?.modifiers.contains(.totti) == true {
+            commitSession()
+        }
+    }
+
     /// While a shortcut field is listening, every key has to reach it, even
     /// the switcher's own combination. This is a flag the routing reads, not a
     /// teardown: tearing the tap down and rebuilding it per recording would
@@ -583,9 +598,16 @@ final class AppSwitcher: ObservableObject {
         let (apps, windows, allWindows) = routeLock.withLock {
             (routeShortcut, routeWindowShortcut, routeAllWindowsShortcut)
         }
+        // Carbon cannot represent Totti, and registering without that bit would
+        // claim the bare key. Password fields never see the space-bar tap.
         let shortcuts = SwitcherSupport.secureInputHotKeyShortcuts(appsShortcut: apps,
                                                                    windowShortcut: windows,
                                                                    allWindowsShortcut: allWindows)
+            .filter { !$0.modifiers.contains(.totti) }
+        if shortcuts.isEmpty {
+            unregisterSecureInputHotKeys()
+            return
+        }
         if !secureInputHotKeys.isEmpty,
            Set(secureInputHotKeys.values.map(\.shortcut)) == Set(shortcuts) { return }
         if !secureInputHotKeys.isEmpty {

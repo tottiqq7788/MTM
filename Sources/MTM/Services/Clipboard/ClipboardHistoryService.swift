@@ -1186,6 +1186,20 @@ final class ClipboardHistoryService: ObservableObject {
     private func registerHotkey() {
         let shortcut = GlobalShortcut.saved(for: DefaultsKey.clipboardHistoryShortcut,
                                             fallback: .clipboardDefault)
+        if shortcut.modifiers.contains(.totti) {
+            if TottiChordHotkeys.owns("clipboard", shortcut: shortcut) {
+                registeredShortcut = shortcut
+                shortcutRegistrationFailed = false
+                return
+            }
+            unregisterHotkey()
+            TottiChordHotkeys.register(id: "clipboard", shortcut: shortcut) { [weak self] in
+                self?.toggleHistoryWindow()
+            }
+            registeredShortcut = shortcut
+            shortcutRegistrationFailed = false
+            return
+        }
         if hotKeyRef != nil, registeredShortcut == shortcut { return }
         unregisterHotkey()
         if hotKeyHandler == nil {
@@ -1236,6 +1250,7 @@ final class ClipboardHistoryService: ObservableObject {
         hotKeyRef = nil
         registeredShortcut = nil
         shortcutRegistrationFailed = false
+        TottiChordHotkeys.unregister(id: "clipboard")
     }
 
     // MARK: - Quick window

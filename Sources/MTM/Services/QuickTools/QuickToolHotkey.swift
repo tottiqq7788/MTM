@@ -31,6 +31,20 @@ final class QuickToolHotkey {
             unregister()
             return true
         }
+        if shortcut.modifiers.contains(.totti) {
+            let chordID = Self.chordID(hotKeyID)
+            if !TottiChordHotkeys.owns(chordID, shortcut: shortcut) {
+                unregister()
+                TottiChordHotkeys.register(id: chordID, shortcut: shortcut) { [weak self] in
+                    self?.onPress?()
+                }
+                registeredShortcut = shortcut
+            }
+            // Recording clears every entry in this table. A Totti chord has no
+            // Carbon hotkey, so the instance still has to stay listed.
+            Self.instances[hotKeyID] = self
+            return true
+        }
         if hotKeyRef != nil, registeredShortcut == shortcut {
             return true
         }
@@ -63,7 +77,12 @@ final class QuickToolHotkey {
         claimedKey = nil
         hotKeyRef = nil
         registeredShortcut = nil
+        TottiChordHotkeys.unregister(id: Self.chordID(hotKeyID))
         Self.instances.removeValue(forKey: hotKeyID)
+    }
+
+    private static func chordID(_ hotKeyID: UInt32) -> String {
+        "quick-\(hotKeyID)"
     }
 
     /// Releases every quick tool key at once, for the moment a shortcut field

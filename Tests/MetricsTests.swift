@@ -174,6 +174,7 @@ struct MetricsTests {
                 KeyboardFeatureTests.run(suite)
                 AssistiveKeyboardTests.run(suite)
                 ScreenshotToolShortcutTests.run(suite)
+                TottiKeyTests.run(suite)
             }),
             ("storage", {
                 RecentCaptureStoreTests.run(suite)

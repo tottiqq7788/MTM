@@ -55,6 +55,20 @@ final class SoundOutputSwitcher: ObservableObject {
     private func registerHotkey() {
         let shortcut = GlobalShortcut.saved(for: DefaultsKey.soundOutputSwitcherShortcut,
                                             fallback: .soundOutputSwitcherDefault)
+        if shortcut.modifiers.contains(.totti) {
+            if TottiChordHotkeys.owns("sound-output", shortcut: shortcut) {
+                registeredShortcut = shortcut
+                registrationFailed = false
+                return
+            }
+            unregisterHotkey()
+            TottiChordHotkeys.register(id: "sound-output", shortcut: shortcut) { [weak self] in
+                _ = self?.switchToNextOutput()
+            }
+            registeredShortcut = shortcut
+            registrationFailed = false
+            return
+        }
         if hotKeyRef != nil, registeredShortcut == shortcut { return }
         unregisterHotkey()
         if eventHandler == nil {
@@ -109,5 +123,6 @@ final class SoundOutputSwitcher: ObservableObject {
         registeredShortcut = nil
         registrationFailed = false
         lastSwitchFailed = false
+        TottiChordHotkeys.unregister(id: "sound-output")
     }
 }

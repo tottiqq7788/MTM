@@ -420,6 +420,7 @@ if (( TEST )); then
         Sources/MTM/Services/Recorder/RecorderEditDocument.swift
         Sources/MTM/Core/AppInfo.swift
         Sources/MTM/Core/GlobalShortcut.swift
+        Sources/MTM/Services/TottiKey/TottiKeyEngine.swift
         Sources/MTM/Core/SymbolicHotKeys.swift
         Sources/MTM/Services/SystemShortcutTakeoverSupport.swift
         Sources/MTM/Core/Localization.swift

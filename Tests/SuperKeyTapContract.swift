@@ -158,6 +158,8 @@ enum SuperKeyTapContract {
         static var drainingKeyCode: Int64?
         static var superState = SuperKeySupport.State()
         static var superKeyTap: CFMachPort?
+        static var tottiEngine = TottiKeyEngine()
+        static var recordsTotti = false
         static var observingSession = false
         static var handler: ((Int64, GlobalShortcutModifiers, CGEventFlags) -> Void)?
         static func AXIsProcessTrusted() -> Bool { true }
@@ -231,6 +233,8 @@ enum SuperKeyTapContract {
             Clock.systemUptime = 100
             RecordingState.handler = nil
             RecordingState.superState.reset()
+            RecordingState.tottiEngine.reset()
+            RecordingState.recordsTotti = false
             RecordingState.superKeyTap = nil
             RecordingState.heldKeyCode = nil
             RecordingState.drainingKeyCode = nil

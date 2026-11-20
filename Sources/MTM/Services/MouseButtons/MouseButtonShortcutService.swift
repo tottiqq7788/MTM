@@ -573,7 +573,7 @@ final class MouseButtonShortcutService: ObservableObject {
     /// anything watching the keyboard, which is why a shortcut belonging to
     /// the system or to another app did nothing at all (issue #401).
     private func post(_ shortcut: GlobalShortcut) {
-        guard shortcut.hasUsableKeyCode else { return }
+        guard shortcut.canBePosted, shortcut.hasUsableKeyCode else { return }
         let source = CGEventSource(stateID: .hidSystemState)
         guard let down = CGEvent(keyboardEventSource: source,
                                  virtualKey: CGKeyCode(shortcut.keyCode),

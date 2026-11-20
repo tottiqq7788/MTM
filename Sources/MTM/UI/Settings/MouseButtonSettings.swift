@@ -351,6 +351,10 @@ struct MouseButtonShortcutsSection: View {
     }
 
     private func save(button: Int64, shortcut: GlobalShortcut) {
+        guard shortcut.canBePosted else {
+            setRecordError(FeatureStrings.superKey(l10n.language).tottiCannotEmit, button)
+            return
+        }
         mappings[button] = shortcut
         if pendingButton == button { pendingButton = nil }
         setRecordError(nil, button)

@@ -855,7 +855,8 @@ final class RadialMenuService: ObservableObject {
     }
 
     private static func postShortcut(_ shortcut: GlobalShortcut) {
-        guard let keyDown = CGEvent(keyboardEventSource: nil,
+        guard shortcut.canBePosted,
+              let keyDown = CGEvent(keyboardEventSource: nil,
                                     virtualKey: CGKeyCode(shortcut.keyCode), keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: nil,
                                   virtualKey: CGKeyCode(shortcut.keyCode), keyDown: false)

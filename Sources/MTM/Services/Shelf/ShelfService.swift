@@ -393,6 +393,20 @@ final class ShelfService: ObservableObject {
     private func registerHotkey() {
         let shortcut = GlobalShortcut.saved(for: DefaultsKey.shelfShortcut,
                                             fallback: .shelfDefault)
+        if shortcut.modifiers.contains(.totti) {
+            if TottiChordHotkeys.owns("shelf", shortcut: shortcut) {
+                registeredShortcut = shortcut
+                hotkeyRegistrationFailed = false
+                return
+            }
+            unregisterHotkey()
+            TottiChordHotkeys.register(id: "shelf", shortcut: shortcut) { [weak self] in
+                self?.handleShortcut()
+            }
+            registeredShortcut = shortcut
+            hotkeyRegistrationFailed = false
+            return
+        }
         if hotKeyRef != nil, registeredShortcut == shortcut { return }
         unregisterHotkey()
         if hotKeyHandler == nil {
@@ -446,6 +460,7 @@ final class ShelfService: ObservableObject {
         hotKeyRef = nil
         registeredShortcut = nil
         hotkeyRegistrationFailed = false
+        TottiChordHotkeys.unregister(id: "shelf")
     }
 
     private func startDragMonitor() {

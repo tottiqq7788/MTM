@@ -625,7 +625,12 @@ enum SettingsDirectory {
                                       icon: superKeySource.systemImage,
                                       keywords: SuperKeySource.allCases.map {
                                           FeatureStrings.superKey(language).sourceLabel($0)
-                                      }),
+                                      } + [
+                                          FeatureStrings.superKey(language).tottiSection,
+                                          FeatureStrings.superKey(language).tottiToggle,
+                                          FeatureStrings.superKey(language).tottiCaption,
+                                          "Totti",
+                                      ]),
                 SettingsDirectoryItem(page: .textSnippets,
                                       title: FeatureStrings.snippets(language).pageTitle,
                                       icon: "text.append",

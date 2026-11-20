@@ -35,6 +35,13 @@ enum ShortcutRecordingTap {
     private static var superState = SuperKeySupport.State()
     private static var superKeyTap: CFMachPort?
     private static var observingSession = false
+    /// The same space-bar decision the global tap uses, kept apart so recording
+    /// a Totti chord does not also fire one.
+    private static var tottiEngine = TottiKeyEngine()
+
+    private static var recordsTotti: Bool {
+        UserDefaults.standard.bool(forKey: DefaultsKey.tottiKeyEnabled)
+    }
 
     /// Starts swallowing key events and delivering each fresh press to the
     /// handler. Returns false when the tap cannot exist (no Accessibility),
@@ -47,6 +54,7 @@ enum ShortcutRecordingTap {
         heldKeyCode = nil
         superKeyTap = nil
         superState.reset()
+        tottiEngine.reset()
         // Registered before the Accessibility check: ShortcutCapture.begin() has
         // already switched the global shortcuts off, and the resign must give them back.
         if !observingSession {
@@ -113,6 +121,7 @@ enum ShortcutRecordingTap {
         handler = nil
         superKeyTap = nil
         superState.reset()
+        tottiEngine.reset()
         if let tap {
             CGEvent.tapEnable(tap: tap, enable: false)
             CFMachPortInvalidate(tap)
@@ -162,6 +171,31 @@ enum ShortcutRecordingTap {
                 case .swallow, .soloTap(repeated: _), .soloHold(repeated: _): return nil
                 case .addModifiers: heldModifiers = SuperKeyService.shared.modifiers
                 case .pass, .interceptAndRemap: break
+                }
+            }
+            if recordsTotti {
+                let outcome = tottiEngine.process(TottiKeyEvent(
+                    keyCode: keyCode,
+                    isKeyDown: type == .keyDown,
+                    isAutoRepeat: isRepeat,
+                    isSynthesized: event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.syntheticSpace,
+                    heldSystemModifiers: GlobalShortcutModifiers(cgFlags: event.flags).union(heldModifiers),
+                    time: Date().timeIntervalSinceReferenceDate))
+                switch outcome {
+                case .pass:
+                    break
+                case .suppress, .emitSpace, .releaseTotti:
+                    return nil
+                case .chord(let shortcut, let isRepeatChord):
+                    if type == .keyDown {
+                        heldKeyCode = shortcut.keyCode
+                        if !isRepeatChord {
+                            handler(shortcut.keyCode, shortcut.modifiers, event.flags)
+                        }
+                    } else if shortcut.keyCode == heldKeyCode {
+                        heldKeyCode = nil
+                    }
+                    return nil
                 }
             }
             if type == .keyDown {

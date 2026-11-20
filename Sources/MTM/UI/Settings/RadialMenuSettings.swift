@@ -1042,6 +1042,11 @@ private struct RadialItemEditor: View {
                                            shortcutMessage = .problem(l10n.s.shortcutInvalid)
                                        },
                                        captureAction: {
+                                           guard $0.canBePosted else {
+                                               shortcutMessage = .problem(
+                                                   FeatureStrings.superKey(l10n.language).tottiCannotEmit)
+                                               return
+                                           }
                                            item.payload = $0.storageValue
                                            shortcutMessage = nil
                                        })

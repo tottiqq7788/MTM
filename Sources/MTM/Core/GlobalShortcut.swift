@@ -6,6 +6,14 @@ import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
 
+/// Marks left on a key event by the space-bar modifier. Neither value is a
+/// system modifier flag, and neither matches the markers other features use
+/// for events they posted themselves.
+enum TottiKeyMark {
+    static let chord: Int64 = 0x5454_4F31
+    static let syntheticSpace: Int64 = 0x5454_4F32
+}
+
 struct GlobalShortcutModifiers: OptionSet, Hashable {
     let rawValue: Int
 
@@ -17,8 +25,12 @@ struct GlobalShortcutModifiers: OptionSet, Hashable {
     static let option = GlobalShortcutModifiers(rawValue: 1 << 1)
     static let shift = GlobalShortcutModifiers(rawValue: 1 << 2)
     static let command = GlobalShortcutModifiers(rawValue: 1 << 3)
+    /// Space held as a modifier. It is not a system flag: Carbon and posted
+    /// events never carry it, and a stored shortcut from before this bit still
+    /// reads back with it absent.
+    static let totti = GlobalShortcutModifiers(rawValue: 1 << 4)
 
-    static let validMask: GlobalShortcutModifiers = [.control, .option, .shift, .command]
+    static let validMask: GlobalShortcutModifiers = [.control, .option, .shift, .command, .totti]
 
     var hasPrimaryModifier: Bool {
         contains(.control) || contains(.option) || contains(.command)
@@ -53,6 +65,7 @@ struct GlobalShortcutModifiers: OptionSet, Hashable {
 
     var storageTokens: [String] {
         var tokens: [String] = []
+        if contains(.totti) { tokens.append("totti") }
         if contains(.control) { tokens.append("control") }
         if contains(.option) { tokens.append("option") }
         if contains(.shift) { tokens.append("shift") }
@@ -103,6 +116,7 @@ struct GlobalShortcut: Equatable, Hashable {
             case "option": modifiers.insert(.option)
             case "shift": modifiers.insert(.shift)
             case "command": modifiers.insert(.command)
+            case "totti": modifiers.insert(.totti)
             default: return nil
             }
         }
@@ -112,12 +126,12 @@ struct GlobalShortcut: Equatable, Hashable {
 
     /// Delete on its own means "take the shortcut off" while a shortcut field
     /// is listening, which is how every shortcut field on this system behaves.
-    /// Held together with Control, Option or Command it is an ordinary key and
-    /// records like any other.
+    /// Held together with Control, Option, Command or Totti it is an ordinary
+    /// key and records like any other.
     static func clearsShortcut(keyCode: Int64, modifiers: GlobalShortcutModifiers) -> Bool {
         guard keyCode == Int64(kVK_Delete) || keyCode == Int64(kVK_ForwardDelete)
         else { return false }
-        return !modifiers.hasPrimaryModifier
+        return !modifiers.hasPrimaryModifier && !modifiers.contains(.totti)
     }
 
     static let keepAwakeDefault = GlobalShortcut(keyCode: Int64(kVK_ANSI_K),
@@ -274,15 +288,26 @@ struct GlobalShortcut: Equatable, Hashable {
 
     var isValid: Bool {
         hasPrintableKey
-            && (modifiers.hasPrimaryModifier || Self.standaloneFunctionKeys.contains(keyCode))
+            && (modifiers.hasPrimaryModifier
+                || modifiers.contains(.totti)
+                || Self.standaloneFunctionKeys.contains(keyCode))
     }
 
+    /// Totti is written as a word in front of the keys, because it is not one
+    /// of the system modifier caps. `totti+A` and `totti+⌘A` are the forms a
+    /// recorded shortcut shows.
     var displayString: String {
         let label = keyLabel ?? "Key \(keyCode)"
         let needsSeparator = label.count == 1
             && label.rangeOfCharacter(from: .alphanumerics) == nil
-        return modifiers.keyCaps.joined() + (needsSeparator ? " " : "") + label
+        let body = modifiers.keyCaps.joined() + (needsSeparator ? " " : "") + label
+        guard modifiers.contains(.totti) else { return body }
+        return "totti+" + body
     }
+
+    /// A posted key can carry system modifiers only. Totti is not one of them,
+    /// so a shortcut that includes it cannot be sent to another app.
+    var canBePosted: Bool { !modifiers.contains(.totti) }
 
     var keyCaps: [String] {
         modifiers.keyCaps + [keyLabel ?? "Key \(keyCode)"]
@@ -378,7 +403,7 @@ struct GlobalShortcut: Equatable, Hashable {
     /// signal the switcher's search uses, so dead keys resolve identically.
     func matchesByCharacter(event: CGEvent,
                             tolerating extra: GlobalShortcutModifiers = []) -> Bool {
-        let actual = GlobalShortcutModifiers(cgFlags: event.flags)
+        let actual = Self.modifiers(in: event)
         // The shortcut's own modifiers must be down; Shift or Option on top is
         // tolerated because many layouts need them to produce the character,
         // and the caller may tolerate more (a session's held modifiers). Asked
@@ -399,10 +424,20 @@ struct GlobalShortcut: Equatable, Hashable {
         return !typed.isEmpty && typed.uppercased() == label.uppercased()
     }
 
+    /// Flags never contain Totti. A chord the space bar marked carries it in
+    /// the event's user data, and only that mark makes a Totti shortcut match.
+    private static func modifiers(in event: CGEvent) -> GlobalShortcutModifiers {
+        var actual = GlobalShortcutModifiers(cgFlags: event.flags)
+        if event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.chord {
+            actual.insert(.totti)
+        }
+        return actual
+    }
+
     private func modifiersMatch(event: CGEvent,
                                 allowingExtraShift: Bool,
                                 tolerating extra: GlobalShortcutModifiers = []) -> Bool {
-        var actual = GlobalShortcutModifiers(cgFlags: event.flags)
+        var actual = Self.modifiers(in: event)
         guard actual.intersection(modifiers) == modifiers else { return false }
         actual.subtract(extra.subtracting(modifiers))
         if allowingExtraShift, !modifiers.contains(.shift) {
@@ -413,12 +448,14 @@ struct GlobalShortcut: Equatable, Hashable {
 
     func requiredModifiersHeld(in flags: CGEventFlags) -> Bool {
         let actual = GlobalShortcutModifiers(cgFlags: flags)
-        return actual.intersection(modifiers) == modifiers
+        let expected = modifiers.subtracting(.totti)
+        return actual.intersection(expected) == expected
     }
 
     func requiredModifiersHeld(in flags: NSEvent.ModifierFlags) -> Bool {
         let actual = GlobalShortcutModifiers(eventFlags: flags)
-        return actual.intersection(modifiers) == modifiers
+        let expected = modifiers.subtracting(.totti)
+        return actual.intersection(expected) == expected
     }
 
     var shiftIsNavigationModifier: Bool {

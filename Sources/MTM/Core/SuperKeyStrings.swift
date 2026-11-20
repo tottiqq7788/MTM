@@ -25,6 +25,11 @@ struct SuperKeyStrings {
     let mappingForeignMapping: String
     let mappingSystemRefused: String
     let keyboardTapRefused: String
+    let tottiSection: String
+    let tottiToggle: String
+    let tottiCaption: String
+    let tottiAccessibilityCaption: String
+    let tottiCannotEmit: String
 
     /// What to show when the key mapping was refused. Every refusal names one
     /// thing to change; none of them is visible in the key itself.
@@ -86,7 +91,12 @@ extension SuperKeyStrings {
         soloInputSource: "Switch input source; hold for Caps Lock",
         mappingForeignMapping: "Another app’s key mapping uses the selected key. Remove it in that app: quitting it is not enough.",
         mappingSystemRefused: "macOS refused the key mapping. Reconnect the keyboard or restart the Mac, then switch this on again.",
-        keyboardTapRefused: "macOS would not let MTM watch the keyboard. Turn MTM off and on in System Settings › Privacy & Security › Accessibility, then switch this on again."
+        keyboardTapRefused: "macOS would not let MTM watch the keyboard. Turn MTM off and on in System Settings › Privacy & Security › Accessibility, then switch this on again.",
+        tottiSection: "Totti key",
+        tottiToggle: "Turn the space bar into the Totti key",
+        tottiCaption: "A quick tap still types a space. Hold the space bar and press another key to make Totti plus that key, such as totti+A. The space bar stays a space when Command, Option, Control, or Shift is already held.",
+        tottiAccessibilityCaption: "Accessibility is required. Until it is allowed, the space bar stays a space.",
+        tottiCannotEmit: "The Totti key cannot be sent to another app. Use a shortcut that triggers an action, or choose system modifiers."
     )
 
     static let ptBR = SuperKeyStrings(
@@ -110,7 +120,12 @@ extension SuperKeyStrings {
         soloInputSource: "Trocar fonte de entrada; segure para Caps Lock",
         mappingForeignMapping: "O mapeamento de outro app usa a tecla selecionada. Remova-o naquele app: sair dele não basta.",
         mappingSystemRefused: "O macOS recusou o mapeamento de teclas. Reconecte o teclado ou reinicie o Mac e ligue isto de novo.",
-        keyboardTapRefused: "O macOS não deixou o MTM observar o teclado. Desligue e ligue o MTM em Ajustes do Sistema › Privacidade e Segurança › Acessibilidade e ligue isto de novo."
+        keyboardTapRefused: "O macOS não deixou o MTM observar o teclado. Desligue e ligue o MTM em Ajustes do Sistema › Privacidade e Segurança › Acessibilidade e ligue isto de novo.",
+        tottiSection: "Tecla Totti",
+        tottiToggle: "Transformar a barra de espaço na tecla Totti",
+        tottiCaption: "Um toque rápido ainda digita um espaço. Segure a barra de espaço e pressione outra tecla para formar Totti mais essa tecla, como totti+A. A barra de espaço continua sendo espaço quando ⌘, ⌥, ⌃ ou ⇧ já está pressionado.",
+        tottiAccessibilityCaption: "A Acessibilidade é necessária. Até ser permitida, a barra de espaço continua sendo espaço.",
+        tottiCannotEmit: "A tecla Totti não pode ser enviada a outro app. Use um atalho que acione uma ação ou escolha modificadores do sistema."
     )
 
     static let tr = SuperKeyStrings(
@@ -134,7 +149,12 @@ extension SuperKeyStrings {
         soloInputSource: "Giriş kaynağını değiştir; Caps Lock için basılı tut",
         mappingForeignMapping: "Başka bir uygulamanın tuş eşlemesi seçili tuşu kullanıyor. Eşlemeyi o uygulamada kaldırın: çıkmak yetmez.",
         mappingSystemRefused: "macOS tuş eşlemesini kabul etmedi. Klavyeyi yeniden bağlayın veya Mac’i yeniden başlatın, sonra bunu tekrar açın.",
-        keyboardTapRefused: "macOS, MTM’in klavyeyi izlemesine izin vermedi. Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik bölümünde MTM’i kapatıp açın, sonra bunu tekrar açın."
+        keyboardTapRefused: "macOS, MTM’in klavyeyi izlemesine izin vermedi. Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik bölümünde MTM’i kapatıp açın, sonra bunu tekrar açın.",
+        tottiSection: "Totti tuşu",
+        tottiToggle: "Boşluk çubuğunu Totti tuşu yap",
+        tottiCaption: "Kısa bir dokunuş yine boşluk yazar. Boşluk çubuğunu basılı tutup başka bir tuşa basınca bu, Totti artı o tuş olur, örneğin totti+A. ⌘, ⌥, ⌃ veya ⇧ zaten basılıyken boşluk çubuğu boşluk olarak kalır.",
+        tottiAccessibilityCaption: "Erişilebilirlik gerekir. İzin verilene kadar boşluk çubuğu boşluk olarak kalır.",
+        tottiCannotEmit: "Totti tuşu başka bir uygulamaya gönderilemez. Bir eylemi tetikleyen bir kısayol kullanın veya sistem değiştiricilerini seçin."
     )
 
     static let ru = SuperKeyStrings(
@@ -158,7 +178,12 @@ extension SuperKeyStrings {
         soloInputSource: "Сменить источник ввода; удерживать для Caps Lock",
         mappingForeignMapping: "Другая программа переназначила выбранную клавишу. Удалите назначение в той программе: завершить её недостаточно.",
         mappingSystemRefused: "macOS отклонил переназначение клавиш. Переподключите клавиатуру или перезапустите Mac и включите это снова.",
-        keyboardTapRefused: "macOS не разрешил MTM следить за клавиатурой. Выключите и снова включите MTM в Системных настройках › Конфиденциальность и безопасность › Универсальный доступ и включите это снова."
+        keyboardTapRefused: "macOS не разрешил MTM следить за клавиатурой. Выключите и снова включите MTM в Системных настройках › Конфиденциальность и безопасность › Универсальный доступ и включите это снова.",
+        tottiSection: "Клавиша Totti",
+        tottiToggle: "Сделать пробел клавишей Totti",
+        tottiCaption: "Короткое нажатие по-прежнему вводит пробел. Удерживайте пробел и нажмите другую клавишу: это Totti плюс эта клавиша, например totti+A. Пробел остаётся пробелом, если ⌘, ⌥, ⌃ или ⇧ уже удерживается.",
+        tottiAccessibilityCaption: "Нужен Универсальный доступ. Пока он не разрешён, пробел остаётся пробелом.",
+        tottiCannotEmit: "Клавишу Totti нельзя отправить в другое приложение. Выберите сочетание, которое запускает действие, или системные модификаторы."
     )
 
     static let es = SuperKeyStrings(
@@ -182,7 +207,12 @@ extension SuperKeyStrings {
         soloInputSource: "Cambiar fuente de entrada; mantener para Bloq Mayús",
         mappingForeignMapping: "La reasignación de otra app usa la tecla seleccionada. Elimínala en esa app: salir de ella no basta.",
         mappingSystemRefused: "macOS rechazó la reasignación de teclas. Vuelve a conectar el teclado o reinicia el Mac y activa esto de nuevo.",
-        keyboardTapRefused: "macOS no dejó que MTM vigilara el teclado. Desactiva y vuelve a activar MTM en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad y activa esto de nuevo."
+        keyboardTapRefused: "macOS no dejó que MTM vigilara el teclado. Desactiva y vuelve a activar MTM en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad y activa esto de nuevo.",
+        tottiSection: "Tecla Totti",
+        tottiToggle: "Convertir la barra espaciadora en la tecla Totti",
+        tottiCaption: "Un toque breve sigue escribiendo un espacio. Mantén la barra espaciadora y pulsa otra tecla para obtener Totti más esa tecla, como totti+A. La barra espaciadora sigue siendo espacio si ⌘, ⌥, ⌃ o ⇧ ya está pulsada.",
+        tottiAccessibilityCaption: "Se necesita Accesibilidad. Hasta que se permita, la barra espaciadora sigue siendo espacio.",
+        tottiCannotEmit: "La tecla Totti no se puede enviar a otra app. Usa un atajo que active una acción o elige modificadores del sistema."
     )
 
     static let sk = SuperKeyStrings(
@@ -206,7 +236,12 @@ extension SuperKeyStrings {
         soloInputSource: "Prepne zdroj vstupu; podržaním aktivujete Caps Lock",
         mappingForeignMapping: "Mapovanie klávesov inej aplikácie používa vybraný kláves. Odstráňte ho v tejto aplikácii: samotné ukončenie nestačí.",
         mappingSystemRefused: "macOS odmietol mapovanie klávesov. Znova pripojte klávesnicu alebo reštartujte Mac a potom to znova zapnite.",
-        keyboardTapRefused: "macOS nedovolil MTMu sledovať klávesnicu. MTM vypnite a zapnite v Systémových nastaveniach › Súkromie a bezpečnosť › Prístupnosť a potom túto voľbu znova zapnite."
+        keyboardTapRefused: "macOS nedovolil MTMu sledovať klávesnicu. MTM vypnite a zapnite v Systémových nastaveniach › Súkromie a bezpečnosť › Prístupnosť a potom túto voľbu znova zapnite.",
+        tottiSection: "Kláves Totti",
+        tottiToggle: "Zmeniť medzerník na kláves Totti",
+        tottiCaption: "Krátke ťuknutie stále napíše medzeru. Podržte medzerník a stlačte iný kláves: je to Totti plus ten kláves, napríklad totti+A. Medzerník zostáva medzerou, keď je už podržaný ⌘, ⌥, ⌃ alebo ⇧.",
+        tottiAccessibilityCaption: "Vyžaduje sa Prístupnosť. Kým nie je povolená, medzerník zostáva medzerou.",
+        tottiCannotEmit: "Kláves Totti nemožno odoslať do inej aplikácie. Použite skratku, ktorá spustí akciu, alebo systémové modifikátory."
     )
 
     static let de = SuperKeyStrings(
@@ -230,7 +265,12 @@ extension SuperKeyStrings {
         soloInputSource: "Eingabequelle wechseln; für Feststelltaste halten",
         mappingForeignMapping: "Die Tastenbelegung einer anderen App verwendet die ausgewählte Taste. Entferne sie in dieser App: Beenden reicht nicht.",
         mappingSystemRefused: "macOS hat die Tastenbelegung abgelehnt. Schließe die Tastatur neu an oder starte den Mac neu und schalte dies wieder ein.",
-        keyboardTapRefused: "macOS hat MTM nicht erlaubt, die Tastatur zu beobachten. Schalte MTM unter Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen aus und wieder ein und schalte dies dann wieder ein."
+        keyboardTapRefused: "macOS hat MTM nicht erlaubt, die Tastatur zu beobachten. Schalte MTM unter Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen aus und wieder ein und schalte dies dann wieder ein.",
+        tottiSection: "Totti-Taste",
+        tottiToggle: "Die Leertaste zur Totti-Taste machen",
+        tottiCaption: "Ein kurzes Tippen schreibt weiter ein Leerzeichen. Leertaste halten und eine andere Taste drücken ergibt Totti plus diese Taste, zum Beispiel totti+A. Die Leertaste bleibt ein Leerzeichen, wenn ⌘, ⌥, ⌃ oder ⇧ schon gehalten wird.",
+        tottiAccessibilityCaption: "Bedienungshilfen werden benötigt. Bis sie erlaubt sind, bleibt die Leertaste ein Leerzeichen.",
+        tottiCannotEmit: "Die Totti-Taste kann nicht an eine andere App gesendet werden. Verwende ein Kürzel, das eine Aktion auslöst, oder System-Modifikatortasten."
     )
 
     static let fr = SuperKeyStrings(
@@ -254,7 +294,12 @@ extension SuperKeyStrings {
         soloInputSource: "Changer de source d’entrée\u{00A0}; maintenir pour Verr. Maj",
         mappingForeignMapping: "Le remappage d’une autre app utilise la touche sélectionnée. Supprimez-le dans cette app\u{00A0}: la quitter ne suffit pas.",
         mappingSystemRefused: "macOS a refusé le remappage. Rebranchez le clavier ou redémarrez le Mac, puis réactivez ceci.",
-        keyboardTapRefused: "macOS n’a pas autorisé MTM à surveiller le clavier. Désactivez puis réactivez MTM dans Réglages Système › Confidentialité et sécurité › Accessibilité, puis réactivez ceci."
+        keyboardTapRefused: "macOS n’a pas autorisé MTM à surveiller le clavier. Désactivez puis réactivez MTM dans Réglages Système › Confidentialité et sécurité › Accessibilité, puis réactivez ceci.",
+        tottiSection: "Touche Totti",
+        tottiToggle: "Faire de la barre d’espace la touche Totti",
+        tottiCaption: "Une frappe brève saisit toujours un espace. Maintenez la barre d’espace, puis appuyez sur une autre touche\u{00A0}: c’est Totti plus cette touche, par exemple totti+A. La barre d’espace reste un espace lorsque ⌘, ⌥, ⌃ ou ⇧ est déjà enfoncée.",
+        tottiAccessibilityCaption: "L’accessibilité est requise. Tant qu’elle n’est pas autorisée, la barre d’espace reste un espace.",
+        tottiCannotEmit: "La touche Totti ne peut pas être envoyée à une autre app. Choisissez un raccourci qui déclenche une action, ou des modificateurs du système."
     )
 
     static let it = SuperKeyStrings(
@@ -278,7 +323,12 @@ extension SuperKeyStrings {
         soloInputSource: "Cambia sorgente di input; tieni premuto per Blocco Maiuscole",
         mappingForeignMapping: "La rimappatura di un’altra app usa il tasto selezionato. Rimuovila in quell’app: chiuderla non basta.",
         mappingSystemRefused: "macOS ha rifiutato la rimappatura. Ricollega la tastiera o riavvia il Mac, poi riattiva questa funzione.",
-        keyboardTapRefused: "macOS non ha permesso a MTM di osservare la tastiera. Disattiva e riattiva MTM in Impostazioni di Sistema › Privacy e sicurezza › Accessibilità, poi riattiva questa funzione."
+        keyboardTapRefused: "macOS non ha permesso a MTM di osservare la tastiera. Disattiva e riattiva MTM in Impostazioni di Sistema › Privacy e sicurezza › Accessibilità, poi riattiva questa funzione.",
+        tottiSection: "Tasto Totti",
+        tottiToggle: "Trasformare la barra spaziatrice nel tasto Totti",
+        tottiCaption: "Un tocco breve scrive ancora uno spazio. Tieni premuta la barra spaziatrice e premi un altro tasto: è Totti più quel tasto, ad esempio totti+A. La barra spaziatrice resta uno spazio se ⌘, ⌥, ⌃ o ⇧ è già premuto.",
+        tottiAccessibilityCaption: "Serve Accessibilità. Finché non è consentita, la barra spaziatrice resta uno spazio.",
+        tottiCannotEmit: "Il tasto Totti non può essere inviato a un’altra app. Usa una scorciatoia che avvia un’azione, oppure dei modificatori di sistema."
     )
 
     static let ja = SuperKeyStrings(
@@ -302,7 +352,12 @@ extension SuperKeyStrings {
         soloInputSource: "入力ソースを切り替え（長押しで Caps Lock）",
         mappingForeignMapping: "他のアプリのキー割り当てが選択したキーを使っています。そのアプリで割り当てを削除してください。終了するだけでは残ります。",
         mappingSystemRefused: "macOS がキー割り当てを受け付けませんでした。キーボードを接続し直すか Mac を再起動してから、もう一度オンにしてください。",
-        keyboardTapRefused: "macOS が MTM にキーボードの監視を許可しませんでした。システム設定 › プライバシーとセキュリティ › アクセシビリティで MTM をオフにしてからオンに戻し、もう一度オンにしてください。"
+        keyboardTapRefused: "macOS が MTM にキーボードの監視を許可しませんでした。システム設定 › プライバシーとセキュリティ › アクセシビリティで MTM をオフにしてからオンに戻し、もう一度オンにしてください。",
+        tottiSection: "Totti キー",
+        tottiToggle: "スペースバーを Totti キーにする",
+        tottiCaption: "短く押すと、これまでどおりスペースが入力されます。スペースバーを押したまま別のキーを押すと、Totti とそのキーの組み合わせになります。例: totti+A。⌘、⌥、⌃、⇧ をすでに押しているときは、スペースバーはスペースのままです。",
+        tottiAccessibilityCaption: "アクセシビリティが必要です。許可されるまで、スペースバーはスペースのままです。",
+        tottiCannotEmit: "Totti キーは他のアプリへ送れません。操作を実行するショートカットにするか、システムの修飾キーを選んでください。"
     )
 
     static let ko = SuperKeyStrings(
@@ -326,7 +381,12 @@ extension SuperKeyStrings {
         soloInputSource: "입력 소스 전환(길게 눌러 Caps Lock)",
         mappingForeignMapping: "다른 앱의 키 매핑이 선택한 키를 사용하고 있습니다. 그 앱에서 매핑을 지우세요. 종료만으로는 사라지지 않습니다.",
         mappingSystemRefused: "macOS가 키 매핑을 거부했습니다. 키보드를 다시 연결하거나 Mac을 재시동한 뒤 이 기능을 켜세요.",
-        keyboardTapRefused: "macOS가 MTM의 키보드 감시를 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 MTM를 껐다가 다시 켠 뒤 이 기능을 켜세요."
+        keyboardTapRefused: "macOS가 MTM의 키보드 감시를 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 MTM를 껐다가 다시 켠 뒤 이 기능을 켜세요.",
+        tottiSection: "Totti 키",
+        tottiToggle: "스페이스 바를 Totti 키로 사용",
+        tottiCaption: "짧게 누르면 여전히 공백이 입력됩니다. 스페이스 바를 누른 채 다른 키를 누르면 Totti와 그 키가 됩니다. 예: totti+A. ⌘, ⌥, ⌃ 또는 ⇧를 이미 누르고 있으면 스페이스 바는 공백으로 남습니다.",
+        tottiAccessibilityCaption: "손쉬운 사용 권한이 필요합니다. 허용되기 전에는 스페이스 바가 공백으로 남습니다.",
+        tottiCannotEmit: "Totti 키는 다른 앱으로 보낼 수 없습니다. 동작을 실행하는 단축키를 쓰거나 시스템 보조 키를 선택하세요."
     )
 
     static let zhHans = SuperKeyStrings(
@@ -350,7 +410,12 @@ extension SuperKeyStrings {
         soloInputSource: "切换输入法；长按开关大写锁定",
         mappingForeignMapping: "另一个 App 的按键映射使用了所选按键。请在那个 App 里删除映射：仅退出它并不够。",
         mappingSystemRefused: "macOS 拒绝了按键映射。请重新连接键盘或重启 Mac，然后重新打开此功能。",
-        keyboardTapRefused: "macOS 不允许 MTM 监听键盘。请在系统设置 › 隐私与安全性 › 辅助功能中关闭再打开 MTM，然后重新打开此功能。"
+        keyboardTapRefused: "macOS 不允许 MTM 监听键盘。请在系统设置 › 隐私与安全性 › 辅助功能中关闭再打开 MTM，然后重新打开此功能。",
+        tottiSection: "Totti 键",
+        tottiToggle: "把空格用作 Totti 键",
+        tottiCaption: "单独点按空格仍会输入空格。按住空格再按其他键，就是 Totti 加那个键，例如 totti+A。已经按着 ⌘、⌥、⌃ 或 ⇧ 时，空格保持原样。",
+        tottiAccessibilityCaption: "需要辅助功能权限。在允许之前，空格仍是空格。",
+        tottiCannotEmit: "Totti 键不能发给其他应用。请改成会触发功能的快捷键，或改用系统修饰键。"
     )
 
     static let zhTW = SuperKeyStrings(
@@ -374,7 +439,12 @@ extension SuperKeyStrings {
         soloInputSource: "切換輸入法；長按切換大寫鎖定",
         mappingForeignMapping: "另一個 App 的按鍵對應使用了所選按鍵。請在那個 App 裡移除對應：只結束它並不夠。",
         mappingSystemRefused: "macOS 拒絕了按鍵對應。請重新連接鍵盤或重新啟動 Mac，然後重新開啟此功能。",
-        keyboardTapRefused: "macOS 不允許 MTM 監聽鍵盤。請在系統設定 › 隱私權與安全性 › 輔助使用中關閉再開啟 MTM，然後重新開啟此功能。"
+        keyboardTapRefused: "macOS 不允許 MTM 監聽鍵盤。請在系統設定 › 隱私權與安全性 › 輔助使用中關閉再開啟 MTM，然後重新開啟此功能。",
+        tottiSection: "Totti 鍵",
+        tottiToggle: "將空白鍵用作 Totti 鍵",
+        tottiCaption: "單獨點按空白鍵仍會輸入空白。按住空白鍵再按其他鍵，就是 Totti 加那個鍵，例如 totti+A。已經按著 ⌘、⌥、⌃ 或 ⇧ 時，空白鍵保持原樣。",
+        tottiAccessibilityCaption: "需要輔助使用權限。在允許之前，空白鍵仍是空白。",
+        tottiCannotEmit: "Totti 鍵不能傳給其他 App。請改成會觸發功能的快速鍵，或改用系統修飾鍵。"
     )
 
     static let zhHK = SuperKeyStrings(
@@ -398,7 +468,12 @@ extension SuperKeyStrings {
         soloInputSource: "切換輸入法；長撳切換大寫鎖定",
         mappingForeignMapping: "另一個 App 嘅按鍵對應用咗所選按鍵。請喺嗰個 App 度移除對應：淨係結束佢唔夠。",
         mappingSystemRefused: "macOS 拒絕咗按鍵對應。請重新接駁鍵盤或者重新啟動 Mac，然後重新開啟呢個功能。",
-        keyboardTapRefused: "macOS 唔俾 MTM 監聽鍵盤。請喺系統設定 › 隱私權與安全性 › 輔助使用入面關閉再開啟 MTM，然後重新開啟呢個功能。"
+        keyboardTapRefused: "macOS 唔俾 MTM 監聽鍵盤。請喺系統設定 › 隱私權與安全性 › 輔助使用入面關閉再開啟 MTM，然後重新開啟呢個功能。",
+        tottiSection: "Totti 鍵",
+        tottiToggle: "將空白鍵用作 Totti 鍵",
+        tottiCaption: "單獨輕撳空白鍵仍然會輸入空白。按住空白鍵再撳其他鍵，就係 Totti 加嗰個鍵，例如 totti+A。已經撳住 ⌘、⌥、⌃ 或 ⇧ 嘅時候，空白鍵保持原樣。",
+        tottiAccessibilityCaption: "需要輔助使用權限。喺允許之前，空白鍵仍然係空白。",
+        tottiCannotEmit: "Totti 鍵唔可以傳俾其他 App。請改成會觸發功能嘅快速鍵，或者改用系統修飾鍵。"
     )
     static let uk = SuperKeyStrings(
         pageTitle: "Супер-клавіша",
@@ -421,6 +496,11 @@ extension SuperKeyStrings {
         soloInputSource: "Перемикати джерело вводу; утримувати для Caps Lock",
         mappingForeignMapping: "Прив’язка клавіш іншої програми використовує обрану клавішу. Видаліть її у тій програмі: просто закрити її недостатньо.",
         mappingSystemRefused: "macOS відхилила прив’язку клавіш. Перепідключіть клавіатуру або перезавантажте Mac, потім увімкніть знову.",
-        keyboardTapRefused: "macOS не дозволила MTM стежити за клавіатурою. Вимкніть і знову ввімкніть MTM у розділі «Системні параметри › Приватність і безпека › Доступність», а потім знову ввімкніть цю функцію."
+        keyboardTapRefused: "macOS не дозволила MTM стежити за клавіатурою. Вимкніть і знову ввімкніть MTM у розділі «Системні параметри › Приватність і безпека › Доступність», а потім знову ввімкніть цю функцію.",
+        tottiSection: "Клавіша Totti",
+        tottiToggle: "Зробити пробіл клавішею Totti",
+        tottiCaption: "Коротке натискання й далі вводить пробіл. Утримуйте пробіл і натисніть іншу клавішу: це Totti плюс ця клавіша, наприклад totti+A. Пробіл лишається пробілом, якщо ⌘, ⌥, ⌃ або ⇧ уже утримується.",
+        tottiAccessibilityCaption: "Потрібна Доступність. Доки її не дозволено, пробіл лишається пробілом.",
+        tottiCannotEmit: "Клавішу Totti не можна надіслати в іншу програму. Оберіть скорочення, яке запускає дію, або системні модифікатори."
     )
 }
