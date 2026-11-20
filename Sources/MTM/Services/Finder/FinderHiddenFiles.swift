@@ -23,20 +23,44 @@ enum FinderHiddenFiles {
         return restart()
     }
 
-    /// A granted Automation permission gets a normal quit and our own relaunch.
-    /// Otherwise killall restarts Finder without prompting. Either way the
-    /// process comes back; this is not the ⌘Q hide.
+    /// A granted Automation permission gets a normal quit. Otherwise killall
+    /// stops the process. A clean quit does not come back on its own, so this
+    /// always opens Finder again after it has exited. This is not the ⌘Q hide.
     static func restart() -> Bool {
-        if Permissions.automationStatus(for: .finder) == .granted,
-           AppleScriptRunner.runDetailed(QuickTogglesSupport.quitFinderSource).ok,
-           waitForExit() {
-            let url = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = false
-            NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        let quitCleanly = Permissions.automationStatus(for: .finder) == .granted
+            && AppleScriptRunner.runDetailed(QuickTogglesSupport.quitFinderSource).ok
+        if !quitCleanly {
+            _ = Shell.run("/usr/bin/killall", ["Finder"])
+        }
+        guard waitForExit() else { return false }
+        // Launch Services ignores an open that arrives in the same instant the
+        // process disappears. One retry covers that gap.
+        if launch() { return true }
+        usleep(300_000)
+        return launch()
+    }
+
+    /// Opens Finder in front. The panel and the quick toggles call this off the
+    /// main queue, so the result can be waited on. On the main thread the open
+    /// is only started, because waiting there would deadlock.
+    private static func launch() -> Bool {
+        let url = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        if Thread.isMainThread {
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
             return true
         }
-        return Shell.run("/usr/bin/killall", ["Finder"]).status == 0
+        let gate = DispatchSemaphore(value: 0)
+        var opened = false
+        DispatchQueue.main.async {
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, _ in
+                opened = app != nil
+                gate.signal()
+            }
+        }
+        guard gate.wait(timeout: .now() + 4) == .success else { return false }
+        return opened
     }
 
     private static func waitForExit() -> Bool {

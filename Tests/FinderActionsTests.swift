@@ -129,6 +129,12 @@ enum FinderActionsTests {
                                  encoding: .utf8)) ?? ""
         suite.expect(!panel.contains("QuickTogglesService"),
                      "the Finder panel does not start the quick-toggles service")
+        suite.expect(panel.contains("dismissPanel()"),
+                     "a finished Finder action closes the menu bar window")
+        suite.expect(FeatureStrings.finder(.zhHans).showHiddenFiles == "显示/隐藏「.」文件"
+                        && FeatureStrings.finder(.zhHans).pathsTitle == "路径"
+                        && FeatureStrings.finder(.zhHans).displayTitle == "显示",
+                     "path and dot-file actions have their own titles")
     }
 
     private static func documents(_ suite: TestSuite) {

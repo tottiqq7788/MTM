@@ -28,11 +28,25 @@ struct FinderPanelSection: View {
                 if let naming {
                     nameEditor(naming)
                 } else {
-                    Text(text.newFile).font(.headline)
+                    sectionTitle(text.newFile)
                     formatButtons
-                    actionButton(text.copyPath) { copyPath() }
-                    actionButton(text.jumpToClipboard) { jump() }
-                    actionButton(text.showHiddenFiles) { toggleHiddenFiles() }
+                    sectionTitle(text.pathsTitle)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            actionChip(text.copyPath) { copyPath() }
+                            actionChip(text.jumpToClipboard) { jump() }
+                            Spacer(minLength: 0)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            actionChip(text.copyPath) { copyPath() }
+                            actionChip(text.jumpToClipboard) { jump() }
+                        }
+                    }
+                    sectionTitle(text.displayTitle)
+                    HStack(spacing: 8) {
+                        actionChip(text.showHiddenFiles) { toggleHiddenFiles() }
+                        Spacer(minLength: 0)
+                    }
                 }
                 if let notice {
                     Text(notice)
@@ -98,10 +112,18 @@ struct FinderPanelSection: View {
         }
     }
 
-    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+    }
+
+    /// A bordered button in a plain stack stretches across the panel. Fixing
+    /// the width keeps it a chip the size of its title.
+    private func actionChip(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: true)
     }
 
     private func refresh() {
@@ -131,6 +153,7 @@ struct FinderPanelSection: View {
             case .success:
                 naming = nil
                 notice = nil
+                dismissPanel()
             case .failure(let error):
                 notice = message(error)
             }
@@ -142,6 +165,7 @@ struct FinderPanelSection: View {
             switch result {
             case .success:
                 notice = nil
+                dismissPanel()
             case .failure(let error):
                 notice = message(error)
             }
@@ -150,14 +174,24 @@ struct FinderPanelSection: View {
 
     private func jump() {
         FinderActionsService.shared.jumpToClipboard { error in
-            notice = error.map(message)
+            if let error {
+                notice = message(error)
+            } else {
+                notice = nil
+                dismissPanel()
+            }
         }
     }
 
     private func toggleHiddenFiles() {
-        FinderActionsService.shared.toggleHiddenFiles { ok in
-            notice = ok ? nil : text.actionFailed
-        }
+        // The Finder has to quit before it can read the new value. Close first
+        // so that quit does not leave this window sitting over an empty desktop.
+        dismissPanel()
+        FinderActionsService.shared.toggleHiddenFiles { _ in }
+    }
+
+    private func dismissPanel() {
+        appDelegate()?.closePopover()
     }
 
     private func message(_ error: FinderActionError) -> String {
