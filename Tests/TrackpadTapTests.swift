@@ -57,6 +57,14 @@ enum TrackpadTapTests {
         _ = moved.receive(fingerCount: 3, center: away, at: 0.05)
         suite.expect(moved.receive(fingerCount: 0, center: nil, at: 0.1) == nil,
                      "a swipe does not fire")
+
+        var landing = TrackpadTapRecognizer()
+        _ = landing.receive(fingerCount: 1, center: TrackpadTapPoint(x: 0.2, y: 0.45), at: 0)
+        _ = landing.receive(fingerCount: 5, center: TrackpadTapPoint(x: 0.5, y: 0.5), at: 0.04)
+        _ = landing.receive(fingerCount: 5, center: TrackpadTapPoint(x: 0.51, y: 0.5), at: 0.08)
+        _ = landing.receive(fingerCount: 1, center: TrackpadTapPoint(x: 0.75, y: 0.45), at: 0.12)
+        suite.expect(landing.receive(fingerCount: 0, center: nil, at: 0.16) == 5,
+                     "fingers landing and lifting move the centroid; a still five-finger tap still fires")
     }
 
     private static func tap(_ counts: [Int], until lift: TimeInterval) -> Int? {

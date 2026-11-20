@@ -88,9 +88,10 @@ struct TrackpadTapPoint: Equatable {
 }
 
 /// Decides a short tap from one device's contact frames. A count above five,
-/// a count that falls and then rises, a long contact, or a centroid that
-/// travels ends the candidate. Two frames at the peak are required so a
-/// single noisy frame cannot fire.
+/// a count that falls and then rises, or a long contact ends the candidate.
+/// The centroid is compared only while the count stays at its peak: fingers
+/// landing and lifting move that average even when the hand is still. Two
+/// frames at the peak are required so a single noisy frame cannot fire.
 struct TrackpadTapRecognizer {
     private static let minimumDuration: TimeInterval = 0.025
     private static let maximumDuration: TimeInterval = 0.45
@@ -132,20 +133,20 @@ struct TrackpadTapRecognizer {
         }
         lastCount = fingerCount
         if fingerCount > peak {
+            // A new finger resets the reference. The jump from one finger's
+            // position to the whole hand is not a swipe.
             peak = fingerCount
             framesAtPeak = 1
-            if startedAt == nil {
-                startedAt = now
-                origin = center
-            }
+            origin = center
+            if startedAt == nil { startedAt = now }
         } else if fingerCount == peak {
             framesAtPeak += 1
-        }
-        if let origin, let center {
-            let dx = center.x - origin.x
-            let dy = center.y - origin.y
-            if dx * dx + dy * dy > Self.maximumMovement * Self.maximumMovement {
-                invalid = true
+            if let origin, let center {
+                let dx = center.x - origin.x
+                let dy = center.y - origin.y
+                if dx * dx + dy * dy > Self.maximumMovement * Self.maximumMovement {
+                    invalid = true
+                }
             }
         }
         if let startedAt, now - startedAt > Self.maximumDuration {
