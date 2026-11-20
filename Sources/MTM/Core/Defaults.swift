@@ -332,6 +332,8 @@ enum DefaultsKey {
     static let panelUtilityCleaning = "panelUtilityCleaning"
     static let cleaningModeKeepScreenVisible = "cleaningModeKeepScreenVisible"
     static let screenBlackoutShortcut = "screenBlackoutShortcut"
+    /// JSON object of shortcut-role storage key to a 3, 4 or 5 finger tap.
+    static let trackpadTapAssignments = "trackpadTapAssignments"
     static let panelUtilityURLCleaner = "panelUtilityURLCleaner"
     static let panelUtilityUninstaller = "panelUtilityUninstaller"
     static let uninstallerCommandBarEnabled = "uninstallerCommandBarEnabled"
@@ -1566,6 +1568,7 @@ enum Defaults {
         DefaultsKey.panelUtilityCleaning: true,
         DefaultsKey.cleaningModeKeepScreenVisible: false,
         DefaultsKey.screenBlackoutShortcut: "none",
+        DefaultsKey.trackpadTapAssignments: "{}",
         DefaultsKey.panelUtilityURLCleaner: true,
         DefaultsKey.panelUtilityUninstaller: true,
         DefaultsKey.uninstallerCommandBarEnabled: false,

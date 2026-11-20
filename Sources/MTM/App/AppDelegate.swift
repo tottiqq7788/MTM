@@ -186,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 ])
                 TottiKeyService.shared.syncWithPreferences()
                 KeyMappingService.shared.syncWithPreferences()
+                TrackpadTapMonitor.refresh()
             }
             .store(in: &cancellables)
 

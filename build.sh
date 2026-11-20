@@ -423,6 +423,8 @@ if (( TEST )); then
         Sources/MTM/Services/TottiKey/TottiKeyEngine.swift
         Sources/MTM/Services/KeyMapping/KeyMapping.swift
         Sources/MTM/Services/CleaningMode/ScreenBlackout.swift
+        Sources/MTM/Services/Trackpad/TrackpadTap.swift
+        Sources/MTM/Core/TrackpadTapStrings.swift
         Sources/MTM/Services/Dock/DockPopupRestrict.swift
         Sources/MTM/Core/SymbolicHotKeys.swift
         Sources/MTM/Services/SystemShortcutTakeoverSupport.swift

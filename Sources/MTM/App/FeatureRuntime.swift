@@ -215,6 +215,7 @@ final class FeatureRuntime: ObservableObject {
         for feature in AppFeature.allCases where feature.isAvailable {
             Self.bindings[feature]?()
         }
+        TrackpadTapMonitor.refresh()
     }
 
     /// Re-syncs a set of features (used by the permission sinks); skips
@@ -231,6 +232,7 @@ final class FeatureRuntime: ObservableObject {
         revision += 1
         CommandBarService.shared.noteHubChange()
         if AppFeature.notch.isAvailable { NotchService.shared.syncWithPreferences() }
+        TrackpadTapMonitor.refresh()
     }
 
     /// What each feature must re-evaluate when its availability (or a

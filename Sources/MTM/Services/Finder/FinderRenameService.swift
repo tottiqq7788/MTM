@@ -214,4 +214,24 @@ final class FinderRenameService {
         else { return nil }
         return role as? String
     }
+
+    /// The shortcut rewrites itself into Finder's Return. A tap does the same
+    /// when Finder is frontmost and the focused control accepts a rename.
+    func performFromGesture() {
+        guard AppFeature.finderRename.isAvailable,
+              AXIsProcessTrusted(),
+              let front = NSWorkspace.shared.frontmostApplication,
+              front.bundleIdentifier == Self.finderBundleID,
+              FinderRenameSupport.acceptsFocusedRole(focusedRole(for: front.processIdentifier))
+        else { return }
+        let source = CGEventSource(stateID: .hidSystemState)
+        guard let down = CGEvent(keyboardEventSource: source,
+                                 virtualKey: CGKeyCode(kVK_Return), keyDown: true),
+              let up = CGEvent(keyboardEventSource: source,
+                               virtualKey: CGKeyCode(kVK_Return), keyDown: false) else { return }
+        down.flags = []
+        up.flags = []
+        down.post(tap: .cghidEventTap)
+        up.post(tap: .cghidEventTap)
+    }
 }

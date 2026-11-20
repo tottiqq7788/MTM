@@ -576,6 +576,9 @@ final class ScreenshotService: ObservableObject {
     }
 
     @MainActor
+    func uploadLastCaptureFromTap() { uploadLastCapture() }
+
+    @MainActor
     private func uploadLastCapture() {
         guard AppFeature.screenshot.isAvailable,
               ScreenshotSharingSupport.uploadShortcutEnabled() else { return }
@@ -638,6 +641,8 @@ final class ScreenshotService: ObservableObject {
             ? strings.sharedHUD : strings.linkCopyFailedHUD)
     }
 
+    func openLastCaptureFromTap() { openLastCapture() }
+
     private func openLastCapture() {
         guard let capture = ScreenshotLastCaptureStore.load() else {
             QuickToolHUD.show(icon: "camera.viewfinder", message: strings.lastCaptureMissing)
@@ -655,6 +660,8 @@ final class ScreenshotService: ObservableObject {
         case clipboard, file
     }
     private var imageImportsInProgress: Set<ImageImportSource> = []
+
+    func openClipboardImageFromTap() { openClipboardImage() }
 
     private func openClipboardImage() {
         importImage({ ScreenshotImageImport(pasteboard: .general) }, from: .clipboard) { [weak self] capture in

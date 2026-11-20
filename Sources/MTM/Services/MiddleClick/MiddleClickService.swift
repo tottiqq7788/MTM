@@ -80,6 +80,9 @@ final class MiddleClickService: ObservableObject {
     // judged when every finger lifts.
     private var tapFingers = 0
     private var radialMenuTapFingers = 0
+    /// Shortcut-role taps share this callback. A second MultitouchSupport
+    /// registration would replace this one, so the stream stays here.
+    private var shortcutTapListening = false
     /// The finger count the current candidate started with: the larger count
     /// takes over when both taps are on and a fourth finger lands.
     private var tapCandidateFingers = 0
@@ -107,6 +110,8 @@ final class MiddleClickService: ObservableObject {
             && defaults.bool(forKey: DefaultsKey.middleClickEnabled)
         let tap = enabled ? Defaults.sanitizedMiddleClickTapFingers(
             defaults.integer(forKey: DefaultsKey.middleClickTapFingers)) : 0
+        TrackpadTapMonitor.shared.reloadClaims()
+        let shortcutTaps = TrackpadTapMonitor.shared.wantsContacts()
         let radialMenuTap = MiddleClickSupport.radialMenuTapFingers(
             radialMenuWantsTap: AppFeature.radialMenu.isAvailable
                 && defaults.bool(forKey: DefaultsKey.radialMenuEnabled)
@@ -117,11 +122,12 @@ final class MiddleClickService: ObservableObject {
         stateLock.lock()
         tapFingers = tap
         radialMenuTapFingers = radialMenuTap
+        shortcutTapListening = shortcutTaps
         resetTapCandidateLocked()
         stateLock.unlock()
         refreshDragGestureConflict()
         if SessionActivitySupport.tapShouldRun(
-            featureWanted: enabled || radialMenuTap > 0,
+            featureWanted: enabled || radialMenuTap > 0 || shortcutTaps,
             accessibilityGranted: AXIsProcessTrusted(),
             sessionIsActive: SessionActivity.shared.isActive
         ) {
@@ -356,7 +362,8 @@ final class MiddleClickService: ObservableObject {
 
     // MARK: - Contact frames (multitouch callback thread)
 
-    fileprivate func contactFrame(fingerCount count: Int,
+    fileprivate func contactFrame(device: UnsafeMutableRawPointer?,
+                                  fingerCount count: Int,
                                   touches: UnsafeMutableRawPointer?) {
         let now = ProcessInfo.processInfo.systemUptime
         var firedFingers: Int?
@@ -364,15 +371,27 @@ final class MiddleClickService: ObservableObject {
         if count != fingerCount { fingerCountSince = now }
         fingerCount = count
         lastFrameUptime = now
+        let listening = shortcutTapListening
+        let readsGeometry = tapFingers > 0 || radialMenuTapFingers > 0 || listening
+        let geometry = readsGeometry ? Multitouch.touchGeometry(touches: touches, count: count) : nil
         if tapFingers > 0 || radialMenuTapFingers > 0 {
             // Touch geometry is read only while a tap option is on: with them
             // off (the default) the per-frame cost stays what it always was.
-            let geometry = Multitouch.touchGeometry(touches: touches, count: count)
             firedFingers = trackTapLocked(count: count, geometry: geometry, now: now)
         }
         let radialMenuFingers = radialMenuTapFingers
         stateLock.unlock()
+        if listening {
+            TrackpadTapMonitor.shared.observe(
+                device: device, fingerCount: count,
+                center: geometry.map { TrackpadTapPoint(x: $0.center.x, y: $0.center.y) })
+        }
         if let firedFingers {
+            // A shortcut row that owns this finger count is the tap's action.
+            // The older middle-click and wheel taps stay out of its way.
+            if TrackpadTapMonitor.shared.claims(firedFingers) {
+                return
+            }
             if firedFingers == radialMenuFingers {
                 DispatchQueue.main.async { RadialMenuService.shared.toggleFromTrackpad() }
             } else {
@@ -488,7 +507,7 @@ final class MiddleClickService: ObservableObject {
             releaseHeldMiddleButton()
             let enabled = AppFeature.middleClick.isAvailable
                 && UserDefaults.standard.bool(forKey: DefaultsKey.middleClickEnabled)
-                || stateLock.withLock { radialMenuTapFingers > 0 }
+                || stateLock.withLock { radialMenuTapFingers > 0 || shortcutTapListening }
             let shouldRearm = SessionActivitySupport.tapShouldRun(
                 featureWanted: enabled,
                 accessibilityGranted: AXIsProcessTrusted(),
@@ -660,7 +679,7 @@ private func middleClickContactCallback(_ device: UnsafeMutableRawPointer?,
                                         _ count: Int32,
                                         _ timestamp: Double,
                                         _ frame: Int32) -> Int32 {
-    MiddleClickService.shared.contactFrame(fingerCount: Int(count), touches: touches)
+    MiddleClickService.shared.contactFrame(device: device, fingerCount: Int(count), touches: touches)
     return 0
 }
 

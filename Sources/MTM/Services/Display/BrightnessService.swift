@@ -599,6 +599,10 @@ final class BrightnessService: ObservableObject {
             || !(decreaseRegistered && increaseRegistered)
     }
 
+    func stepDisplayBrightnessFromTap(delta: Double) {
+        stepDisplayBrightness(delta: delta)
+    }
+
     private func stepDisplayBrightness(delta: Double) {
         guard running, AppFeature.brightness.isAvailable, SessionActivity.shared.isActive,
               UserDefaults.standard.bool(forKey: DefaultsKey.displayBrightnessShortcutsEnabled)

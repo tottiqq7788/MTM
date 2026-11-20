@@ -338,6 +338,18 @@ final class RadialMenuService: ObservableObject {
         beginSession(for: profile, hold: false)
     }
 
+    /// The shortcut row's tap. The wheel's own four-finger switch is separate
+    /// and stays quiet while a shortcut row owns that finger count.
+    func toggleFromShortcutGesture() {
+        guard AppFeature.radialMenu.isAvailable,
+              UserDefaults.standard.bool(forKey: DefaultsKey.radialMenuEnabled) else { return }
+        if sessionActive {
+            endSession()
+            return
+        }
+        presentPreview()
+    }
+
     /// The Settings page's try-it button: a sticky session with the saved
     /// placement, exactly like a quick press of the shortcut.
     func presentPreview(for profile: RadialMenuProfile? = nil) {

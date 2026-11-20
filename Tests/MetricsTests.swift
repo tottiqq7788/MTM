@@ -177,6 +177,7 @@ struct MetricsTests {
                 TottiKeyTests.run(suite)
                 KeyMappingTests.run(suite)
                 ScreenControlTests.run(suite)
+                TrackpadTapTests.run(suite)
             }),
             ("storage", {
                 RecentCaptureStoreTests.run(suite)

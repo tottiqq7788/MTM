@@ -1914,6 +1914,32 @@ final class AppSwitcher: ObservableObject {
         commitSession()
     }
 
+    /// A trackpad tap has no modifiers to hold, so the panel stays until the
+    /// next tap or a click closes it.
+    func beginFromTrackpad(scope: SwitcherSessionScope) {
+        if sessionActive {
+            cancelSession()
+            return
+        }
+        let shortcut: GlobalShortcut
+        switch scope {
+        case .allApps:
+            shortcut = GlobalShortcutRole.switcher.savedShortcut
+        case .frontmostApp:
+            shortcut = GlobalShortcutRole.switcherWindow.savedShortcut
+        case .allWindows:
+            shortcut = GlobalShortcutRole.switcherAllWindows.savedShortcut
+        }
+        let generation = routeLock.withLock { () -> UInt64 in
+            sessionStartGeneration &+= 1
+            let generation = sessionStartGeneration
+            routePendingSessionStart = SwitcherPendingSessionStart(
+                generation: generation, shortcut: shortcut, scope: scope, reversed: false)
+            return generation
+        }
+        beginPendingSession(generation: generation)
+    }
+
     private func cancelSession() {
         guard sessionActive else { return }
         endSession()

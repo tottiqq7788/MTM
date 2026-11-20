@@ -89,6 +89,10 @@ struct ShortcutRecorderButton: NSViewRepresentable {
 }
 
 final class RecorderButton: NSButton {
+    /// A tap on the trackpad menu must not end recording. The menu sets this
+    /// around its own mouse-down and clears it before the click returns.
+    static var keepRecordingOnResign = false
+
     var requiresModifier = true
     var shortcut = GlobalShortcut.keepAwakeDefault
     var waitingTitle = ""
@@ -222,6 +226,7 @@ final class RecorderButton: NSButton {
     }
 
     override func resignFirstResponder() -> Bool {
+        if Self.keepRecordingOnResign { return false }
         stopRecording()
         return super.resignFirstResponder()
     }
@@ -306,6 +311,8 @@ final class RecorderButton: NSButton {
 struct ShortcutPreferenceRow: View {
     @ObservedObject private var l10n = L10n.shared
     @ObservedObject private var superKey = SuperKeyService.shared
+    @ObservedObject private var permissions = Permissions.shared
+    @AppStorage(DefaultsKey.trackpadTapAssignments) private var assignmentRaw = "{}"
 
     private let role: GlobalShortcutRole
     private let isEnabled: Bool
@@ -368,8 +375,7 @@ struct ShortcutPreferenceRow: View {
                         ShortcutRecorderButton(shortcut: pendingTakeOver ?? shortcut,
                                                isEnabled: isEnabled,
                                                waitingTitle: l10n.s.shortcutPressKeys,
-                                               emptyTitle: role.supportsClearing && assignedShortcut == nil
-                                                   && pendingTakeOver == nil ? l10n.s.shortcutNone : nil,
+                                               emptyTitle: fieldEmptyTitle,
                                                clearAction: role.supportsClearing ? clear : nil,
                                                notCapturedAction: { errorText = l10n.s.shortcutNotCaptured },
                                                recordingChanged: { recording in
@@ -383,7 +389,7 @@ struct ShortcutPreferenceRow: View {
                                                    errorText = l10n.s.shortcutInvalid
                                                },
                                                captureAction: save)
-                            .frame(width: 108)
+                            .frame(width: 188)
                             .disabled(!isEnabled)
                         if role.supportsClearing {
                             Button(action: clear) {
@@ -407,6 +413,12 @@ struct ShortcutPreferenceRow: View {
                                                  ? assignedShortcut == nil
                                                  : assignedShortcut == role.defaultShortcut))
                     }
+                    if isRecording {
+                        TrackpadTapMenu(role: role,
+                                        map: gestureMap,
+                                        text: trackpadText,
+                                        choose: chooseGesture)
+                    }
                     if let alternative = superKeyAlternative {
                         Text(String(format: FeatureStrings.shortcuts(l10n.language)
                             .superKeyAlternativeFormat, alternative))
@@ -426,6 +438,13 @@ struct ShortcutPreferenceRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if currentGesture != nil, !permissions.accessibility {
+                Text(trackpadText.accessibilityCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                PermissionRow(kind: .accessibility)
+            }
             if let pendingTakeOver {
                 SystemShortcutTakeOverOffer(shortcut: pendingTakeOver,
                                             onAccept: {
@@ -441,6 +460,41 @@ struct ShortcutPreferenceRow: View {
             }
         }
         .onChange(of: l10n.language) { _, _ in errorText = nil }
+        .onChange(of: assignmentRaw) { _, _ in TrackpadTapMonitor.refresh() }
+    }
+
+    private var trackpadText: TrackpadTapStrings {
+        TrackpadTapStrings.localized(l10n.language)
+    }
+
+    private var gestureMap: [String: TrackpadTapGesture] {
+        TrackpadTapAssignments.decode(assignmentRaw)
+    }
+
+    private var currentGesture: TrackpadTapGesture? {
+        gestureMap[role.storageKey]
+    }
+
+    /// The closed field shows only what is set. Nothing set reads as the
+    /// combined placeholder. A pending takeover still shows the offered keys.
+    private var fieldEmptyTitle: String? {
+        if pendingTakeOver != nil { return nil }
+        switch (assignedShortcut, currentGesture) {
+        case (nil, nil):
+            return trackpadText.emptyBox
+        case (_?, nil):
+            return nil
+        case (nil, let gesture?):
+            return trackpadText.title(for: gesture)
+        case let (shortcut?, gesture?):
+            return "\(shortcut.displayString) / \(trackpadText.title(for: gesture))"
+        }
+    }
+
+    private func chooseGesture(_ gesture: TrackpadTapGesture?) {
+        let next = TrackpadTapAssignments.setting(gesture, for: role.storageKey, in: gestureMap)
+        assignmentRaw = TrackpadTapAssignments.encode(next)
+        onChange()
     }
 
     private var shortcut: GlobalShortcut {
@@ -555,6 +609,123 @@ struct ShortcutRowLabel: View {
                     .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+/// The choices that appear under a shortcut field while it is listening.
+/// Picking one saves immediately and leaves the field waiting for a key.
+private struct TrackpadTapMenu: View {
+    let role: GlobalShortcutRole
+    let map: [String: TrackpadTapGesture]
+    let text: TrackpadTapStrings
+    let choose: (TrackpadTapGesture?) -> Void
+    @ObservedObject private var l10n = L10n.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            choice(nil, title: text.unused, subtitle: nil)
+            ForEach(TrackpadTapGesture.allCases, id: \.self) { gesture in
+                choice(gesture, title: text.title(for: gesture), subtitle: occupant(of: gesture))
+            }
+            Text(text.footnote)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 260, alignment: .leading)
+                .padding(.top, 4)
+        }
+        .padding(8)
+        .frame(width: 276, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08)))
+    }
+
+    private func choice(_ gesture: TrackpadTapGesture?, title: String, subtitle: String?) -> some View {
+        let selected = gesture == nil ? map[role.storageKey] == nil : map[role.storageKey] == gesture
+        return TrackpadTapChoice(title: title, subtitle: subtitle, selected: selected) {
+            choose(gesture)
+        }
+    }
+
+    private func occupant(of gesture: TrackpadTapGesture) -> String? {
+        guard let owner = TrackpadTapAssignments.owner(of: gesture, in: map),
+              owner != role.storageKey,
+              let other = GlobalShortcutRole.allCases.first(where: { $0.storageKey == owner }) else { return nil }
+        return String(format: text.inUseFormat, other.title(l10n.s))
+    }
+}
+
+/// A menu row that never becomes first responder, so the shortcut field
+/// above it keeps listening while the person picks a tap.
+private struct TrackpadTapChoice: NSViewRepresentable {
+    var title: String
+    var subtitle: String?
+    var selected: Bool
+    var action: () -> Void
+
+    func makeNSView(context: Context) -> TrackpadTapChoiceView {
+        let view = TrackpadTapChoiceView()
+        view.onPress = action
+        return view
+    }
+
+    func updateNSView(_ view: TrackpadTapChoiceView, context: Context) {
+        view.title = title
+        view.subtitle = subtitle
+        view.selected = selected
+        view.onPress = action
+        view.needsDisplay = true
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize,
+                      nsView: TrackpadTapChoiceView,
+                      context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 260, height: subtitle == nil ? 24 : 38)
+    }
+}
+
+private final class TrackpadTapChoiceView: NSView {
+    var title = ""
+    var subtitle: String?
+    var selected = false
+    var onPress: (() -> Void)?
+
+    override var acceptsFirstResponder: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        RecorderButton.keepRecordingOnResign = true
+        onPress?()
+        RecorderButton.keepRecordingOnResign = false
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if selected {
+            NSColor.controlAccentColor.withAlphaComponent(0.16).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4).fill()
+        }
+        let titleFont = NSFont.systemFont(ofSize: 13)
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: titleFont,
+            .foregroundColor: NSColor.labelColor,
+        ]
+        let titleSize = (title as NSString).size(withAttributes: titleAttrs)
+        let titleY = subtitle == nil
+            ? (bounds.height - titleSize.height) / 2
+            : bounds.height - titleSize.height - 4
+        (title as NSString).draw(at: NSPoint(x: 8, y: titleY), withAttributes: titleAttrs)
+        if selected {
+            let mark = "✓" as NSString
+            let markSize = mark.size(withAttributes: titleAttrs)
+            mark.draw(at: NSPoint(x: bounds.width - markSize.width - 8, y: titleY), withAttributes: titleAttrs)
+        }
+        if let subtitle {
+            let subAttrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 11),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ]
+            (subtitle as NSString).draw(at: NSPoint(x: 8, y: 4), withAttributes: subAttrs)
         }
     }
 }

@@ -68,7 +68,11 @@ struct SettingsDirectoryItem: Identifiable {
         self.title = title
         self.icon = icon
         self.terms = [SettingsSearchTerms(keywords)]
-            + featureKeywords.map { SettingsSearchTerms($0.titles, feature: $0.feature) } + terms
+            + featureKeywords.map { pair in
+                let extra = TrackpadTapAssignments.searchTitles(
+                    for: pair.feature, language: TrackpadTapAssignments.searchLanguage)
+                return SettingsSearchTerms(pair.titles + extra, feature: pair.feature)
+            } + terms
     }
 }
 
@@ -258,6 +262,7 @@ enum SettingsDirectory {
                          superKeySource: SuperKeySource = SuperKeyService.shared.source,
                          state: SettingsSearchState)
         -> [(title: String, items: [SettingsDirectoryItem])] {
+        TrackpadTapAssignments.searchLanguage = language
         let categories = FeatureStrings.settingsCategories(language)
         let quitProtection = FeatureStrings.quitProtection(language)
         let brightness = FeatureStrings.brightness(language)
@@ -677,7 +682,13 @@ enum SettingsDirectory {
                                                  FeatureStrings.radialMenu(language).mouseTriggerRequirement]),
             ]),
             (categories.app, [
-                SettingsDirectoryItem(page: .shortcuts, title: s.shortcutsPageTitle, icon: "command"),
+                SettingsDirectoryItem(page: .shortcuts, title: s.shortcutsPageTitle, icon: "command",
+                                      keywords: [
+                                        TrackpadTapStrings.localized(language).emptyBox,
+                                        TrackpadTapStrings.localized(language).three,
+                                        TrackpadTapStrings.localized(language).four,
+                                        TrackpadTapStrings.localized(language).five,
+                                      ]),
                 SettingsDirectoryItem(page: .advanced, title: s.tabAdvanced, icon: "wrench.and.screwdriver"),
                 SettingsDirectoryItem(page: .about, title: s.tabAbout, icon: "info.circle"),
             ]),

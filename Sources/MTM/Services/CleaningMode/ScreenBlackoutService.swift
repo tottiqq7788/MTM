@@ -10,6 +10,55 @@ import Foundation
 /// person cannot see. One clear display turns this off and typing works there.
 enum ScreenBlackoutVisibility {
     static var swallowsKeys = false
+
+    private static let clickLock = NSLock()
+    private static var ignoreCoverClicks = false
+    private static var clearClicks: DispatchWorkItem?
+
+    static var ignoresCoverClicks: Bool {
+        clickLock.lock()
+        defer { clickLock.unlock() }
+        return ignoreCoverClicks
+    }
+
+    /// A three-or-more-finger contact, and a short tail after a recognized
+    /// tap, must not count as the click that dismisses the cover just raised.
+    /// A swipe clears the guard as soon as the fingers lift.
+    static func noteTrackpadFingers(_ count: Int, recognizedTap: Bool) {
+        if count >= 3 {
+            clickLock.lock()
+            ignoreCoverClicks = true
+            clearClicks?.cancel()
+            clearClicks = nil
+            clickLock.unlock()
+            return
+        }
+        guard count <= 0 else { return }
+        clickLock.lock()
+        guard ignoreCoverClicks else {
+            clickLock.unlock()
+            return
+        }
+        if !recognizedTap {
+            ignoreCoverClicks = false
+            clearClicks?.cancel()
+            clearClicks = nil
+            clickLock.unlock()
+            return
+        }
+        clickLock.unlock()
+        let item = DispatchWorkItem {
+            clickLock.lock()
+            ignoreCoverClicks = false
+            clearClicks = nil
+            clickLock.unlock()
+        }
+        clickLock.lock()
+        clearClicks?.cancel()
+        clearClicks = item
+        clickLock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: item)
+    }
 }
 
 /// One opaque black window per covered display. It covers full-screen apps
@@ -223,7 +272,16 @@ private final class ScreenBlackoutRootView: NSView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func keyDown(with event: NSEvent) {}
-    override func mouseDown(with event: NSEvent) { onDismiss?() }
-    override func rightMouseDown(with event: NSEvent) { onDismiss?() }
-    override func otherMouseDown(with event: NSEvent) { onDismiss?() }
+    override func mouseDown(with event: NSEvent) {
+        guard !ScreenBlackoutVisibility.ignoresCoverClicks else { return }
+        onDismiss?()
+    }
+    override func rightMouseDown(with event: NSEvent) {
+        guard !ScreenBlackoutVisibility.ignoresCoverClicks else { return }
+        onDismiss?()
+    }
+    override func otherMouseDown(with event: NSEvent) {
+        guard !ScreenBlackoutVisibility.ignoresCoverClicks else { return }
+        onDismiss?()
+    }
 }
