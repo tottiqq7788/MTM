@@ -87,7 +87,7 @@ enum TrackpadTapTests {
         suite.expect(!other.contains("三指轻点"),
                      "a tap is not a search word of a row that does not hold it")
         let unbound = TrackpadTapAssignments.searchTitles(for: .cleaningMode, language: .zhHans, raw: "{}")
-        suite.expect(unbound.contains("三指轻点") && unbound.contains("触控/快捷键"),
+        suite.expect(unbound.contains("三指轻点") && unbound.contains("触控"),
                      "with nothing bound, the blackout row still matches the tap names")
     }
 }

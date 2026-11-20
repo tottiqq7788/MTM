@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// Copy for the shortcut field that also offers a trackpad tap.
+/// Copy for the trackpad box that sits beside a shortcut field.
 struct TrackpadTapStrings {
     let emptyBox: String
     let unused: String
@@ -43,7 +43,7 @@ struct TrackpadTapStrings {
     }
 
     static let enUS = TrackpadTapStrings(
-        emptyBox: "Trackpad/shortcut",
+        emptyBox: "Trackpad",
         unused: "None",
         three: "Three-finger tap",
         four: "Four-finger tap",
@@ -54,7 +54,7 @@ struct TrackpadTapStrings {
     )
 
     static let ptBR = TrackpadTapStrings(
-        emptyBox: "Trackpad/atalho",
+        emptyBox: "Trackpad",
         unused: "Não usar",
         three: "Toque com três dedos",
         four: "Toque com quatro dedos",
@@ -65,7 +65,7 @@ struct TrackpadTapStrings {
     )
 
     static let tr = TrackpadTapStrings(
-        emptyBox: "İzleme dörtgeni/kısayol",
+        emptyBox: "Dokunuş",
         unused: "Kullanma",
         three: "Üç parmakla dokunma",
         four: "Dört parmakla dokunma",
@@ -76,7 +76,7 @@ struct TrackpadTapStrings {
     )
 
     static let ru = TrackpadTapStrings(
-        emptyBox: "Трекпад/сочетание",
+        emptyBox: "Трекпад",
         unused: "Не использовать",
         three: "Касание тремя пальцами",
         four: "Касание четырьмя пальцами",
@@ -87,7 +87,7 @@ struct TrackpadTapStrings {
     )
 
     static let es = TrackpadTapStrings(
-        emptyBox: "Trackpad/atajo",
+        emptyBox: "Trackpad",
         unused: "No usar",
         three: "Toque con tres dedos",
         four: "Toque con cuatro dedos",
@@ -98,7 +98,7 @@ struct TrackpadTapStrings {
     )
 
     static let sk = TrackpadTapStrings(
-        emptyBox: "Trackpad/skratka",
+        emptyBox: "Trackpad",
         unused: "Nepoužiť",
         three: "Ťuknutie tromi prstami",
         four: "Ťuknutie štyrmi prstami",
@@ -109,7 +109,7 @@ struct TrackpadTapStrings {
     )
 
     static let de = TrackpadTapStrings(
-        emptyBox: "Trackpad/Tastaturkurzbefehl",
+        emptyBox: "Trackpad",
         unused: "Nicht verwenden",
         three: "Tippen mit drei Fingern",
         four: "Tippen mit vier Fingern",
@@ -120,7 +120,7 @@ struct TrackpadTapStrings {
     )
 
     static let fr = TrackpadTapStrings(
-        emptyBox: "Pavé/raccourci",
+        emptyBox: "Pavé",
         unused: "Ne pas utiliser",
         three: "Toucher à trois doigts",
         four: "Toucher à quatre doigts",
@@ -131,7 +131,7 @@ struct TrackpadTapStrings {
     )
 
     static let it = TrackpadTapStrings(
-        emptyBox: "Trackpad/scorciatoia",
+        emptyBox: "Trackpad",
         unused: "Non usare",
         three: "Tocco con tre dita",
         four: "Tocco con quattro dita",
@@ -142,7 +142,7 @@ struct TrackpadTapStrings {
     )
 
     static let ja = TrackpadTapStrings(
-        emptyBox: "トラックパッド/ショートカット",
+        emptyBox: "タッチ",
         unused: "使わない",
         three: "3本指でタップ",
         four: "4本指でタップ",
@@ -153,7 +153,7 @@ struct TrackpadTapStrings {
     )
 
     static let ko = TrackpadTapStrings(
-        emptyBox: "트랙패드/단축키",
+        emptyBox: "트랙패드",
         unused: "사용 안 함",
         three: "세 손가락 탭",
         four: "네 손가락 탭",
@@ -164,7 +164,7 @@ struct TrackpadTapStrings {
     )
 
     static let zhHans = TrackpadTapStrings(
-        emptyBox: "触控/快捷键",
+        emptyBox: "触控",
         unused: "不使用",
         three: "三指轻点",
         four: "四指轻点",
@@ -175,7 +175,7 @@ struct TrackpadTapStrings {
     )
 
     static let zhTW = TrackpadTapStrings(
-        emptyBox: "觸控/快速鍵",
+        emptyBox: "觸控",
         unused: "不使用",
         three: "三指輕點",
         four: "四指輕點",
@@ -186,7 +186,7 @@ struct TrackpadTapStrings {
     )
 
     static let zhHK = TrackpadTapStrings(
-        emptyBox: "觸控/捷徑",
+        emptyBox: "觸控",
         unused: "不使用",
         three: "三指輕點",
         four: "四指輕點",
@@ -197,7 +197,7 @@ struct TrackpadTapStrings {
     )
 
     static let uk = TrackpadTapStrings(
-        emptyBox: "Трекпад/скорочення",
+        emptyBox: "Трекпад",
         unused: "Не використовувати",
         three: "Дотик трьома пальцями",
         four: "Дотик чотирма пальцями",
