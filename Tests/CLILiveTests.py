@@ -164,6 +164,13 @@ def main():
             note(f"capabilities is missing {', '.join(missing)}")
         if catalog.get("protocol") != 1:
             note(f"protocol is {catalog.get('protocol')}, expected 1")
+        by_id = {item.get("id"): item for item in commands if isinstance(item, dict)}
+        layout_choices = (by_id.get("window.layout") or {}).get("choices") or []
+        if "leftHalf" not in layout_choices or "restore" not in layout_choices:
+            note("window.layout does not publish its layout names")
+        settings_choices = (by_id.get("open.settings") or {}).get("choices") or []
+        if "general" not in settings_choices or "about" not in settings_choices:
+            note("open.settings does not publish its page names")
         print(f"QUERY capabilities count={len(ids)}")
 
     listed = features(results["feature.list"])

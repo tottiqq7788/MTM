@@ -60,7 +60,7 @@ python3 governance/architecture/tools/audit_project.py
 
 用户看到的版本是 `Resources/Info.plist` 的 `CFBundleShortVersionString`，形式为 `X.Y.Z`，三段都是非负整数，不带 beta、rc 或其他后缀。`CFBundleVersion` 是构建号，纯十进制整数字符串。短版本每升一档，构建号在当前值上加 1。关于页通过 `AppInfo.version` 读取短版本，不要在 Swift 里另写一份当前版本。
 
-当前基线是短版本 `1.10.0`、构建号 `16`。只写本协议、还没有提交时，不要提前改这两个值。
+当前基线是短版本 `1.10.1`、构建号 `17`。只写本协议、还没有提交时，不要提前改这两个值。
 
 三段的含义：
 

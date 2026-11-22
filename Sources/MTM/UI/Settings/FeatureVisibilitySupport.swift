@@ -6,10 +6,57 @@ import Foundation
 
 /// The Settings pages. Lives here (without SwiftUI) so the visibility rules
 /// below and the unit tests can reason about pages without pulling UI in.
-enum SettingsPage: Hashable {
+enum SettingsPage: Hashable, CaseIterable {
     case general, features, energy, monitor
     case mouse, switcher, dock, keyDebounce, superKey, keyMapping, cutPaste, finder, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, killProcess, portManager, notch, notchMascot
     case shortcuts, advanced, about
+
+    /// Stable CLI name. A new page has to be named here or the build fails,
+    /// so `open.settings` cannot quietly grow a page the catalog does not list.
+    var cliName: String {
+        switch self {
+        case .general: return "general"
+        case .features: return "features"
+        case .energy: return "energy"
+        case .monitor: return "monitor"
+        case .mouse: return "mouse"
+        case .switcher: return "switcher"
+        case .dock: return "dock"
+        case .keyDebounce: return "keyDebounce"
+        case .superKey: return "superKey"
+        case .keyMapping: return "keyMapping"
+        case .cutPaste: return "cutPaste"
+        case .finder: return "finder"
+        case .autoQuit: return "autoQuit"
+        case .quitProtection: return "quitProtection"
+        case .cleaner: return "cleaner"
+        case .uninstaller: return "uninstaller"
+        case .urlCleaner: return "urlCleaner"
+        case .homebrew: return "homebrew"
+        case .appUpdates: return "appUpdates"
+        case .media: return "media"
+        case .clipboard: return "clipboard"
+        case .windowLayout: return "windowLayout"
+        case .shelf: return "shelf"
+        case .quickTools: return "quickTools"
+        case .textSnippets: return "textSnippets"
+        case .screenshot: return "screenshot"
+        case .radialMenu: return "radialMenu"
+        case .commandBar: return "commandBar"
+        case .killProcess: return "killProcess"
+        case .portManager: return "portManager"
+        case .notch: return "notch"
+        case .notchMascot: return "notchMascot"
+        case .shortcuts: return "shortcuts"
+        case .advanced: return "advanced"
+        case .about: return "about"
+        }
+    }
+
+    init?(cliName: String) {
+        guard let page = Self.allCases.first(where: { $0.cliName == cliName }) else { return nil }
+        self = page
+    }
 }
 
 /// Stable, non-localized identities for destinations inside shared Settings

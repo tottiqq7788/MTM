@@ -4,8 +4,9 @@
 import AppKit
 import Foundation
 
-/// The hidden-files flag and the Finder restart it needs. Quick toggles and
-/// the Finder panel both call this, so opening one does not start the other.
+/// Finder preferences that only take effect after Finder restarts. Quick
+/// toggles, the Finder panel and the CLI call this, so one of them does not
+/// have to start the others.
 enum FinderHiddenFiles {
     static func isShown() -> Bool {
         let value = CFPreferencesCopyAppValue(QuickTogglesSupport.showAllFilesKey as CFString,
@@ -17,6 +18,22 @@ enum FinderHiddenFiles {
     /// Returns whether Finder was restarted.
     static func setShown(_ shown: Bool) -> Bool {
         CFPreferencesSetAppValue(QuickTogglesSupport.showAllFilesKey as CFString,
+                                 shown as CFBoolean,
+                                 QuickTogglesSupport.finderDomain as CFString)
+        CFPreferencesAppSynchronize(QuickTogglesSupport.finderDomain as CFString)
+        return restart()
+    }
+
+    static func desktopIconsAreShown() -> Bool {
+        let value = CFPreferencesCopyAppValue(QuickTogglesSupport.createDesktopKey as CFString,
+                                              QuickTogglesSupport.finderDomain as CFString)
+        return QuickTogglesSupport.finderFlag(value, default: true)
+    }
+
+    /// Same contract as `setShown`: an unchanged value does not restart Finder.
+    static func setDesktopIconsShown(_ shown: Bool) -> Bool {
+        guard desktopIconsAreShown() != shown else { return true }
+        CFPreferencesSetAppValue(QuickTogglesSupport.createDesktopKey as CFString,
                                  shown as CFBoolean,
                                  QuickTogglesSupport.finderDomain as CFString)
         CFPreferencesAppSynchronize(QuickTogglesSupport.finderDomain as CFString)

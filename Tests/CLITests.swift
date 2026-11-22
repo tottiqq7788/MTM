@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
+import Darwin
 import Foundation
 
 enum CLITests {
@@ -91,8 +92,65 @@ enum CLITests {
            case .array(let commands)? = catalog["commands"] {
             suite.expect(commands.count == CLICommandID.allCases.count,
                          "the catalog lists every command")
+            suite.expect(commands.allSatisfy { command in
+                if case .object(let row) = command { return row["choices"] == nil }
+                return false
+            }, "a catalog without closed values omits choices")
         } else {
             suite.expect(false, "the catalog is an object of commands")
+        }
+
+        if case .object(let catalog) = CLICodec.catalog(choices: ["window.layout": ["leftHalf", "restore"]]),
+           case .array(let commands)? = catalog["commands"] {
+            let layout = commands.compactMap { command -> [String: CLIValue]? in
+                guard case .object(let row) = command, row["id"]?.stringValue == "window.layout" else { return nil }
+                return row
+            }
+            suite.expect(layout.count == 1, "choices attach to the named command")
+            if case .array(let choices)? = layout.first?["choices"] {
+            suite.expect(choices.count == 2 && choices.compactMap(\.stringValue) == ["leftHalf", "restore"],
+                         "choices keep the supplied order")
+            } else {
+                suite.expect(false, "window.layout publishes its choices")
+            }
+        } else {
+            suite.expect(false, "a catalog with choices is still an object")
+        }
+
+        let pageNames = SettingsPage.allCases.map(\.cliName)
+        suite.expect(Set(pageNames).count == pageNames.count, "settings page CLI names are unique")
+        suite.expect(pageNames.allSatisfy { SettingsPage(cliName: $0) != nil },
+                     "every settings page can be opened by its CLI name")
+        suite.expect(SettingsPage(cliName: "not-a-page") == nil, "an unknown settings page is refused")
+        for page in SettingsPage.allCases {
+            suite.expect(SettingsPage(cliName: page.cliName) == page,
+                         "\(page.cliName) round-trips to the same settings page")
+        }
+
+        var pair: (Int32, Int32) = (0, 0)
+        let opened = withUnsafeMutablePointer(to: &pair) { pointer -> Int32 in
+            pointer.withMemoryRebound(to: Int32.self, capacity: 2) { raw in
+                socketpair(AF_UNIX, SOCK_STREAM, 0, raw)
+            }
+        }
+        suite.expect(opened == 0, "a socket pair is available for frame tests")
+        if opened == 0 {
+            defer {
+                close(pair.0)
+                close(pair.1)
+            }
+            CLIChannel.disableSigpipe(pair.0)
+            CLIChannel.disableSigpipe(pair.1)
+            suite.expect(CLIChannel.sigpipeIsDisabled(pair.0), "a CLI socket does not raise SIGPIPE")
+            let payload = Data("{\"ok\":true}".utf8)
+            suite.expect(CLIChannel.writeFrame(pair.0, payload: payload), "a frame is written")
+            suite.expect(CLIChannel.readFrame(pair.1) == payload, "a frame comes back unchanged")
+            suite.expect(!CLIChannel.writeFrame(pair.0, payload: Data()), "an empty frame is refused")
+            suite.expect(!CLIChannel.writeFrame(pair.0, payload: Data("a\nb".utf8)),
+                         "a payload that already contains a newline is refused")
+            let oversized = Data(repeating: 0x61, count: 64)
+            suite.expect(CLIChannel.writeFrame(pair.0, payload: oversized), "an oversized payload can be written")
+            suite.expect(CLIChannel.readFrame(pair.1, maxBytes: 32) == nil, "a frame past the size cap is refused")
         }
     }
 }

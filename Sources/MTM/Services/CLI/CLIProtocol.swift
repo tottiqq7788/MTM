@@ -407,10 +407,13 @@ enum CLICodec {
         try? JSONDecoder().decode(CLIResponse.self, from: data)
     }
 
-    static func catalog() -> CLIValue {
+    /// `choices` adds the closed set of values for a command id. Keys that are
+    /// absent or empty stay off the command object, so a catalog without them
+    /// still decodes.
+    static func catalog(choices: [String: [String]] = [:]) -> CLIValue {
         let commands = CLICommandID.allCases.map { id -> CLIValue in
             let spec = id.spec
-            return .object([
+            var row: [String: CLIValue] = [
                 "arguments": .string(spec.arguments),
                 "confirmation": .string(spec.confirmation.rawValue),
                 "features": .array(spec.features.map { .string($0) }),
@@ -418,12 +421,82 @@ enum CLICodec {
                 "kind": .string(spec.kind.rawValue),
                 "match": .string(spec.match.rawValue),
                 "summary": .string(spec.summary),
-            ])
+            ]
+            if let values = choices[id.rawValue], !values.isEmpty {
+                row["choices"] = .array(values.map { .string($0) })
+            }
+            return .object(row)
         }
         return .object([
             "commands": .array(commands),
             "protocol": .int(CLIProtocolInfo.version),
         ])
+    }
+}
+
+/// One newline-delimited frame on a connected socket. Shared so the client and
+/// the menu-bar process cannot drift on the size cap or the write loop.
+enum CLIChannel {
+    static func disableSigpipe(_ fd: Int32) {
+        var enabled: Int32 = 1
+        _ = setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, socklen_t(MemoryLayout.size(ofValue: enabled)))
+    }
+
+    static func setTimeout(_ fd: Int32, seconds: Int) {
+        var timeout = timeval(tv_sec: seconds, tv_usec: 0)
+        let size = socklen_t(MemoryLayout<timeval>.size)
+        _ = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, size)
+        _ = setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, size)
+    }
+
+    static func sigpipeIsDisabled(_ fd: Int32) -> Bool {
+        var enabled: Int32 = 0
+        var size = socklen_t(MemoryLayout.size(ofValue: enabled))
+        guard getsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, &size) == 0 else { return false }
+        return enabled != 0
+    }
+
+    static func writeFrame(_ fd: Int32, payload: Data) -> Bool {
+        guard !payload.isEmpty, !payload.contains(0x0A) else { return false }
+        var bytes = Array(payload)
+        bytes.append(0x0A)
+        var sent = 0
+        while sent < bytes.count {
+            let count = bytes[sent...].withUnsafeBytes { raw -> Int in
+                guard let base = raw.baseAddress else { return -1 }
+                return Darwin.write(fd, base, raw.count)
+            }
+            if count < 0 {
+                if errno == EINTR { continue }
+                return false
+            }
+            if count == 0 { return false }
+            sent += count
+        }
+        return true
+    }
+
+    /// `nil` when the peer closes, the read fails, or the frame has no newline
+    /// inside the size cap. Bytes after the newline stay unread. Tests pass a
+    /// small cap so they do not have to fill the real 256KB limit.
+    static func readFrame(_ fd: Int32, maxBytes: Int = CLISocket.maxMessageBytes) -> Data? {
+        guard maxBytes > 0 else { return nil }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: min(4096, max(maxBytes, 1)))
+        while data.count < maxBytes {
+            let count = read(fd, &buffer, buffer.count)
+            if count == 0 { break }
+            if count < 0 {
+                if errno == EINTR { continue }
+                return nil
+            }
+            let room = maxBytes - data.count
+            if count > room { return nil }
+            data.append(buffer, count: count)
+            if data.contains(0x0A) { break }
+        }
+        guard let newline = data.firstIndex(of: 0x0A) else { return nil }
+        return Data(data[..<newline])
     }
 }
 

@@ -65,9 +65,8 @@ enum MTMCLI {
             return .failure(request.id, .failed, "Could not open a socket.")
         }
         defer { close(fd) }
-        var timeout = timeval(tv_sec: 15, tv_usec: 0)
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
-        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        CLIChannel.disableSigpipe(fd)
+        CLIChannel.setTimeout(fd, seconds: 15)
         let connected = withUnsafePointer(to: address) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { raw in
                 connect(fd, raw, socklen_t(MemoryLayout<sockaddr_un>.size))
@@ -80,41 +79,13 @@ enum MTMCLI {
             }
             return .failure(request.id, .appNotRunning, "MTM is not running.")
         }
-        var bytes = Array(CLICodec.encode(request))
-        bytes.append(0x0A)
-        var sent = 0
-        while sent < bytes.count {
-            let count = bytes[sent...].withUnsafeBytes { raw -> Int in
-                guard let base = raw.baseAddress else { return -1 }
-                return Darwin.write(fd, base, raw.count)
-            }
-            if count < 0 {
-                if errno == EINTR { continue }
-                return .failure(request.id, .failed, "The request was not written.")
-            }
-            sent += count
+        guard CLIChannel.writeFrame(fd, payload: CLICodec.encode(request)) else {
+            return .failure(request.id, .failed, "The request was not written.")
         }
-        guard let payload = readMessage(fd), let response = CLICodec.decodeResponse(payload) else {
+        guard let payload = CLIChannel.readFrame(fd), let response = CLICodec.decodeResponse(payload) else {
             return .failure(request.id, .failed, "MTM did not return JSON.")
         }
         return response
-    }
-
-    private static func readMessage(_ fd: Int32) -> Data? {
-        var data = Data()
-        var buffer = [UInt8](repeating: 0, count: 4096)
-        while data.count < CLISocket.maxMessageBytes {
-            let count = read(fd, &buffer, buffer.count)
-            if count == 0 { break }
-            if count < 0 {
-                if errno == EINTR { continue }
-                return nil
-            }
-            data.append(buffer, count: count)
-            if data.contains(0x0A) { break }
-        }
-        guard let newline = data.firstIndex(of: 0x0A) else { return nil }
-        return Data(data[..<newline])
     }
 
     private static func emit(_ response: CLIResponse) -> Never {

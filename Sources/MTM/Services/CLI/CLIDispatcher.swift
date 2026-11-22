@@ -48,7 +48,7 @@ enum CLIDispatcher {
         case .ping:
             return done(.success(id, .object(["protocol": .int(CLIProtocolInfo.version)])))
         case .capabilities:
-            return done(.success(id, CLICodec.catalog()))
+            return done(.success(id, catalog()))
         case .featureList:
             return done(main { .success(id, featureList()) })
         case .permissionStatus:
@@ -104,7 +104,7 @@ enum CLIDispatcher {
         case .toggleDarkMode:
             return done(main { darkMode(id, args) })
         case .toggleDesktopIcons:
-            return done(main { desktopIcons(id, args) })
+            return done(desktopIcons(id, args))
         case .toggleEject:
             return done(main { eject(id) })
         case .systemWifiSet:
@@ -302,7 +302,7 @@ enum CLIDispatcher {
             "cpuUsage": number(snapshot.cpuUsage),
             "fanSpeeds": .array(snapshot.fanSpeeds.map { .double($0) }),
             "gpuUsage": number(snapshot.gpuUsage),
-            "memoryPressure": .string(String(describing: snapshot.memoryPressure)),
+            "memoryPressure": .string(memoryPressureName(snapshot.memoryPressure)),
             "memoryTotal": number(snapshot.memoryTotal),
             "memoryUsed": number(snapshot.memoryUsed),
             "netDownBytesPerSec": number(snapshot.netDownBytesPerSec),
@@ -494,16 +494,40 @@ enum CLIDispatcher {
         return .success(id, .object(["uid": .string(uid)]))
     }
 
+    /// 0 stops the session. Any other value has to be one of these, because
+    /// `KeepAwakeManager.activate(minutes:)` treats a non-positive number as
+    /// an indefinite session.
+    private static let awakeMinutes = [0, 15, 30, 60, 120, 240, 480]
+    private static let fanManual = "manual"
+    private static let fanSystem = "system"
+    private static let fanModes = [fanManual, fanSystem]
+    private static let quitAll = "all"
+    private static let quitAllExceptFront = "allExceptFront"
+    private static let quitScopes = [quitAll, quitAllExceptFront]
+
+    private static func catalog() -> CLIValue {
+        CLICodec.catalog(choices: [
+            CLICommandID.windowLayout.rawValue: WindowLayoutAction.allCases.map(\.rawValue),
+            CLICommandID.finderCreate.rawValue: FinderNewFileFormat.allCases.map(\.rawValue),
+            CLICommandID.powerPerform.rawValue: CommandBarExtras.PowerAction.allCases.map(\.rawValue),
+            CLICommandID.openSettings.rawValue: SettingsPage.allCases.map(\.cliName),
+            CLICommandID.openQuitApps.rawValue: quitScopes,
+            CLICommandID.fanSet.rawValue: fanModes,
+            CLICommandID.awakeSet.rawValue: awakeMinutes.map(String.init),
+        ])
+    }
+
     private static func awakeSet(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        let allowed = awakeMinutes.map(String.init).joined(separator: ", ")
         guard let minutes = args["minutes"]?.intValue else {
-            return .failure(id, .usage, "minutes is required. Use 0 to stop, or 15, 30, 60, 120, 240 or 480.")
+            return .failure(id, .usage, "minutes is required. Use \(allowed). 0 stops the session.")
         }
         if minutes == 0 {
             KeepAwakeManager.shared.deactivate(reason: .manual)
             return .success(id, .object(["active": .bool(KeepAwakeManager.shared.isActive)]))
         }
-        guard [15, 30, 60, 120, 240, 480].contains(minutes) else {
-            return .failure(id, .usage, "minutes must be 0, 15, 30, 60, 120, 240 or 480.")
+        guard awakeMinutes.contains(minutes) else {
+            return .failure(id, .usage, "minutes must be \(allowed). 0 stops the session.")
         }
         KeepAwakeManager.shared.activate(minutes: minutes)
         guard KeepAwakeManager.shared.isActive else {
@@ -598,8 +622,11 @@ enum CLIDispatcher {
         guard let shown = args["shown"]?.boolValue else {
             return .failure(id, .usage, "shown=true or shown=false is required.")
         }
-        if QuickTogglesService.shared.desktopIconsShown != shown {
-            QuickTogglesService.shared.toggleDesktopIcons()
+        guard FinderHiddenFiles.setDesktopIconsShown(shown) else {
+            return failed(id, "Finder did not restart.")
+        }
+        guard FinderHiddenFiles.desktopIconsAreShown() == shown else {
+            return failed(id, "Desktop icons did not change.")
         }
         return .success(id, .object(["shown": .bool(shown)]))
     }
@@ -668,7 +695,7 @@ enum CLIDispatcher {
 
     private static func openSettings(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
         let name = args["page"]?.stringValue ?? "general"
-        guard let page = settingsPage(name) else {
+        guard let page = SettingsPage(cliName: name) else {
             return .failure(id, .usage, "Unknown settings page \(name).")
         }
         return openSettingsPage(id, page)
@@ -684,12 +711,14 @@ enum CLIDispatcher {
     }
 
     private static func openQuitApps(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        let requested = args["scope"]?.stringValue ?? quitAll
         let scope: QuitAppsScope
-        switch args["scope"]?.stringValue ?? "all" {
-        case "all": scope = .all
-        case "allExceptFront": scope = .allExceptFront
-        default:
-            return .failure(id, .usage, "scope must be all or allExceptFront.")
+        if requested == quitAll {
+            scope = .all
+        } else if requested == quitAllExceptFront {
+            scope = .allExceptFront
+        } else {
+            return .failure(id, .usage, "scope must be \(quitScopes.joined(separator: " or ")).")
         }
         QuickTogglesService.shared.showQuitApps(scope: scope)
         return .success(id, .object(["opened": .bool(true)]))
@@ -742,9 +771,10 @@ enum CLIDispatcher {
     }
 
     private static func power(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        let names = CommandBarExtras.PowerAction.allCases.map(\.rawValue).joined(separator: ", ")
         guard let name = args["action"]?.stringValue,
               let action = CommandBarExtras.PowerAction(rawValue: name) else {
-            return .failure(id, .usage, "action must be sleep, restart, shutDown or logOut.")
+            return .failure(id, .usage, "action must be \(names).")
         }
         CommandBarExtras.run(action)
         return .success(id, .object(["accepted": .bool(true), "action": .string(name)]))
@@ -752,16 +782,16 @@ enum CLIDispatcher {
 
     private static func fanSet(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
         guard let mode = args["mode"]?.stringValue else {
-            return .failure(id, .usage, "mode must be manual or system.")
+            return .failure(id, .usage, "mode must be \(fanModes.joined(separator: " or ")).")
         }
         guard FanControlService.shared.accessState == .enabled else {
             return .failure(id, .permissionRequired, "Fan control is not allowed to change fans yet.")
         }
-        switch mode {
-        case "system":
+        if mode == fanSystem {
             FanControlService.shared.returnToSystem()
             return .success(id, .object(["mode": .string(mode)]))
-        case "manual":
+        }
+        if mode == fanManual {
             guard let level = args["level"]?.intValue, FanControlPolicy.validCoolingLevel(level) else {
                 return .failure(id, .usage, "level must be a multiple of 5 from 0 to 100.")
             }
@@ -770,9 +800,8 @@ enum CLIDispatcher {
                 return failed(id, "Fan control did not accept the level.")
             }
             return .success(id, .object(["level": .int(level), "mode": .string(mode)]))
-        default:
-            return .failure(id, .usage, "mode must be manual or system.")
         }
+        return .failure(id, .usage, "mode must be \(fanModes.joined(separator: " or ")).")
     }
 
     private static func captureRecord(_ id: String) -> CLIResponse {
@@ -835,44 +864,12 @@ enum CLIDispatcher {
         }
     }
 
-    private static func settingsPage(_ name: String) -> SettingsPage? {
-        switch name {
-        case "general": return .general
-        case "features": return .features
-        case "energy": return .energy
-        case "monitor": return .monitor
-        case "mouse": return .mouse
-        case "switcher": return .switcher
-        case "dock": return .dock
-        case "keyDebounce": return .keyDebounce
-        case "superKey": return .superKey
-        case "keyMapping": return .keyMapping
-        case "cutPaste": return .cutPaste
-        case "finder": return .finder
-        case "autoQuit": return .autoQuit
-        case "quitProtection": return .quitProtection
-        case "cleaner": return .cleaner
-        case "uninstaller": return .uninstaller
-        case "urlCleaner": return .urlCleaner
-        case "homebrew": return .homebrew
-        case "appUpdates": return .appUpdates
-        case "media": return .media
-        case "clipboard": return .clipboard
-        case "windowLayout": return .windowLayout
-        case "shelf": return .shelf
-        case "quickTools": return .quickTools
-        case "textSnippets": return .textSnippets
-        case "screenshot": return .screenshot
-        case "radialMenu": return .radialMenu
-        case "commandBar": return .commandBar
-        case "killProcess": return .killProcess
-        case "portManager": return .portManager
-        case "notch": return .notch
-        case "notchMascot": return .notchMascot
-        case "shortcuts": return .shortcuts
-        case "advanced": return .advanced
-        case "about": return .about
-        default: return nil
+    private static func memoryPressureName(_ pressure: MemoryPressure) -> String {
+        switch pressure {
+        case .normal: return "normal"
+        case .warning: return "warning"
+        case .critical: return "critical"
+        case .unknown: return "unknown"
         }
     }
 
