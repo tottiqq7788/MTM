@@ -12,6 +12,7 @@ struct FinderPanelSection: View {
     @State private var draft = ""
     @State private var notice: String?
     @State private var creating = false
+    @State private var dotFilesShown = false
     var collapsible = true
 
     private var text: FinderActionsFeatureStrings {
@@ -44,7 +45,9 @@ struct FinderPanelSection: View {
                     }
                     sectionTitle(text.displayTitle)
                     HStack(spacing: 8) {
-                        actionChip(text.showHiddenFiles) { toggleHiddenFiles() }
+                        actionChip(dotFilesShown ? text.hideDotFiles : text.showDotFiles) {
+                            toggleHiddenFiles()
+                        }
                         Spacer(minLength: 0)
                     }
                 }
@@ -127,6 +130,7 @@ struct FinderPanelSection: View {
     }
 
     private func refresh() {
+        dotFilesShown = FinderHiddenFiles.isShown()
         FinderActionsService.shared.refreshContext { placement in
             self.placement = placement
             if case .directory(let path, _, _) = placement {

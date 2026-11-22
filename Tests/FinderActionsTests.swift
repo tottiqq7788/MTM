@@ -131,10 +131,14 @@ enum FinderActionsTests {
                      "the Finder panel does not start the quick-toggles service")
         suite.expect(panel.contains("dismissPanel()"),
                      "a finished Finder action closes the menu bar window")
-        suite.expect(FeatureStrings.finder(.zhHans).showHiddenFiles == "显示/隐藏「.」文件"
+        suite.expect(FeatureStrings.finder(.zhHans).showDotFiles == "显示「.」文件"
+                        && FeatureStrings.finder(.zhHans).hideDotFiles == "隐藏「.」文件"
                         && FeatureStrings.finder(.zhHans).pathsTitle == "路径"
                         && FeatureStrings.finder(.zhHans).displayTitle == "显示",
                      "path and dot-file actions have their own titles")
+        suite.expect(panel.contains("dotFilesShown ? text.hideDotFiles : text.showDotFiles")
+                        && panel.contains("FinderHiddenFiles.isShown()"),
+                     "the dot-file button names the action for the current visibility")
     }
 
     private static func documents(_ suite: TestSuite) {
