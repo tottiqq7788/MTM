@@ -1,0 +1,29 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-CLI-003",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-CLI-003",
+  "allowed_scope": [
+    "监控快照、窗口列表、显示器、音频设备、端口、剪贴板元数据、保持唤醒、麦克风、Wi-Fi 和外观",
+    "剪贴板列表只给种类、时间、字符数和文件名，不给正文"
+  ],
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "监控在没有面板或菜单栏读数时的原有采样策略"
+  ],
+  "must_reject": [
+    "状态输出携带剪贴板正文或图像字节",
+    "查询命令改写系统设置"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "stop_conditions": [
+    "若查询必须启动未安装功能的服务，停止",
+    "若必须把剪贴板正文放进列表才能编译，停止"
+  ],
+  "notes": "与 CLI-001 同一次实现。clipboard.read 属于 CLI-004，不在本包。"
+}

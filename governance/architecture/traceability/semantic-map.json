@@ -21,6 +21,13 @@
       "status": "approved",
       "statement": "每一处用来触发一个动作的快捷键设置，旁边都能选择三指、四指或五指轻点，轻点执行该快捷键本来会执行的动作，而不是模拟那组按键。同一次轻点全局只属于一个动作。已经保存的全局角色分配继续用原来的存储键。窗口方向移动记录的是按住后配合方向键的修饰键，不是一次触发，不设轻点。径向菜单原有的「用四指轻点打开」仍然有效；某个快捷键行占用同一指数量时，该行优先。",
       "source_refs": ["user-instruction-2026-11-22"]
+    },
+    {
+      "id": "L0-MTM-004",
+      "name": "CLI 只通过正在运行的 MTM 调用",
+      "status": "approved",
+      "statement": "本机同用户进程可以通过正在运行的 MTM 调用已安装功能。CLI 不是第二个隐私权限身份，不监听网络。未安装功能不会因此被实例化。查询、可完成动作、开关和打开界面分开返回。破坏性命令和剪贴板正文没有本次确认就拒绝。命令直接执行动作，不模拟快捷键，也不占用触控轻点。指定区域的截图、OCR 和长任务不在已实现范围内。",
+      "source_refs": ["user-instruction-2026-11-22"]
     }
   ],
   "l1_responsibilities": [
@@ -46,6 +53,14 @@
       "status": "approved",
       "responsibility": "凡是设置里用来触发动作的快捷键，都提供三指、四指、五指轻点，并在轻点时执行该动作。一个指数量只绑定一个动作。按住才生效的窗口方向修饰键除外。",
       "l0_refs": ["L0-MTM-003"],
+      "owners": ["implementation_owner"]
+    },
+    {
+      "id": "L1-MTM-004",
+      "name": "CLI 命令门",
+      "status": "approved",
+      "responsibility": "CLI 服务端只在正在运行的 MTM 里执行命令，并按安装状态、权限和本次确认返回结构化结果。客户端不持有功能权限。",
+      "l0_refs": ["L0-MTM-004"],
       "owners": ["implementation_owner"]
     }
   ],
@@ -95,6 +110,18 @@
         "Sources/MTM/UI/Settings/KeyMappingSettings.swift",
         "Sources/MTM/UI/Settings/MouseButtonSettings.swift",
         "Sources/MTM/UI/Screenshot/ScreenshotToolOrderControls.swift"
+      ]
+    },
+    {
+      "id": "L2-MTM-004",
+      "name": "CLI 协议、服务端和客户端",
+      "status": "approved",
+      "l1_refs": ["L1-MTM-004"],
+      "selectors": [
+        "Sources/MTM/Services/CLI",
+        "Sources/MTMCLI",
+        "Sources/MTM/App/AppDelegate.swift",
+        "build.sh"
       ]
     }
   ]

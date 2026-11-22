@@ -1,0 +1,41 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-CLI-005",
+  "name": "CLI 无人值守截图、OCR 与长任务",
+  "status": "proposed",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "modify_existing",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "allowed_scope": [
+    "定义以后的 capture.screenshot：接受显示器或矩形，返回图像文件路径",
+    "定义以后的 capture.ocr：接受显示器或矩形，返回识别文本",
+    "定义以后的长任务句柄，用于 Homebrew 安装、媒体转换和清理扫描",
+    "本包只记录这些语义，不改产品代码"
+  ],
+  "out_of_scope": [
+    "在本包实现任何产品代码",
+    "把现有选区界面的打开当作截图或 OCR 已完成",
+    "让长任务占住 CLI 连接直到结束"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004 里已经实现的命令边界"
+  ],
+  "must_reject": [
+    "没有屏幕录制权限仍返回图像或文本",
+    "未确认就返回屏幕像素",
+    "把打开选区报告成文件已生成"
+  ],
+  "acceptance_criteria": [
+    "工作包写明参数、产物和权限",
+    "产品源码没有为这些命令新增实现"
+  ],
+  "stop_conditions": [
+    "若开始修改产品源码来完成截图、OCR 或长任务，停止",
+    "在本包仍是 proposed 时不得把这些命令加入注册表"
+  ],
+  "required_evidence": ["static"],
+  "notes": "用户于 2026-11-22 批准的计划把这一批留在单独准入。本包是 proposed，尚未实现。实现前要先改 L0-MTM-004 里“不在已实现范围内”那一句，并重新批准。"
+}

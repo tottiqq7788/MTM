@@ -2725,6 +2725,14 @@ final class AppVolumeMixer: ObservableObject {
         return false
     }
 
+    /// The default output's current scalar, or nil when it has no software volume.
+    /// Static for the same reason as the setter: callers must not spin the mixer up.
+    static func systemOutputVolume() -> Double? {
+        guard let device = defaultOutputDeviceID(),
+              let volume = outputVolume(for: device) else { return nil }
+        return Double(volume)
+    }
+
     /// System volume as people mean it: the default output device's main
     /// scalar. Static on purpose so callers (the command bar) never spin the
     /// mixer up; false when the device exposes no software volume control.

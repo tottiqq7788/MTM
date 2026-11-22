@@ -59,6 +59,11 @@ final class PortManagerService: ObservableObject {
         return identities
     }
 
+    /// Blocking listing used by the CLI. The panel refreshes in the background.
+    static func loadListeningPorts() -> [PortManagerEntry]? {
+        snapshot()
+    }
+
     private static func snapshot() -> [PortManagerEntry]? {
         let identities = startTimes()
         let result = Shell.run("/usr/sbin/lsof", ["-nP", "+c0", "-iTCP", "-sTCP:LISTEN", "-F", "pcnPT"])

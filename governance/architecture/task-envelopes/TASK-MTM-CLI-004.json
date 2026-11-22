@@ -1,0 +1,31 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-CLI-004",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-CLI-004",
+  "allowed_scope": [
+    "open.* 只打开现有界面并立即返回",
+    "结束进程、清空废纸篓、重启关机注销、风扇、重启 MTM、开始录屏和读出剪贴板正文必须带本次 --yes",
+    "睡眠不需要 --yes",
+    "卸载应用和清理删除在确认后仍返回 not_headless，不新增无人值守删除"
+  ],
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "结束进程对受保护进程的现有拒绝"
+  ],
+  "must_reject": [
+    "没有 --yes 的破坏性命令",
+    "确认后仍直接删除应用或清理文件"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "stop_conditions": [
+    "若确认标志会被存成以后都允许，停止",
+    "若卸载命令开始直接删文件，停止"
+  ],
+  "notes": "与 CLI-001 同一次实现。运行态不执行带 --yes 的破坏性命令。"
+}

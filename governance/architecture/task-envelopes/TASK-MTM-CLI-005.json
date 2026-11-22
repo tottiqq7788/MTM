@@ -1,0 +1,32 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-CLI-005",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-CLI-005",
+  "allowed_scope": [
+    "定义以后的 capture.screenshot：接受显示器或矩形，返回图像文件路径",
+    "定义以后的 capture.ocr：接受显示器或矩形，返回识别文本",
+    "定义以后的长任务句柄，用于 Homebrew 安装、媒体转换和清理扫描",
+    "本包只记录这些语义，不改产品代码"
+  ],
+  "l0_impact": "modify_existing",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004 里已经实现的命令边界"
+  ],
+  "must_reject": [
+    "没有屏幕录制权限仍返回图像或文本",
+    "未确认就返回屏幕像素",
+    "把打开选区报告成文件已生成"
+  ],
+  "required_evidence": ["static"],
+  "stop_conditions": [
+    "若开始修改产品源码来完成截图、OCR 或长任务，停止",
+    "在本包仍是 proposed 时不得把这些命令加入注册表"
+  ],
+  "notes": "尚未实现。准入到此停止。"
+}

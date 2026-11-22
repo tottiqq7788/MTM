@@ -1,0 +1,43 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-CLI-002",
+  "name": "CLI 可完成动作和开关",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "allowed_scope": [
+    "窗口布局、亮度、音量、静音、音频输出、保持唤醒、麦克风静音",
+    "访达新建、复制路径、跳到剪贴板路径、显示隐藏文件",
+    "外观、桌面图标、弹出磁盘和 Wi-Fi 电源",
+    "已安装功能的单个开关，走现有 FeatureRuntime 同步"
+  ],
+  "out_of_scope": [
+    "调用命令栏的 run 闭包",
+    "顺便安装未安装的功能",
+    "模拟快捷键或占用触控轻点",
+    "清空废纸篓、结束进程、电源重启、风扇和卸载"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "访达命令不包含剪切、重命名或剪贴板历史"
+  ],
+  "must_reject": [
+    "未安装功能的服务被创建",
+    "保持唤醒接受预设以外的时长并变成无限期",
+    "直接写 UserDefaults 而不经过功能同步"
+  ],
+  "acceptance_criteria": [
+    "窗口布局返回成功或明确失败，而不是只响一声",
+    "开关命令能被 feature.list 读回",
+    "访达四类动作之外的文件操作不出现在这一组"
+  ],
+  "stop_conditions": [
+    "若动作只能靠弹出命令栏完成，停止并改用 open",
+    "若要改访达与剪贴板的分组，停止"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "notes": "运行态证据是本机 CLI 对可逆动作做查询、执行、再查询。冻结基线仍是 752660e。"
+}

@@ -1,0 +1,542 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vorssaint
+
+import Darwin
+import Foundation
+
+/// Wire types shared by the menu-bar process and the `mtm` client.
+/// This file is compiled into both binaries; it does not touch a feature service.
+enum CLIProtocolInfo {
+    static let version = 1
+}
+
+enum CLICommandClass: String, Codable, Equatable {
+    case query, action, toggle, open, destructive
+}
+
+enum CLIFeatureMatch: String, Codable, Equatable {
+    case any, all
+}
+
+enum CLIConfirmation: String, Codable, Equatable {
+    /// Safe to run as soon as the command is named.
+    case never
+    /// Refused until this invocation passes `--yes`.
+    case always
+    /// `power.perform` sleeps without a flag; restart, shut down and log out do not.
+    case exceptSleep
+}
+
+enum CLIErrorCode: String, Codable, Equatable {
+    case usage
+    case appNotRunning = "app_not_running"
+    case featureUnavailable = "feature_unavailable"
+    case permissionRequired = "permission_required"
+    case needsConfirmation = "needs_confirmation"
+    case notHeadless = "not_headless"
+    case failed
+
+    var exitCode: Int32 {
+        switch self {
+        case .usage: return 1
+        case .appNotRunning: return 2
+        case .featureUnavailable: return 3
+        case .permissionRequired: return 4
+        case .needsConfirmation: return 5
+        case .notHeadless: return 6
+        case .failed: return 7
+        }
+    }
+}
+
+enum CLICommandID: String, Codable, CaseIterable, Equatable {
+    case ping
+    case capabilities
+    case featureList = "feature.list"
+    case permissionStatus = "permission.status"
+    case windowList = "window.list"
+    case displayList = "display.list"
+    case audioVolumeGet = "audio.volume.get"
+    case audioMuteGet = "audio.mute.get"
+    case audioOutputList = "audio.output.list"
+    case awakeStatus = "awake.status"
+    case micMuteGet = "mic.mute.get"
+    case monitorSnapshot = "monitor.snapshot"
+    case portList = "port.list"
+    case clipboardList = "clipboard.list"
+    case systemWifiGet = "system.wifi.get"
+    case appearanceGet = "appearance.get"
+
+    case featureSet = "feature.set"
+    case windowLayout = "window.layout"
+    case displayBrightnessSet = "display.brightness.set"
+    case audioVolumeSet = "audio.volume.set"
+    case audioMuteSet = "audio.mute.set"
+    case audioOutputSet = "audio.output.set"
+    case awakeSet = "awake.set"
+    case micMuteSet = "mic.mute.set"
+    case finderCreate = "finder.create"
+    case finderCopyPath = "finder.copy-path"
+    case finderJump = "finder.jump"
+    case finderHiddenFilesSet = "finder.hidden-files.set"
+    case toggleDarkMode = "toggle.dark-mode"
+    case toggleDesktopIcons = "toggle.desktop-icons"
+    case toggleEject = "toggle.eject"
+    case systemWifiSet = "system.wifi.set"
+
+    case openCommandBar = "open.command-bar"
+    case openRadialMenu = "open.radial-menu"
+    case openShelf = "open.shelf"
+    case openScratchpad = "open.scratchpad"
+    case openScreenshot = "open.screenshot"
+    case openColorPicker = "open.color-picker"
+    case openOCR = "open.ocr"
+    case openClipboard = "open.clipboard"
+    case openSettings = "open.settings"
+    case openCleaner = "open.cleaner"
+    case openUninstaller = "open.uninstaller"
+    case openQuitApps = "open.quit-apps"
+    case openCamera = "open.camera"
+    case openSnippets = "open.snippets"
+    case openLauncher = "open.launcher"
+    case openRecentCaptures = "open.recent-captures"
+
+    case clipboardRead = "clipboard.read"
+    case processKill = "process.kill"
+    case trashEmpty = "trash.empty"
+    case powerPerform = "power.perform"
+    case fanSet = "fan.set"
+    case appRestart = "app.restart"
+    case appUninstall = "app.uninstall"
+    case captureRecord = "capture.record"
+    case cleanerDelete = "cleaner.delete"
+
+    var spec: CLICommandSpec {
+        switch self {
+        case .ping:
+            return spec("Answers when the menu-bar process is listening.", .query, [], .never, "")
+        case .capabilities:
+            return spec("Lists every command this process can run.", .query, [], .never, "")
+        case .featureList:
+            return spec("Lists installed features and their switches.", .query, [], .never, "")
+        case .permissionStatus:
+            return spec("Reports the permissions the running app currently holds.", .query, [], .never, "")
+        case .windowList:
+            return spec("Lists on-screen windows.", .query,
+                        ["switcher", "windowLayout", "dockPreview"], .never, "")
+        case .displayList:
+            return spec("Lists displays and brightness.", .query, ["brightness"], .never, "")
+        case .audioVolumeGet:
+            return spec("Reads the default output volume.", .query, ["mixer"], .never, "")
+        case .audioMuteGet:
+            return spec("Reads whether the default output is muted.", .query, ["mixer"], .never, "")
+        case .audioOutputList:
+            return spec("Lists audio outputs.", .query, ["mixer", "soundOutputSwitcher"], .never, "")
+        case .awakeStatus:
+            return spec("Reads the keep-awake session.", .query, ["keepAwake"], .never, "")
+        case .micMuteGet:
+            return spec("Reads the microphone mute.", .query, ["micMute"], .never, "")
+        case .monitorSnapshot:
+            return spec("Reads the current monitor snapshot.", .query,
+                        ["monitorCPU", "monitorGPU", "monitorMemory", "monitorNetwork",
+                         "monitorDisk", "monitorPower", "connectedDevices"], .never, "")
+        case .portList:
+            return spec("Lists listening TCP ports.", .query, ["portManager"], .never, "")
+        case .clipboardList:
+            return spec("Lists clipboard history metadata without entry text.", .query,
+                        ["clipboardHistory"], .never, "")
+        case .systemWifiGet:
+            return spec("Reads whether Wi-Fi power is on.", .query, [], .never, "")
+        case .appearanceGet:
+            return spec("Reads whether the system appearance is dark.", .query, ["quickToggles"], .never, "")
+        case .featureSet:
+            return spec("Turns one installed feature switch on or off.", .toggle, [], .never,
+                        "feature, enabled, key?")
+        case .windowLayout:
+            return spec("Places the focused window.", .action, ["windowLayout"], .never, "action")
+        case .displayBrightnessSet:
+            return spec("Sets one display's brightness percent.", .action, ["brightness"], .never,
+                        "percent, display?")
+        case .audioVolumeSet:
+            return spec("Sets the default output volume percent.", .action, ["mixer"], .never, "percent")
+        case .audioMuteSet:
+            return spec("Sets the default output mute.", .action, ["mixer"], .never, "muted")
+        case .audioOutputSet:
+            return spec("Selects the default audio output.", .action,
+                        ["mixer", "soundOutputSwitcher"], .never, "uid", match: .all)
+        case .awakeSet:
+            return spec("Starts a preset keep-awake session or stops it.", .action, ["keepAwake"], .never,
+                        "minutes")
+        case .micMuteSet:
+            return spec("Sets microphone mute.", .action, ["micMute"], .never, "muted")
+        case .finderCreate:
+            return spec("Creates a file in a directory.", .action, ["finder"], .never,
+                        "format, name, directory")
+        case .finderCopyPath:
+            return spec("Copies the Finder selection's absolute paths.", .action, ["finder"], .never, "")
+        case .finderJump:
+            return spec("Reveals the path currently on the clipboard.", .action, ["finder"], .never, "")
+        case .finderHiddenFilesSet:
+            return spec("Shows or hides Finder hidden files.", .toggle, ["finder"], .never, "shown")
+        case .toggleDarkMode:
+            return spec("Sets light or dark appearance.", .toggle, ["quickToggles"], .never, "dark")
+        case .toggleDesktopIcons:
+            return spec("Shows or hides desktop icons.", .toggle, ["quickToggles"], .never, "shown")
+        case .toggleEject:
+            return spec("Ejects external volumes.", .action, ["quickToggles"], .never, "")
+        case .systemWifiSet:
+            return spec("Turns Wi-Fi power on or off.", .toggle, [], .never, "enabled")
+        case .openCommandBar:
+            return spec("Opens the command bar.", .open, ["commandBar"], .never, "")
+        case .openRadialMenu:
+            return spec("Opens the radial menu.", .open, ["radialMenu"], .never, "")
+        case .openShelf:
+            return spec("Opens the shelf.", .open, ["shelf"], .never, "")
+        case .openScratchpad:
+            return spec("Opens the scratchpad.", .open, ["scratchpad"], .never, "")
+        case .openScreenshot:
+            return spec("Opens the screenshot selector.", .open, ["screenshot"], .never, "")
+        case .openColorPicker:
+            return spec("Opens the color picker.", .open, ["colorPicker"], .never, "")
+        case .openOCR:
+            return spec("Opens the screen text selector.", .open, ["screenOCR"], .never, "")
+        case .openClipboard:
+            return spec("Opens clipboard history.", .open, ["clipboardHistory"], .never, "")
+        case .openSettings:
+            return spec("Opens Settings.", .open, [], .never, "page?")
+        case .openCleaner:
+            return spec("Opens the cleaner.", .open, ["cleaner"], .never, "")
+        case .openUninstaller:
+            return spec("Opens the uninstaller.", .open, ["uninstaller"], .never, "")
+        case .openQuitApps:
+            return spec("Opens the quit-apps window.", .open, ["quitApps"], .never, "scope?")
+        case .openCamera:
+            return spec("Opens the camera preview.", .open, ["cameraPreview"], .never, "")
+        case .openSnippets:
+            return spec("Opens the snippet library.", .open, ["textSnippets"], .never, "")
+        case .openLauncher:
+            return spec("Opens the quick launcher.", .open, ["quickLauncher"], .never, "")
+        case .openRecentCaptures:
+            return spec("Opens recent captures.", .open, ["screenshot", "screenRecorder"], .never, "")
+        case .clipboardRead:
+            return spec("Returns one text clipboard entry.", .destructive, ["clipboardHistory"], .always, "id")
+        case .processKill:
+            return spec("Stops a process by pid.", .destructive, ["killProcess"], .always,
+                        "pid, name?, force?")
+        case .trashEmpty:
+            return spec("Empties the Trash.", .destructive, ["quickToggles"], .always, "")
+        case .powerPerform:
+            return spec("Sleeps, restarts, shuts down or logs out.", .action, [], .exceptSleep, "action")
+        case .fanSet:
+            return spec("Sets a manual fan level or returns fans to the system.", .destructive,
+                        ["fanControl"], .always, "mode, level?")
+        case .appRestart:
+            return spec("Restarts MTM.", .destructive, [], .always, "")
+        case .appUninstall:
+            return spec("Refuses headless app removal.", .destructive, ["uninstaller"], .always, "")
+        case .captureRecord:
+            return spec("Starts or stops the existing screen recording flow.", .destructive,
+                        ["screenRecorder"], .always, "")
+        case .cleanerDelete:
+            return spec("Refuses headless cleaner deletion.", .destructive, ["cleaner"], .always, "")
+        }
+    }
+
+    func needsConfirmation(args: [String: CLIValue], confirmed: Bool) -> Bool {
+        guard !confirmed else { return false }
+        switch spec.confirmation {
+        case .never: return false
+        case .always: return true
+        case .exceptSleep: return args["action"]?.stringValue != "sleep"
+        }
+    }
+
+    private func spec(_ summary: String, _ kind: CLICommandClass, _ features: [String],
+                      _ confirmation: CLIConfirmation, _ arguments: String,
+                      match: CLIFeatureMatch = .any) -> CLICommandSpec {
+        CLICommandSpec(summary: summary, kind: kind, features: features, match: match,
+                       confirmation: confirmation, arguments: arguments)
+    }
+}
+
+struct CLICommandSpec: Equatable {
+    var summary: String
+    var kind: CLICommandClass
+    var features: [String]
+    var match: CLIFeatureMatch
+    var confirmation: CLIConfirmation
+    var arguments: String
+}
+
+enum CLIValue: Equatable {
+    case null
+    case bool(Bool)
+    case int(Int)
+    case double(Double)
+    case string(String)
+    case array([CLIValue])
+    case object([String: CLIValue])
+
+    var stringValue: String? {
+        if case .string(let value) = self { return value }
+        return nil
+    }
+
+    var boolValue: Bool? {
+        switch self {
+        case .bool(let value): return value
+        case .int(let value) where value == 0 || value == 1: return value == 1
+        case .string(let value):
+            switch value.lowercased() {
+            case "true", "yes", "on": return true
+            case "false", "no", "off": return false
+            default: return nil
+            }
+        default: return nil
+        }
+    }
+
+    var intValue: Int? {
+        switch self {
+        case .int(let value): return value
+        case .double(let value) where value.isFinite && value.rounded() == value && abs(value) <= Double(Int.max):
+            return Int(value)
+        case .string(let value): return Int(value)
+        default: return nil
+        }
+    }
+}
+
+extension CLIValue: Codable {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Int.self) {
+            self = .int(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .double(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([CLIValue].self) {
+            self = .array(value)
+        } else if let value = try? container.decode([String: CLIValue].self) {
+            self = .object(value)
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unsupported CLI value")
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null: try container.encodeNil()
+        case .bool(let value): try container.encode(value)
+        case .int(let value): try container.encode(value)
+        case .double(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        }
+    }
+}
+
+struct CLIErrorBody: Codable, Equatable {
+    var code: CLIErrorCode
+    var message: String
+}
+
+struct CLIRequest: Codable, Equatable {
+    var id: String
+    var args: [String: CLIValue]
+    var confirm: Bool
+
+    init(id: String, args: [String: CLIValue] = [:], confirm: Bool = false) {
+        self.id = id
+        self.args = args
+        self.confirm = confirm
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        args = try container.decodeIfPresent([String: CLIValue].self, forKey: .args) ?? [:]
+        confirm = try container.decodeIfPresent(Bool.self, forKey: .confirm) ?? false
+    }
+}
+
+struct CLIResponse: Codable, Equatable {
+    var ok: Bool
+    var id: String
+    var data: CLIValue?
+    var error: CLIErrorBody?
+
+    static func success(_ id: String, _ data: CLIValue = .object([:])) -> CLIResponse {
+        CLIResponse(ok: true, id: id, data: data, error: nil)
+    }
+
+    static func failure(_ id: String, _ code: CLIErrorCode, _ message: String) -> CLIResponse {
+        CLIResponse(ok: false, id: id, data: nil, error: CLIErrorBody(code: code, message: message))
+    }
+
+    var exitCode: Int32 { error?.code.exitCode ?? 0 }
+}
+
+enum CLICodec {
+    static func encode(_ value: some Encodable) -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return (try? encoder.encode(value)) ?? Data()
+    }
+
+    static func responseLine(_ response: CLIResponse) -> String {
+        let data = encode(response)
+        guard !data.isEmpty else {
+            return "{\"error\":{\"code\":\"failed\",\"message\":\"Could not encode the response.\"},\"id\":\"\",\"ok\":false}"
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func decodeRequest(_ data: Data) -> CLIRequest? {
+        try? JSONDecoder().decode(CLIRequest.self, from: data)
+    }
+
+    static func decodeResponse(_ data: Data) -> CLIResponse? {
+        try? JSONDecoder().decode(CLIResponse.self, from: data)
+    }
+
+    static func catalog() -> CLIValue {
+        let commands = CLICommandID.allCases.map { id -> CLIValue in
+            let spec = id.spec
+            return .object([
+                "arguments": .string(spec.arguments),
+                "confirmation": .string(spec.confirmation.rawValue),
+                "features": .array(spec.features.map { .string($0) }),
+                "id": .string(id.rawValue),
+                "kind": .string(spec.kind.rawValue),
+                "match": .string(spec.match.rawValue),
+                "summary": .string(spec.summary),
+            ])
+        }
+        return .object([
+            "commands": .array(commands),
+            "protocol": .int(CLIProtocolInfo.version),
+        ])
+    }
+}
+
+enum CLISocket {
+    static let fileName = "cli.sock"
+    static let knownBundleIDs = ["com.mtm.app", "com.mtm.app.dev"]
+    static let maxMessageBytes = 256 * 1024
+
+    static func fileURL(bundleID: String) -> URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                  in: .userDomainMask).first else { return nil }
+        return base.appendingPathComponent(bundleID, isDirectory: true)
+            .appendingPathComponent(fileName, isDirectory: false)
+    }
+
+    /// `nil` when `path` cannot fit in `sockaddr_un`, including the terminator.
+    static func prepareAddress(_ path: String) -> sockaddr_un? {
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(path.utf8)
+        let capacity = MemoryLayout.size(ofValue: address.sun_path)
+        guard bytes.count < capacity else { return nil }
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            guard let base = buffer.baseAddress else { return }
+            bytes.withUnsafeBytes { source in
+                guard let raw = source.baseAddress else { return }
+                base.copyMemory(from: raw, byteCount: bytes.count)
+            }
+        }
+        return address
+    }
+}
+
+enum CLIPeer {
+    static func accept(peerUID: uid_t, currentUID: uid_t) -> Bool {
+        peerUID == currentUID
+    }
+}
+
+struct CLIInvocation: Equatable {
+    var command: CLICommandID?
+    var args: [String: CLIValue]
+    var confirm: Bool
+    var bundleID: String?
+    var socketPath: String?
+    var help: Bool
+    var error: String?
+
+    static func parse(_ arguments: [String]) -> CLIInvocation {
+        var invocation = CLIInvocation(command: nil, args: [:], confirm: false,
+                                       bundleID: nil, socketPath: nil, help: false, error: nil)
+        var index = 0
+        while index < arguments.count {
+            let argument = arguments[index]
+            if argument == "--yes" || argument == "--confirm" {
+                invocation.confirm = true
+            } else if argument == "--help" || argument == "-h" || argument == "help" {
+                invocation.help = true
+            } else if argument.hasPrefix("--bundle-id=") {
+                invocation.bundleID = String(argument.dropFirst("--bundle-id=".count))
+            } else if argument == "--bundle-id" {
+                index += 1
+                guard index < arguments.count else {
+                    invocation.error = "Missing the bundle id."
+                    return invocation
+                }
+                invocation.bundleID = arguments[index]
+            } else if argument.hasPrefix("--socket=") {
+                invocation.socketPath = String(argument.dropFirst("--socket=".count))
+            } else if argument == "--socket" {
+                index += 1
+                guard index < arguments.count else {
+                    invocation.error = "Missing the socket path."
+                    return invocation
+                }
+                invocation.socketPath = arguments[index]
+            } else if argument.contains("="), !argument.hasPrefix("-") {
+                let parts = argument.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                let key = String(parts[0])
+                let raw = parts.count > 1 ? String(parts[1]) : ""
+                guard !key.isEmpty else {
+                    invocation.error = "Missing an argument name."
+                    return invocation
+                }
+                invocation.args[key] = Self.value(raw)
+            } else if argument.hasPrefix("-") {
+                invocation.error = "Unknown option \(argument)."
+                return invocation
+            } else if invocation.command == nil {
+                guard let command = CLICommandID(rawValue: argument) else {
+                    invocation.error = "Unknown command \(argument)."
+                    return invocation
+                }
+                invocation.command = command
+            } else {
+                invocation.error = "Unexpected argument \(argument)."
+                return invocation
+            }
+            index += 1
+        }
+        if !invocation.help, invocation.command == nil, invocation.error == nil {
+            invocation.error = "Name a command. Run mtm help for the catalog."
+        }
+        return invocation
+    }
+
+    private static func value(_ raw: String) -> CLIValue {
+        switch raw.lowercased() {
+        case "true", "yes", "on": return .bool(true)
+        case "false", "no", "off": return .bool(false)
+        default: break
+        }
+        if let integer = Int(raw) { return .int(integer) }
+        return .string(raw)
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-CLI-004",
+  "name": "CLI 打开界面与破坏性命令",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "allowed_scope": [
+    "open.* 只打开现有界面并立即返回",
+    "结束进程、清空废纸篓、重启关机注销、风扇、重启 MTM、开始录屏和读出剪贴板正文必须带本次 --yes",
+    "睡眠不需要 --yes",
+    "卸载应用和清理删除在确认后仍返回 not_headless，不新增无人值守删除"
+  ],
+  "out_of_scope": [
+    "把打开界面说成任务已完成",
+    "记住一次确认后的永久授权",
+    "绕过卸载复核直接删应用",
+    "指定区域截图或 OCR"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "结束进程对受保护进程的现有拒绝"
+  ],
+  "must_reject": [
+    "没有 --yes 的破坏性命令",
+    "确认后仍直接删除应用或清理文件"
+  ],
+  "acceptance_criteria": [
+    "不带 --yes 的破坏性命令退出码为 5",
+    "带 --yes 的 app.uninstall 和 cleaner.delete 退出码为 6",
+    "open 的结果含 opened，且不返回文件或识别文本"
+  ],
+  "stop_conditions": [
+    "若确认标志会被存成以后都允许，停止",
+    "若卸载命令开始直接删文件，停止"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "notes": "运行态只验证缺少 --yes 时拒绝，不真正结束进程、清空废纸篓、关机或重启。冻结基线仍是 752660e。"
+}

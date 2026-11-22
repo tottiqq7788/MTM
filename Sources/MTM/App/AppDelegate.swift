@@ -166,6 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // One binding per feature: only available features are touched, so a
         // feature switched off in the hub never even instantiates here.
         FeatureRuntime.shared.syncAtLaunch()
+        CLIServer.shared.start()
         TottiKeyService.shared.syncWithPreferences()
         KeyMappingService.shared.syncWithPreferences()
         if AppFeature.monitorPower.isAvailable, PowerSampler.hasInternalBattery {
@@ -297,6 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        CLIServer.shared.stop()
         isTerminating = true
         CommandBarService.shared.restoreBorrowedInputSource()
         if AppFeature.notch.isAvailable { NotchService.shared.stop(restoreCapture: false) }

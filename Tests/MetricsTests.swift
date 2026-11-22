@@ -138,6 +138,7 @@ struct MetricsTests {
                 MenuPanelSectionGateContract.run(suite)
                 FinderActionsTests.run(suite)
             }),
+            ("cli", { CLITests.run(suite) }),
             ("shortcut-clearing", { ShortcutClearingTests.run(suite) }),
             ("utilities", {
                 UtilitiesFeatureTests.run(suite)

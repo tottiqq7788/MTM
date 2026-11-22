@@ -1,0 +1,33 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-CLI-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-CLI-001",
+  "allowed_scope": [
+    "在正在运行的 MTM 内监听仅本用户可连的本机套接字",
+    "提供 ping、capabilities、feature.list 和 permission.status",
+    "客户端 mtm 只转发 JSON，不持有功能权限",
+    "协议、退出码和对端 uid 的单元测试"
+  ],
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "功能中心的安装状态",
+    "每个源文件既有的 SPDX 与版权行"
+  ],
+  "must_reject": [
+    "其他用户的连接",
+    "CLI 进程自己申请辅助功能或屏幕录制",
+    "未安装功能被 CLI 实例化"
+  ],
+  "required_evidence": ["static", "unit"],
+  "stop_conditions": [
+    "若必须给 CLI 单独的隐私权限才能编译，停止",
+    "若套接字需要监听网络，停止"
+  ],
+  "notes": "用户于 2026-11-22 要求实现已批准的 CLI 计划。本包只覆盖只读发现；动作、查询和破坏性命令分别见 CLI-002、CLI-003、CLI-004。"
+}

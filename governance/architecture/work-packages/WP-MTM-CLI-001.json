@@ -1,0 +1,44 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-CLI-001",
+  "name": "CLI 只读总线",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-004"],
+  "allowed_scope": [
+    "在正在运行的 MTM 内监听仅本用户可连的本机套接字",
+    "提供 ping、capabilities、feature.list 和 permission.status",
+    "客户端 mtm 只转发 JSON，不持有功能权限",
+    "协议、退出码和对端 uid 的单元测试"
+  ],
+  "out_of_scope": [
+    "自动启动 MTM",
+    "监听 TCP",
+    "为未安装功能创建服务",
+    "指定区域的截图、OCR 和长任务"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "功能中心的安装状态",
+    "每个源文件既有的 SPDX 与版权行"
+  ],
+  "must_reject": [
+    "其他用户的连接",
+    "CLI 进程自己申请辅助功能或屏幕录制",
+    "未安装功能被 CLI 实例化"
+  ],
+  "acceptance_criteria": [
+    "mtm ping 在 MTM 运行时返回一行 JSON",
+    "capabilities 列出的命令与注册表一致",
+    "对端 uid 不同则拒绝"
+  ],
+  "stop_conditions": [
+    "若必须给 CLI 单独的隐私权限才能编译，停止",
+    "若套接字需要监听网络，停止"
+  ],
+  "required_evidence": ["static", "unit"],
+  "notes": "用户于 2026-11-22 批准 CLI 计划。冻结基线仍是 752660e；工作树在其后还有未提交改动，本包不追溯那些改动。只读命令与后续命令同一次用户可见提交，因为计划要求一次版本升档。"
+}
