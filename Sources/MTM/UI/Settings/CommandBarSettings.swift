@@ -18,6 +18,7 @@ struct CommandBarSettings: View {
     @AppStorage(DefaultsKey.commandBarHidden) private var hiddenRaw = ""
     @AppStorage(DefaultsKey.commandBarLinks) private var linksData = Data()
     @AppStorage(DefaultsKey.commandBarRowShortcuts) private var rowShortcutsRaw = ""
+    @AppStorage(DefaultsKey.trackpadTapAssignments) private var tapAssignmentsRaw = "{}"
     @AppStorage(DefaultsKey.commandBarFileScopes) private var fileScopesRaw = ""
     @AppStorage(DefaultsKey.commandBarFileIgnores) private var fileIgnoresRaw = ""
     @State private var editing: CommandBarLink?
@@ -271,9 +272,11 @@ struct CommandBarSettings: View {
                 }
                 ForEach(boundRows, id: \.key) { entry in
                     HStack {
-                        Text(entry.alias)
-                            .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.accentColor)
+                        if !entry.alias.isEmpty {
+                            Text(entry.alias)
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Color.accentColor)
+                        }
                         Text(entry.title)
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
@@ -286,9 +289,13 @@ struct CommandBarSettings: View {
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                         }
-                        Button(text.removeButton) { removeRowShortcut(entry.key) }
-                            .buttonStyle(.bordered)
-                            .controlSize(.mini)
+                        TrackpadTapControl(storageKey: TrackpadTapTarget.commandBarKey(entry.key),
+                                           isEnabled: AppFeature.commandBar.isAvailable)
+                        if !entry.alias.isEmpty {
+                            Button(text.removeButton) { removeRowShortcut(entry.key) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                        }
                     }
                 }
             } header: {
@@ -385,9 +392,17 @@ struct CommandBarSettings: View {
     private var links: [CommandBarLink] { CommandBarLinks.decode(linksData) }
 
     private var boundRows: [NamedRow] {
-        CommandBarRowShortcuts.decode(rowShortcutsRaw)
-            .map { NamedRow(key: $0.key, title: title(forKey: $0.key), alias: $0.value.displayString) }
-            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        let shortcuts = CommandBarRowShortcuts.decode(rowShortcutsRaw)
+        let taps = TrackpadTapAssignments.decode(tapAssignmentsRaw)
+        var keys = Set(shortcuts.keys)
+        for key in taps.keys {
+            guard let stableKey = TrackpadTapTarget.commandBarStableKey(in: key), !stableKey.isEmpty else { continue }
+            keys.insert(stableKey)
+        }
+        return keys.map { key in
+            NamedRow(key: key, title: title(forKey: key), alias: shortcuts[key]?.displayString ?? "")
+        }
+        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     private func removeRowShortcut(_ key: String) {

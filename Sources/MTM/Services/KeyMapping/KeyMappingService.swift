@@ -146,6 +146,17 @@ final class KeyMappingService: ObservableObject {
         post(target, down: false, autoRepeat: false)
     }
 
+    /// A tap runs the saved replacement once: the target goes down and comes
+    /// back up. The source key is not required, because the tap is the trigger.
+    func performFromTap(id: UUID) {
+        guard let mapping = KeyMappingStore.load(
+            from: UserDefaults.standard.string(forKey: DefaultsKey.keyMappings)
+        ).first(where: { $0.id == id }) else { return }
+        let target = mapping.target.shortcut
+        guard post(target, down: true, autoRepeat: false) else { return }
+        post(target, down: false, autoRepeat: false)
+    }
+
     /// The mark is the same one a synthesized space uses, so neither this
     /// listener nor the Totti listener treats the posted key as a new press.
     @discardableResult

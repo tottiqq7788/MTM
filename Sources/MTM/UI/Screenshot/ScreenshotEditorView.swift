@@ -1851,27 +1851,6 @@ extension ScreenshotSupport.Tool {
         case .expandCanvas: return "arrow.up.left.and.arrow.down.right"
         }
     }
-
-    func screenshotTitle(_ strings: ScreenshotFeatureStrings) -> String {
-        switch self {
-        case .select: return strings.toolSelect
-        case .arrow: return strings.toolArrow
-        case .line: return strings.toolLine
-        case .rect: return strings.toolRect
-        case .ellipse: return strings.toolEllipse
-        case .freehand: return strings.toolFreehand
-        case .highlight: return strings.toolHighlight
-        case .text: return strings.toolText
-        case .sticker: return strings.toolSticker
-        case .counter: return strings.toolCounter
-        case .pixelate: return strings.toolBlur
-        case .redact: return strings.toolRedact
-        case .crop: return strings.toolCrop
-        case .spotlight: return strings.toolSpotlight
-        case .image: return strings.pastedImage
-        case .expandCanvas: return strings.toolExpandCanvas
-        }
-    }
 }
 
 extension ScreenshotSupport.BlurStyleID {

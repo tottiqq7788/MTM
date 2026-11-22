@@ -2194,6 +2194,13 @@ enum CommandBarFeatureTests {
         pendingApp.cancel()
         suite.expect(pendingApp.take(in: appBindings, isAvailable: true) == nil,
                "suspending shortcuts or running another command cancels a queued app launch")
+        pendingApp.scheduleUnbound("app.bundle.a")
+        suite.expect(pendingApp.take(in: [:], isAvailable: true) == "app.bundle.a",
+               "a tap with no keyboard shortcut still waits for the app catalog")
+        pendingApp.scheduleUnbound("app.bundle.a")
+        pendingApp.schedule("app.bundle.b", in: appBindings)
+        suite.expect(pendingApp.take(in: appBindings, isAvailable: true) == "app.bundle.b",
+               "a later keyboard shortcut replaces a tap that was waiting for the catalog")
         // Cleanup of application shortcuts when an app is removed (issue #2727)
         let rowsKey = "app.bundle.com.rows.Rows"
         let ghosttyKey = "app.bundle.com.ghostty.Ghostty"

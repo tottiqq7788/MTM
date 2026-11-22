@@ -169,6 +169,8 @@ struct WindowLayoutSettings: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if directionalEnabled {
+                        // This records a modifier held together with the arrow keys.
+                        // A tap has no direction, so it is not another way to fire it.
                         ShortcutRecorderButton(shortcut: directionalKeyShortcut,
                                                isEnabled: permissions.accessibility,
                                                waitingTitle: l10n.s.shortcutPressKeys,
@@ -494,6 +496,8 @@ private struct WindowLayoutActionRow: View {
                                        captureAction: save)
                     .frame(width: 108)
                     .disabled(!shortcutEnabled)
+                TrackpadTapControl(storageKey: TrackpadTapTarget.layoutKey(action),
+                                   isEnabled: shortcutEnabled)
                 Button {
                     clear()
                 } label: {
@@ -515,6 +519,7 @@ private struct WindowLayoutActionRow: View {
                 }
                 .disabled(!shortcutEnabled || shortcut == action.defaultShortcut)
             }
+            TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.layoutKey(action))
             if let errorText {
                 Text(errorText)
                     .font(.caption)

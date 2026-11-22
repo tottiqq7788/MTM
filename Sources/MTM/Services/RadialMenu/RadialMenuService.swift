@@ -338,6 +338,36 @@ final class RadialMenuService: ObservableObject {
         beginSession(for: profile, hold: false)
     }
 
+    /// A tap bound to one profile. Opens that wheel, or closes it when it is
+    /// already the wheel on screen. A tap is not a held key, so the session
+    /// stays up the way a press-to-open shortcut does.
+    func toggleProfileFromTap(_ id: UUID) {
+        let defaults = UserDefaults.standard
+        guard AppFeature.radialMenu.isAvailable,
+              defaults.bool(forKey: DefaultsKey.radialMenuEnabled),
+              let profile = RadialMenuSupport.decodeProfiles(
+                  defaults.data(forKey: DefaultsKey.radialMenuProfiles), defaults: defaults
+              ).first(where: { $0.id == id }) else { return }
+        if sessionActive {
+            let sameWheel = activeProfile?.id == profile.id
+            endSession()
+            if sameWheel { return }
+        }
+        beginSession(for: profile, hold: false)
+    }
+
+    /// A tap bound to a shortcut slice. Posts the keys that slice would post.
+    func performShortcutItemFromTap(_ id: UUID) {
+        let defaults = UserDefaults.standard
+        guard AppFeature.radialMenu.isAvailable,
+              defaults.bool(forKey: DefaultsKey.radialMenuEnabled) else { return }
+        let profiles = RadialMenuSupport.decodeProfiles(
+            defaults.data(forKey: DefaultsKey.radialMenuProfiles), defaults: defaults)
+        guard let item = RadialMenuSupport.shortcutItem(id: id, in: profiles),
+              let shortcut = GlobalShortcut(storageValue: item.payload) else { return }
+        Self.postShortcut(shortcut)
+    }
+
     /// The shortcut row's tap. The wheel's own four-finger switch is separate
     /// and stays quiet while a shortcut row owns that finger count.
     func toggleFromShortcutGesture() {

@@ -225,6 +225,14 @@ final class ScreenshotService: ObservableObject {
         return true
     }
 
+    /// Selects the tool in the editor that has the keyboard, or the last open
+    /// editor when none does. A tap with no editor open has nowhere to land.
+    func selectEditorToolFromTap(_ tool: ScreenshotSupport.Tool) {
+        let visible = editors.filter(\.canAcceptToolTap)
+        let editor = visible.first(where: \.isKeyEditor) ?? visible.last
+        editor?.selectToolFromTap(tool)
+    }
+
     func captureFullScreen() {
         let chooser = ScreenCaptureService.shared
         guard !finishScrollingCaptureIfActive(), !chooser.cancelCountdownIfActive(),

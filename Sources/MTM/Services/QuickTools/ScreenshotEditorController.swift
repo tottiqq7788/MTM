@@ -1380,6 +1380,17 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate {
     private var scrollMonitor: Any?
     private var pointerMonitor: Any?
 
+    var canAcceptToolTap: Bool { window?.isVisible == true }
+
+    var isKeyEditor: Bool { window?.isKeyWindow == true }
+
+    /// The same tool change the editor's own shortcut makes, without requiring
+    /// the editor window to be the one that received a key.
+    func selectToolFromTap(_ tool: ScreenshotSupport.Tool) {
+        guard tool != .image, canAcceptToolTap else { return }
+        model.tool = tool
+    }
+
     var protectedWindowIDs: Set<CGWindowID> {
         guard let window, window.isVisible, window.windowNumber > 0 else { return [] }
         return [CGWindowID(window.windowNumber)]

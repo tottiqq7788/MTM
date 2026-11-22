@@ -561,6 +561,18 @@ final class MouseButtonShortcutService: ObservableObject {
         )
     }
 
+    /// A tap types the shortcut this button is set to. The feature switch is
+    /// the same one that lets the button itself type.
+    func performFromTap(button: Int64) {
+        let defaults = UserDefaults.standard
+        guard AppFeature.mouseButtonShortcuts.isAvailable,
+              defaults.bool(forKey: DefaultsKey.mouseButtonShortcutsEnabled) else { return }
+        let decoded = MouseButtonShortcutSupport.decode(
+            defaults.dictionary(forKey: DefaultsKey.mouseButtonShortcuts) as? [String: String])
+        guard let shortcut = decoded[button] else { return }
+        post(shortcut)
+    }
+
     /// The shortcut goes out as a virtual key plus the flags a real press of
     /// it carries, nothing more. No keyboardSetUnicodeString: a forced
     /// character string on a shortcut event breaks menu key equivalent

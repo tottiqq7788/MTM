@@ -32,18 +32,34 @@ enum CommandBarRowShortcuts {
     /// A cold catalog may arrive after the person changed their shortcut.
     /// Only the latest request, with its original binding still intact, runs.
     struct PendingAppLaunch {
-        private var pending: (key: String, shortcut: GlobalShortcut)?
+        private enum Request {
+            case shortcut(key: String, shortcut: GlobalShortcut)
+            case unbound(String)
+        }
+
+        private var pending: Request?
 
         mutating func schedule(_ key: String, in shortcuts: [String: GlobalShortcut]) {
-            pending = shortcuts[key].map { (key, $0) }
+            pending = shortcuts[key].map { .shortcut(key: key, shortcut: $0) }
+        }
+
+        /// A tap can open an app before its catalog exists, even when that
+        /// row has no keyboard shortcut to compare later.
+        mutating func scheduleUnbound(_ key: String) {
+            pending = .unbound(key)
         }
 
         mutating func cancel() { pending = nil }
 
         mutating func take(in shortcuts: [String: GlobalShortcut], isAvailable: Bool) -> String? {
             defer { pending = nil }
-            guard isAvailable, let pending, shortcuts[pending.key] == pending.shortcut else { return nil }
-            return pending.key
+            guard isAvailable, let pending else { return nil }
+            switch pending {
+            case .shortcut(let key, let shortcut):
+                return shortcuts[key] == shortcut ? key : nil
+            case .unbound(let key):
+                return key
+            }
         }
     }
 

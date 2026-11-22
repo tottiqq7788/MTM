@@ -38,6 +38,32 @@ enum TrackpadTapTests {
                      "a duplicate, an unknown row and a two-finger value are dropped")
         suite.expect(TrackpadTapAssignments.decode("not json").isEmpty,
                      "an unreadable preference means no tap is bound")
+
+        let leftHalf = TrackpadTapTarget.layoutKey(.leftHalf)
+        let profile = TrackpadTapTarget.radialProfileKey(UUID())
+        let command = TrackpadTapTarget.commandBarKey("app.bundle.example")
+        map = TrackpadTapAssignments.setting(.four, for: leftHalf, in: map)
+        suite.expect(map[leftHalf] == .four && map[blackout] == nil,
+                     "a window-layout tap takes the finger count from a shortcut role")
+        let extended = TrackpadTapAssignments.encode(
+            TrackpadTapAssignments.setting(.three, for: profile, in: [leftHalf: .five, command: .four]))
+        let roundTrip = TrackpadTapAssignments.decode(extended)
+        suite.expect(roundTrip[leftHalf] == .five && roundTrip[profile] == .three && roundTrip[command] == .four,
+                     "layout, radial-menu and command-bar taps round-trip")
+        let rejected = """
+        {"\(leftHalf)":5,"layout:nope":3,"mouse:1":4,"mouse:3":3,"editor:image":5,"editor:arrow":4,"cb:":3}
+        """
+        let kept = TrackpadTapAssignments.decode(rejected)
+        suite.expect(kept == [leftHalf: .five, TrackpadTapTarget.mouseKey(3): .three,
+                              TrackpadTapTarget.editorKey(.arrow): .four],
+                     "unknown layout, unmappable mouse buttons, the image tool and an empty command-bar key are dropped")
+        suite.expect(TrackpadTapTarget.feature(of: leftHalf) == .windowLayout
+                     && TrackpadTapTarget.feature(of: profile) == .radialMenu
+                     && TrackpadTapTarget.feature(of: command) == .commandBar
+                     && TrackpadTapTarget.feature(of: blackout) == .cleaningMode,
+                     "a tap key still names the feature whose settings should find it")
+        suite.expect(TrackpadTapAssignments.ownerTitle(for: leftHalf, language: .zhHans) != nil,
+                     "a window-layout tap can name the action that holds it")
     }
 
     private static func recognizer(_ suite: TestSuite) {
@@ -94,6 +120,12 @@ enum TrackpadTapTests {
         let other = TrackpadTapAssignments.searchTitles(for: .shelf, language: .zhHans, raw: raw)
         suite.expect(!other.contains("三指轻点"),
                      "a tap is not a search word of a row that does not hold it")
+        let layoutRaw = TrackpadTapAssignments.encode([
+            TrackpadTapTarget.layoutKey(.rightHalf): .four,
+        ])
+        suite.expect(TrackpadTapAssignments.searchTitles(for: .windowLayout, language: .zhHans, raw: layoutRaw)
+                        .contains("四指轻点"),
+                     "a window-layout tap is a search word of window layout")
         let unbound = TrackpadTapAssignments.searchTitles(for: .cleaningMode, language: .zhHans, raw: "{}")
         suite.expect(unbound.contains("三指轻点") && unbound.contains("触控"),
                      "with nothing bound, the blackout row still matches the tap names")

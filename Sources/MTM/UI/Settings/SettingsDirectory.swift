@@ -611,7 +611,9 @@ enum SettingsDirectory {
                                       keywords: [FeatureStrings.commandBar(language).openButton,
                                                  FeatureStrings.commandBar(language).searchPlaceholder,
                                                  FeatureStrings.commandBar(language).appCenterTitle,
-                                                 FeatureStrings.commandBar(language).appAliasLabel]),
+                                                 FeatureStrings.commandBar(language).appAliasLabel]
+                                          + TrackpadTapAssignments.searchTitles(
+                                              for: .commandBar, language: language)),
                 SettingsDirectoryItem(page: .quickTools, title: s.quickToolsTab, icon: "wand.and.rays",
                                        featureKeywords: [
                                         (.quickLauncher, [s.launcherName]),
@@ -664,7 +666,8 @@ enum SettingsDirectory {
                                           FeatureStrings.keyMapping(language).searchArrow,
                                           "Totti",
                                           "totti+J",
-                                      ]),
+                                      ] + TrackpadTapAssignments.boundGestureNames(
+                                          prefix: TrackpadTapTarget.keyMappingPrefix, language: language)),
                 SettingsDirectoryItem(page: .textSnippets,
                                       title: FeatureStrings.snippets(language).pageTitle,
                                       icon: "text.append",
@@ -679,7 +682,9 @@ enum SettingsDirectory {
                                                  FeatureStrings.radialMenu(language).kindApp,
                                                  FeatureStrings.radialMenu(language).kindMedia,
                                                  FeatureStrings.radialMenu(language).kindSubmenu,
-                                                 FeatureStrings.radialMenu(language).mouseTriggerRequirement]),
+                                                 FeatureStrings.radialMenu(language).mouseTriggerRequirement]
+                                          + TrackpadTapAssignments.searchTitles(
+                                              for: .radialMenu, language: language)),
             ]),
             (categories.app, [
                 SettingsDirectoryItem(page: .shortcuts, title: s.shortcutsPageTitle, icon: "command",

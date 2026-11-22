@@ -14,6 +14,13 @@
       "status": "approved",
       "statement": "菜单栏的访达分区只放新建、复制路径、跳转到剪贴板路径和显示隐藏文件，不放剪切或重命名开关。功能页的「剪贴板」只收访达以外的复制与粘贴：剪贴板历史、粘贴为纯文本、清理 URL。访达窗口里的操作和文件类工具归到「访达与文件」：访达类是访达、剪切和粘贴、重命名；文件类是暂存架和媒体。磁盘映像安装归到工具。新的访达功能不进入首次启动预设。⌘Q 默认关闭；打开后只在访达位于前台且按下单独的 ⌘Q 时关闭全部窗口并隐藏访达，不退出进程。新建不覆盖已有文件；docx、xlsx、pptx 和 pdf 必须是能打开的最小文档。复制出去的路径是原始绝对路径。",
       "source_refs": ["user-instruction-2026-11-19"]
+    },
+    {
+      "id": "L0-MTM-003",
+      "name": "快捷键触发都能改用触控轻点",
+      "status": "approved",
+      "statement": "每一处用来触发一个动作的快捷键设置，旁边都能选择三指、四指或五指轻点，轻点执行该快捷键本来会执行的动作，而不是模拟那组按键。同一次轻点全局只属于一个动作。已经保存的全局角色分配继续用原来的存储键。窗口方向移动记录的是按住后配合方向键的修饰键，不是一次触发，不设轻点。径向菜单原有的「用四指轻点打开」仍然有效；某个快捷键行占用同一指数量时，该行优先。",
+      "source_refs": ["user-instruction-2026-11-22"]
     }
   ],
   "l1_responsibilities": [
@@ -31,6 +38,14 @@
       "status": "approved",
       "responsibility": "把剪贴板、访达类和文件类分到对应的功能组和设置侧栏，并让访达分区只执行常用动作。⌘Q 在开关打开且访达位于前台时关窗并隐藏，不退出进程。",
       "l0_refs": ["L0-MTM-002"],
+      "owners": ["implementation_owner"]
+    },
+    {
+      "id": "L1-MTM-003",
+      "name": "触控轻点与快捷键触发对齐",
+      "status": "approved",
+      "responsibility": "凡是设置里用来触发动作的快捷键，都提供三指、四指、五指轻点，并在轻点时执行该动作。一个指数量只绑定一个动作。按住才生效的窗口方向修饰键除外。",
+      "l0_refs": ["L0-MTM-003"],
       "owners": ["implementation_owner"]
     }
   ],
@@ -61,6 +76,25 @@
         "Sources/MTM/UI/MenuPanel/MenuPanelView.swift",
         "Sources/MTM/UI/Settings/SettingsDirectory.swift",
         "Sources/MTM/UI/Settings/FeatureVisibilitySupport.swift"
+      ]
+    },
+    {
+      "id": "L2-MTM-003",
+      "name": "快捷键行与触控轻点",
+      "status": "approved",
+      "l1_refs": ["L1-MTM-003"],
+      "selectors": [
+        "Sources/MTM/Services/Trackpad/TrackpadTap.swift",
+        "Sources/MTM/Services/Trackpad/TrackpadTapMonitor.swift",
+        "Sources/MTM/UI/ShortcutRecorderButton.swift",
+        "Sources/MTM/UI/Settings/WindowLayoutSettings.swift",
+        "Sources/MTM/UI/Settings/ShortcutsSettings.swift",
+        "Sources/MTM/UI/Settings/RadialMenuSettings.swift",
+        "Sources/MTM/UI/Settings/CutPasteSettings.swift",
+        "Sources/MTM/UI/Settings/CommandBarAppShortcutsView.swift",
+        "Sources/MTM/UI/Settings/KeyMappingSettings.swift",
+        "Sources/MTM/UI/Settings/MouseButtonSettings.swift",
+        "Sources/MTM/UI/Screenshot/ScreenshotToolOrderControls.swift"
       ]
     }
   ]

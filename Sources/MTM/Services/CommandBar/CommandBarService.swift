@@ -868,16 +868,28 @@ final class CommandBarService: ObservableObject {
         if refused != refusedRowShortcutKeys { refusedRowShortcutKeys = refused }
     }
 
+    /// A tap runs the row the shortcut would run. The row does not need a
+    /// keyboard shortcut of its own; the tap is enough to name it.
+    func performRowFromTap(stableKey: String) {
+        runRow(withStableKey: stableKey, requiresShortcut: false)
+    }
+
     /// Runs a row from its own combination, with no bar involved. Runnable
     /// closures are rebuilt from current state before the shortcut uses them.
-    private func runRow(withStableKey key: String, refreshAppsIfMissing: Bool = true) {
+    private func runRow(withStableKey key: String, refreshAppsIfMissing: Bool = true,
+                        requiresShortcut: Bool = true) {
         pendingAppShortcut.cancel()
-        guard AppFeature.commandBar.isAvailable, rowShortcuts[key] != nil else { return }
+        guard AppFeature.commandBar.isAvailable else { return }
+        if requiresShortcut, rowShortcuts[key] == nil { return }
         guard let entry = freshFullEntry(forStableKey: key) else {
             // An app shortcut also works before the bar has ever opened this
             // session. Scan on demand, then retry once without presenting it.
             if refreshAppsIfMissing, CommandBarPreferences.source(ofRowID: key) == .apps {
-                pendingAppShortcut.schedule(key, in: rowShortcuts)
+                if requiresShortcut {
+                    pendingAppShortcut.schedule(key, in: rowShortcuts)
+                } else {
+                    pendingAppShortcut.scheduleUnbound(key)
+                }
                 loadAppsIfNeeded(for: presentationID)
                 return
             }
@@ -2464,10 +2476,13 @@ final class CommandBarService: ObservableObject {
     /// the bar was closed, or while the feature was switched off.
     func hasStoredApplicationState(bundleID: String) -> Bool {
         let keys = CommandBarRowShortcuts.applicationStableKeys(bundleIDs: [bundleID], paths: [])
+        let taps = TrackpadTapAssignments.decode(
+            UserDefaults.standard.string(forKey: DefaultsKey.trackpadTapAssignments) ?? "{}")
         return !keys.isDisjoint(with: rowShortcuts.keys)
             || !keys.isDisjoint(with: storedAliases.keys)
             || !keys.isDisjoint(with: storedPins)
             || !keys.isDisjoint(with: storedHiddenKeys)
+            || keys.contains { taps[TrackpadTapTarget.commandBarKey($0)] != nil }
     }
 
     /// A removed path loses its own state; the bundle-wide choices stay until
@@ -2509,6 +2524,16 @@ final class CommandBarService: ObservableObject {
         if nextHidden.count != currentHidden.count {
             UserDefaults.standard.set(CommandBarPreferences.encodeHidden(nextHidden),
                                       forKey: DefaultsKey.commandBarHidden)
+        }
+
+        let tapRaw = UserDefaults.standard.string(forKey: DefaultsKey.trackpadTapAssignments) ?? "{}"
+        var taps = TrackpadTapAssignments.decode(tapRaw)
+        let dropping = targetKeys.map(TrackpadTapTarget.commandBarKey)
+        if taps.keys.contains(where: { dropping.contains($0) }) {
+            for key in dropping { taps[key] = nil }
+            UserDefaults.standard.set(TrackpadTapAssignments.encode(taps),
+                                      forKey: DefaultsKey.trackpadTapAssignments)
+            TrackpadTapAssignments.storedDidChange()
         }
 
         var usage = CommandBarUsage.decode(
@@ -2979,7 +3004,8 @@ final class CommandBarService: ObservableObject {
                 if !unchanged { self.rebuildRunningEntries() }
                 if let key = self.pendingAppShortcut.take(in: self.rowShortcuts,
                                                           isAvailable: AppFeature.commandBar.isAvailable) {
-                    self.runRow(withStableKey: key, refreshAppsIfMissing: false)
+                    self.runRow(withStableKey: key, refreshAppsIfMissing: false,
+                                requiresShortcut: self.rowShortcuts[key] != nil)
                 }
                 guard !unchanged,
                       self.presentationLifecycle.acceptsSharedCacheCompletion(

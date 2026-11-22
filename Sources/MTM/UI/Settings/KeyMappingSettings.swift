@@ -10,6 +10,7 @@ struct KeyMappingSettings: View {
     @ObservedObject private var service = KeyMappingService.shared
     @AppStorage(DefaultsKey.keyMappings) private var stored = "[]"
     @State private var creating = false
+    @State private var newMappingID = UUID()
     @State private var editing: KeyMapping?
 
     private var text: KeyMappingStrings { FeatureStrings.keyMapping(l10n.language) }
@@ -46,6 +47,7 @@ struct KeyMappingSettings: View {
                     .buttonStyle(.plain)
                 }
                 Button {
+                    newMappingID = UUID()
                     creating = true
                 } label: {
                     Label(text.addButton, systemImage: "plus")
@@ -77,7 +79,7 @@ struct KeyMappingSettings: View {
         }
         .formStyle(.grouped)
         .sheet(isPresented: $creating) {
-            KeyMappingEditor(text: text, draft: KeyMappingDraft(), isNew: true) { draft in
+            KeyMappingEditor(text: text, draft: KeyMappingDraft(id: newMappingID), isNew: true) { draft in
                 commit(draft)
             }
         }
@@ -103,12 +105,14 @@ struct KeyMappingSettings: View {
         case .success(let next):
             stored = KeyMappingStore.encode(next)
             KeyMappingService.shared.syncWithPreferences()
+            TrackpadTapMonitor.refresh()
             return nil
         }
     }
 
     private func remove(_ id: UUID) {
         stored = KeyMappingStore.encode(KeyMappingStore.deleting(id, from: mappings))
+        TrackpadTapAssignments.removeStored(TrackpadTapTarget.keyMappingKey(id))
         KeyMappingService.shared.syncWithPreferences()
     }
 }
@@ -126,6 +130,7 @@ private struct KeyMappingEditor: View {
     @State private var source: GlobalShortcut?
     @State private var target: GlobalShortcut?
     @State private var failure: KeyMappingFailure?
+    @State private var committed = false
 
     init(text: KeyMappingStrings, draft: KeyMappingDraft, isNew: Bool,
          onDelete: (() -> Void)? = nil,
@@ -154,7 +159,8 @@ private struct KeyMappingEditor: View {
                 TextField(text.nameLabel, text: $name, prompt: Text(text.namePlaceholder))
                     .onChange(of: name) { _, _ in failure = nil }
                 recorder(text.sourceLabel, shortcut: source, empty: text.sourceEmpty,
-                        caption: text.sourceCaption, rejectBareSpace: true) {
+                        caption: text.sourceCaption, rejectBareSpace: true,
+                        tapKey: draftID.map(TrackpadTapTarget.keyMappingKey)) {
                     source = $0
                 } clear: {
                     source = nil
@@ -190,14 +196,20 @@ private struct KeyMappingEditor: View {
         }
         .padding(18)
         .frame(width: 440)
+        .onDisappear {
+            guard isNew, !committed, let draftID else { return }
+            TrackpadTapAssignments.removeStored(TrackpadTapTarget.keyMappingKey(draftID))
+        }
     }
 
     private func recorder(_ title: String, shortcut: GlobalShortcut?, empty: String, caption: String,
                           rejectBareSpace: Bool,
+                          tapKey: String? = nil,
                           capture: @escaping (GlobalShortcut) -> Void,
                           clear: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
+            HStack(alignment: .center, spacing: 8) {
             ShortcutRecorderButton(
                 shortcut: shortcut ?? GlobalShortcut(keyCode: Int64(kVK_ANSI_A), modifiers: []),
                 isEnabled: true,
@@ -218,6 +230,13 @@ private struct KeyMappingEditor: View {
                     failure = nil
                 }
             )
+            if let tapKey {
+                TrackpadTapControl(storageKey: tapKey)
+            }
+            }
+            if let tapKey {
+                TrackpadTapPermissionNote(storageKey: tapKey)
+            }
             Text(caption)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -230,6 +249,7 @@ private struct KeyMappingEditor: View {
             self.failure = failure
             return
         }
+        committed = true
         dismiss()
     }
 }

@@ -11,6 +11,7 @@ struct CommandBarAppShortcutsView: View {
     @AppStorage(DefaultsKey.commandBarRowShortcuts) private var shortcutsRaw = ""
     @AppStorage(DefaultsKey.commandBarAliases) private var aliasesRaw = ""
     @AppStorage(DefaultsKey.commandBarPins) private var pinsRaw = ""
+    @AppStorage(DefaultsKey.trackpadTapAssignments) private var tapAssignmentsRaw = "{}"
     @State private var query = ""
     @State private var filter = AppFilter.all
     @State private var message: String?
@@ -24,7 +25,8 @@ struct CommandBarAppShortcutsView: View {
         let shortcuts = CommandBarRowShortcuts.decode(shortcutsRaw)
         let aliases = CommandBarPreferences.decodeAliases(aliasesRaw)
         let pins = Set(CommandBarPreferences.decodePins(pinsRaw))
-        let apps = visibleApps(shortcuts: shortcuts, aliases: aliases, pins: pins)
+        let apps = visibleApps(shortcuts: shortcuts, aliases: aliases, pins: pins,
+                               taps: TrackpadTapAssignments.decode(tapAssignmentsRaw))
 
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
@@ -157,7 +159,7 @@ struct CommandBarAppShortcutsView: View {
     }
 
     private func visibleApps(shortcuts: [String: GlobalShortcut], aliases: [String: String],
-                             pins: Set<String>) -> [CommandBarEntry] {
+                             pins: Set<String>, taps: [String: TrackpadTapGesture]) -> [CommandBarEntry] {
         let query = CommandBarSearch.normalized(query)
         // Several installed copies share one durable binding. Show that
         // binding once, using the same last entry the service launches.
@@ -167,7 +169,8 @@ struct CommandBarAppShortcutsView: View {
         let visible = unique.map { candidates[$0] }.filter { entry in
             let included = filter == .all
                 || (filter == .pinned && pins.contains(entry.stableKey))
-                || (filter == .shortcuts && shortcuts[entry.stableKey] != nil)
+                || (filter == .shortcuts && (shortcuts[entry.stableKey] != nil
+                    || taps[TrackpadTapTarget.commandBarKey(entry.stableKey)] != nil))
             return included && (query.isEmpty || CommandBarSearch.normalized(
                 "\(entry.title) \(entry.keywords) \(aliases[entry.stableKey] ?? "")").contains(query))
         }
@@ -178,6 +181,7 @@ struct CommandBarAppShortcutsView: View {
     }
 
     private func shortcutField(for entry: CommandBarEntry, shortcut: GlobalShortcut?) -> some View {
+        VStack(alignment: .trailing, spacing: 4) {
         HStack(spacing: 4) {
             ShortcutRecorderButton(
                 shortcut: shortcut ?? .commandBarDefault,
@@ -191,6 +195,8 @@ struct CommandBarAppShortcutsView: View {
                 captureAction: { record($0, for: entry) })
                 .frame(width: 140)
                 .accessibilityLabel("\(entry.title): \(text.appShortcutLabel)")
+            TrackpadTapControl(storageKey: TrackpadTapTarget.commandBarKey(entry.stableKey),
+                               isEnabled: AppFeature.commandBar.isAvailable)
             if service.refusedRowShortcutKeys.contains(entry.stableKey) {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
@@ -205,6 +211,8 @@ struct CommandBarAppShortcutsView: View {
                 .help(text.actionShortcutRemove)
                 .accessibilityLabel("\(entry.title): \(text.actionShortcutRemove)")
             }
+        }
+        TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.commandBarKey(entry.stableKey))
         }
     }
 

@@ -417,6 +417,7 @@ private struct CentralWindowLayoutShortcutRow: View {
                             captureAction: save
                         )
                         .frame(width: 108)
+                        TrackpadTapControl(storageKey: TrackpadTapTarget.layoutKey(action))
                         Button {
                             clear()
                         } label: {
@@ -446,6 +447,7 @@ private struct CentralWindowLayoutShortcutRow: View {
                     }
                 }
             }
+            TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.layoutKey(action))
             if let errorText {
                 Text(errorText)
                     .font(.caption)

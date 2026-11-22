@@ -95,6 +95,10 @@ struct CutPasteSettings: View {
                         )
                         .frame(width: 108)
                         .disabled(!renameEnabled)
+                        TrackpadTapControl(storageKey: GlobalShortcutRole.finderRename.storageKey,
+                                           isEnabled: renameEnabled) {
+                            FinderRenameService.shared.syncWithPreferences()
+                        }
                         Button(l10n.s.shortcutReset) {
                             renameShortcutRaw = GlobalShortcut.finderRenameDefault.storageValue
                             renameError = nil
@@ -104,6 +108,7 @@ struct CutPasteSettings: View {
                         }
                         .disabled(!renameEnabled || renameShortcut == .finderRenameDefault)
                     }
+                    TrackpadTapPermissionNote(storageKey: GlobalShortcutRole.finderRename.storageKey)
                     if let renameError {
                         Text(renameError)
                             .font(.caption)

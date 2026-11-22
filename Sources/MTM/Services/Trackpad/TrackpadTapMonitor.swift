@@ -43,9 +43,7 @@ final class TrackpadTapMonitor {
         if AXIsProcessTrusted() {
             let raw = UserDefaults.standard.string(forKey: DefaultsKey.trackpadTapAssignments) ?? "{}"
             let map = TrackpadTapAssignments.decode(raw)
-            for (key, gesture) in map {
-                guard let role = GlobalShortcutRole.allCases.first(where: { $0.storageKey == key }),
-                      role.feature.isAvailable else { continue }
+            for (key, gesture) in map where TrackpadTapAssignments.shouldListen(key) {
                 fingers.insert(gesture.rawValue)
             }
         }
@@ -84,9 +82,46 @@ enum ShortcutRoleAction {
     static func perform(_ gesture: TrackpadTapGesture) {
         let raw = UserDefaults.standard.string(forKey: DefaultsKey.trackpadTapAssignments) ?? "{}"
         let map = TrackpadTapAssignments.decode(raw)
-        guard let key = TrackpadTapAssignments.owner(of: gesture, in: map),
-              let role = GlobalShortcutRole.allCases.first(where: { $0.storageKey == key }) else { return }
-        perform(role)
+        guard let key = TrackpadTapAssignments.owner(of: gesture, in: map) else { return }
+        perform(storageKey: key)
+    }
+
+    /// Runs whatever trigger owns this key. Role keys keep their existing
+    /// actions. Every other key is one shortcut setting that was not a role.
+    @MainActor
+    static func perform(storageKey key: String) {
+        if let role = GlobalShortcutRole.allCases.first(where: { $0.storageKey == key }) {
+            perform(role)
+            return
+        }
+        if let action = TrackpadTapTarget.layoutAction(in: key) {
+            guard AppFeature.windowLayout.isAvailable else { return }
+            _ = WindowLayoutService.shared.apply(action)
+            return
+        }
+        if let id = TrackpadTapTarget.radialProfileID(in: key) {
+            RadialMenuService.shared.toggleProfileFromTap(id)
+            return
+        }
+        if let id = TrackpadTapTarget.radialItemID(in: key) {
+            RadialMenuService.shared.performShortcutItemFromTap(id)
+            return
+        }
+        if let stableKey = TrackpadTapTarget.commandBarStableKey(in: key) {
+            CommandBarService.shared.performRowFromTap(stableKey: stableKey)
+            return
+        }
+        if let id = TrackpadTapTarget.keyMappingID(in: key) {
+            KeyMappingService.shared.performFromTap(id: id)
+            return
+        }
+        if let button = TrackpadTapTarget.mouseButton(in: key) {
+            MouseButtonShortcutService.shared.performFromTap(button: button)
+            return
+        }
+        if let tool = TrackpadTapTarget.editorTool(in: key) {
+            ScreenshotService.shared.selectEditorToolFromTap(tool)
+        }
     }
 
     @MainActor

@@ -402,6 +402,8 @@ struct CommandBarView: View {
                             .padding(.vertical, 3)
                             .background(Capsule().fill(Color.accentColor.opacity(0.14)))
                     }
+                    TrackpadTapControl(storageKey: TrackpadTapTarget.commandBarKey(entry.stableKey),
+                                       isEnabled: AppFeature.commandBar.isAvailable)
                 }
                 .padding(.horizontal, 17)
                 .padding(.top, 12)

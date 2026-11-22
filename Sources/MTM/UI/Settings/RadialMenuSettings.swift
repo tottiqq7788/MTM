@@ -313,6 +313,7 @@ struct RadialMenuSettings: View {
         .disabled(!enabled)
 
         ProfileShortcutRow(
+            profileID: profile.id,
             shortcutValue: Binding(
                 get: { profile.shortcut },
                 set: { newShortcut in
@@ -413,7 +414,12 @@ struct RadialMenuSettings: View {
     /// longer point at by the time the dialog closes.
     private func deleteProfile(id: UUID) {
         guard profiles.count > 1, let index = profiles.firstIndex(where: { $0.id == id }) else { return }
+        let removed = profiles[index]
         profiles.remove(at: index)
+        let surviving = Set(profiles.flatMap { RadialMenuSupport.itemIDs(in: $0.items) })
+        let droppedItems = RadialMenuSupport.itemIDs(in: removed.items).filter { !surviving.contains($0) }
+        TrackpadTapAssignments.removeStored(
+            [TrackpadTapTarget.radialProfileKey(id)] + droppedItems.map(TrackpadTapTarget.radialItemKey))
         let nextIndex = min(index, profiles.count - 1)
         selectedProfileID = profiles[nextIndex].id
         openSubmenuID = nil
@@ -608,6 +614,7 @@ private struct RadialMenuColorPicker: View {
 // MARK: - Profile Shortcut Row
 
 private struct ProfileShortcutRow: View {
+    let profileID: UUID
     @Binding var shortcutValue: String
     let isEnabled: Bool
     let text: RadialMenuFeatureStrings
@@ -653,7 +660,11 @@ private struct ProfileShortcutRow: View {
                     }
                 )
                 .frame(width: 130)
+                TrackpadTapControl(storageKey: TrackpadTapTarget.radialProfileKey(profileID),
+                                   isEnabled: isEnabled,
+                                   onChange: onChange)
             }
+            TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.radialProfileKey(profileID))
             if let message {
                 Text(message)
                     .font(.caption)
@@ -804,6 +815,7 @@ private struct RadialItemEditor: View {
     @ObservedObject private var l10n = L10n.shared
     @Environment(\.dismiss) private var dismiss
     @State private var shortcutMessage: ShortcutMessage?
+    @State private var savedItem = false
     @State private var isFetchingFavicon = false
     @State private var faviconStatus: FaviconFetchStatus?
 
@@ -917,16 +929,18 @@ private struct RadialItemEditor: View {
 
             HStack {
                 if let delete {
-                    Button(role: .destructive) {
-                        delete()
-                        dismiss()
-                    } label: {
+                Button(role: .destructive) {
+                    TrackpadTapAssignments.removeStored(TrackpadTapTarget.radialItemKey(item.id))
+                    delete()
+                    dismiss()
+                } label: {
                         Text(text.deleteButton)
                     }
                 }
                 Spacer()
                 Button(l10n.s.uninstallerCancel) { dismiss() }
                 Button(text.saveButton) {
+                    savedItem = true
                     var saved = item
                     saved.name = item.name.trimmingCharacters(in: .whitespaces)
                     save(saved)
@@ -937,6 +951,10 @@ private struct RadialItemEditor: View {
             }
         }
         .padding(18)
+        .onDisappear {
+            guard isNew, !savedItem else { return }
+            TrackpadTapAssignments.removeStored(TrackpadTapTarget.radialItemKey(item.id))
+        }
         .frame(width: 440)
     }
 
@@ -945,6 +963,9 @@ private struct RadialItemEditor: View {
     private var kindBinding: Binding<RadialMenuItem.Kind> {
         Binding(get: { item.kind }, set: { kind in
             guard kind != item.kind else { return }
+            if item.kind == .shortcut {
+                TrackpadTapAssignments.removeStored(TrackpadTapTarget.radialItemKey(item.id))
+            }
             item.kind = kind
             shortcutMessage = nil
             faviconStatus = nil
@@ -1022,36 +1043,40 @@ private struct RadialItemEditor: View {
             }
         case .shortcut:
             LabeledContent(text.kindShortcut) {
-                ShortcutRecorderButton(shortcut: GlobalShortcut(storageValue: item.payload) ?? .radialMenuDefault,
-                                       isEnabled: true,
-                                       waitingTitle: l10n.s.shortcutPressKeys,
-                                       emptyTitle: item.payload.isEmpty ? l10n.s.shortcutNone : nil,
-                                       clearAction: {
-                                           item.payload = ""
-                                           shortcutMessage = nil
-                                       },
-                                       notCapturedAction: {
-                                           shortcutMessage = .problem(l10n.s.shortcutNotCaptured)
-                                       },
-                                       recordingChanged: { recording in
-                                           shortcutMessage = recording
-                                               ? .hint(ShortcutRecordingCaption.text(l10n.s, canClear: true))
-                                               : nil
-                                       },
-                                       invalidAction: {
-                                           shortcutMessage = .problem(l10n.s.shortcutInvalid)
-                                       },
-                                       captureAction: {
-                                           guard $0.canBePosted else {
-                                               shortcutMessage = .problem(
-                                                   FeatureStrings.superKey(l10n.language).tottiCannotEmit)
-                                               return
-                                           }
-                                           item.payload = $0.storageValue
-                                           shortcutMessage = nil
-                                       })
-                    .frame(width: 108)
+                HStack(spacing: 8) {
+                    ShortcutRecorderButton(shortcut: GlobalShortcut(storageValue: item.payload) ?? .radialMenuDefault,
+                                           isEnabled: true,
+                                           waitingTitle: l10n.s.shortcutPressKeys,
+                                           emptyTitle: item.payload.isEmpty ? l10n.s.shortcutNone : nil,
+                                           clearAction: {
+                                               item.payload = ""
+                                               shortcutMessage = nil
+                                           },
+                                           notCapturedAction: {
+                                               shortcutMessage = .problem(l10n.s.shortcutNotCaptured)
+                                           },
+                                           recordingChanged: { recording in
+                                               shortcutMessage = recording
+                                                   ? .hint(ShortcutRecordingCaption.text(l10n.s, canClear: true))
+                                                   : nil
+                                           },
+                                           invalidAction: {
+                                               shortcutMessage = .problem(l10n.s.shortcutInvalid)
+                                           },
+                                           captureAction: {
+                                               guard $0.canBePosted else {
+                                                   shortcutMessage = .problem(
+                                                       FeatureStrings.superKey(l10n.language).tottiCannotEmit)
+                                                   return
+                                               }
+                                               item.payload = $0.storageValue
+                                               shortcutMessage = nil
+                                           })
+                        .frame(width: 108)
+                    TrackpadTapControl(storageKey: TrackpadTapTarget.radialItemKey(item.id))
+                }
             }
+            TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.radialItemKey(item.id))
         case .tool:
             Picker(text.toolLabel, selection: $item.payload) {
                 ForEach(availableTools) { tool in

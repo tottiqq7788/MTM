@@ -75,7 +75,8 @@ struct ScreenshotToolOrderControls: View {
     private func toolRow(_ tool: ScreenshotSupport.Tool) -> some View {
         let index = orderedTools.firstIndex(of: tool) ?? 0
 
-        return HStack(spacing: 7) {
+        return VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 7) {
             Image(systemName: tool.screenshotSymbolName)
                 .foregroundStyle(.secondary)
                 .frame(width: 20)
@@ -108,6 +109,7 @@ struct ScreenshotToolOrderControls: View {
 
             shortcutRecorder(for: tool)
                 .opacity(shortcutsEnabled ? 1 : 0.48)
+            TrackpadTapControl(storageKey: TrackpadTapTarget.editorKey(tool))
 
             Button {
                 move(tool, by: -1)
@@ -131,6 +133,8 @@ struct ScreenshotToolOrderControls: View {
         }
         .frame(minHeight: 26)
         .contentShape(Rectangle())
+        TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.editorKey(tool))
+        }
     }
 
     private func shortcutRecorder(for tool: ScreenshotSupport.Tool) -> some View {

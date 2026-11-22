@@ -325,7 +325,6 @@ struct ShortcutPreferenceRow: View {
     @AppStorage private var rawValue: String
     @State private var errorText: String?
     @State private var isRecording = false
-    @State private var showsTrackpadMenu = false
     @State private var pendingTakeOver: GlobalShortcut?
 
     init(role: GlobalShortcutRole,
@@ -389,21 +388,9 @@ struct ShortcutPreferenceRow: View {
                                                    captureAction: save)
                                 .frame(width: 108)
                                 .disabled(!isEnabled)
-                            TrackpadTapField(title: currentGesture.map { trackpadText.title(for: $0) }
-                                                 ?? trackpadText.emptyBox,
-                                             isEnabled: isEnabled) {
-                                showsTrackpadMenu = true
-                            }
-                            .frame(width: 92)
-                            .disabled(!isEnabled)
-                            .popover(isPresented: $showsTrackpadMenu, arrowEdge: .top) {
-                                TrackpadTapMenu(role: role,
-                                                map: gestureMap,
-                                                text: trackpadText) { gesture in
-                                    chooseGesture(gesture)
-                                    showsTrackpadMenu = false
-                                }
-                            }
+                            TrackpadTapControl(storageKey: role.storageKey,
+                                               isEnabled: isEnabled,
+                                               onChange: onChange)
                         }
                         if role.supportsClearing {
                             Button(action: clear) {
@@ -468,7 +455,6 @@ struct ShortcutPreferenceRow: View {
             }
         }
         .onChange(of: l10n.language) { _, _ in errorText = nil }
-        .onChange(of: assignmentRaw) { _, _ in TrackpadTapMonitor.refresh() }
     }
 
     private var trackpadText: TrackpadTapStrings {
@@ -481,12 +467,6 @@ struct ShortcutPreferenceRow: View {
 
     private var currentGesture: TrackpadTapGesture? {
         gestureMap[role.storageKey]
-    }
-
-    private func chooseGesture(_ gesture: TrackpadTapGesture?) {
-        let next = TrackpadTapAssignments.setting(gesture, for: role.storageKey, in: gestureMap)
-        assignmentRaw = TrackpadTapAssignments.encode(next)
-        onChange()
     }
 
     private var shortcut: GlobalShortcut {
@@ -605,6 +585,74 @@ struct ShortcutRowLabel: View {
     }
 }
 
+/// The trackpad box that sits beside a shortcut field. Choosing a tap writes
+/// the shared map and takes that finger count off every other trigger.
+struct TrackpadTapControl: View {
+    let storageKey: String
+    var isEnabled: Bool = true
+    var onChange: () -> Void = {}
+
+    @ObservedObject private var l10n = L10n.shared
+    @AppStorage(DefaultsKey.trackpadTapAssignments) private var assignmentRaw = "{}"
+    @State private var showsMenu = false
+
+    var body: some View {
+        let text = TrackpadTapStrings.localized(l10n.language)
+        TrackpadTapField(title: current.map { text.title(for: $0) } ?? text.emptyBox,
+                         isEnabled: isEnabled) {
+            showsMenu = true
+        }
+        .frame(width: 92)
+        .disabled(!isEnabled)
+        .help(permissionHelp)
+        .popover(isPresented: $showsMenu, arrowEdge: .top) {
+            TrackpadTapMenu(storageKey: storageKey, map: gestureMap, text: text) { gesture in
+                choose(gesture)
+                showsMenu = false
+            }
+        }
+        .onChange(of: assignmentRaw) { _, _ in TrackpadTapMonitor.refresh() }
+    }
+
+    private var gestureMap: [String: TrackpadTapGesture] {
+        TrackpadTapAssignments.decode(assignmentRaw)
+    }
+
+    private var current: TrackpadTapGesture? {
+        gestureMap[storageKey]
+    }
+
+    private var permissionHelp: String {
+        guard current != nil, !Permissions.shared.accessibility else { return "" }
+        return TrackpadTapStrings.localized(l10n.language).accessibilityCaption
+    }
+
+    private func choose(_ gesture: TrackpadTapGesture?) {
+        let next = TrackpadTapAssignments.setting(gesture, for: storageKey, in: gestureMap)
+        assignmentRaw = TrackpadTapAssignments.encode(next)
+        onChange()
+    }
+}
+
+/// Shown under a shortcut row once that row owns a tap and Accessibility is
+/// still off. The shortcut field itself keeps working.
+struct TrackpadTapPermissionNote: View {
+    let storageKey: String
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var permissions = Permissions.shared
+    @AppStorage(DefaultsKey.trackpadTapAssignments) private var assignmentRaw = "{}"
+
+    var body: some View {
+        if TrackpadTapAssignments.decode(assignmentRaw)[storageKey] != nil, !permissions.accessibility {
+            Text(TrackpadTapStrings.localized(l10n.language).accessibilityCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            PermissionRow(kind: .accessibility)
+        }
+    }
+}
+
 /// The same bezel as the shortcut field, so the two boxes sit on one line.
 private struct TrackpadTapField: NSViewRepresentable {
     var title: String
@@ -644,7 +692,7 @@ private struct TrackpadTapField: NSViewRepresentable {
 
 /// Opens from the trackpad box. A choice is saved and the popover closes.
 private struct TrackpadTapMenu: View {
-    let role: GlobalShortcutRole
+    let storageKey: String
     let map: [String: TrackpadTapGesture]
     let text: TrackpadTapStrings
     let choose: (TrackpadTapGesture?) -> Void
@@ -668,7 +716,7 @@ private struct TrackpadTapMenu: View {
     }
 
     private func choice(_ gesture: TrackpadTapGesture?, title: String, subtitle: String?) -> some View {
-        let selected = gesture == nil ? map[role.storageKey] == nil : map[role.storageKey] == gesture
+        let selected = gesture == nil ? map[storageKey] == nil : map[storageKey] == gesture
         return Button {
             choose(gesture)
         } label: {
@@ -694,8 +742,8 @@ private struct TrackpadTapMenu: View {
 
     private func occupant(of gesture: TrackpadTapGesture) -> String? {
         guard let owner = TrackpadTapAssignments.owner(of: gesture, in: map),
-              owner != role.storageKey,
-              let other = GlobalShortcutRole.allCases.first(where: { $0.storageKey == owner }) else { return nil }
-        return String(format: text.inUseFormat, other.title(l10n.s))
+              owner != storageKey,
+              let title = TrackpadTapAssignments.ownerTitle(for: owner, language: l10n.language) else { return nil }
+        return String(format: text.inUseFormat, title)
     }
 }

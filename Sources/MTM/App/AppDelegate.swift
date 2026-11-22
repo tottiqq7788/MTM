@@ -60,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        TrackpadTapAssignments.storedDidChange = { TrackpadTapMonitor.refresh() }
+        TrackpadTapAssignments.commandBarOwnerTitle = { key in
+            CommandBarService.shared.entryTitle(forStableKey: key) ?? key
+        }
         // Before any window exists, so nothing is ever built with the wrong
         // appearance and then repainted.
         AppAppearanceController.shared.apply()

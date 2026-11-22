@@ -878,6 +878,28 @@ enum RadialMenuSupport {
             defaults.string(forKey: DefaultsKey.radialMenuMouseButton)) != .off
     }
 
+    /// The shortcut item with this id, including items nested in a submenu.
+    /// Duplicate profiles can still share an id; the first match is the one a
+    /// tap runs, which is the same item the editor's shared id already was.
+    static func shortcutItem(id: UUID, in profiles: [RadialMenuProfile]) -> RadialMenuItem? {
+        for profile in profiles {
+            if let found = shortcutItem(id: id, in: profile.items) { return found }
+        }
+        return nil
+    }
+
+    static func itemIDs(in items: [RadialMenuItem]) -> [UUID] {
+        items.flatMap { [$0.id] + itemIDs(in: $0.children) }
+    }
+
+    private static func shortcutItem(id: UUID, in items: [RadialMenuItem]) -> RadialMenuItem? {
+        for item in items {
+            if item.id == id, item.kind == .shortcut { return item }
+            if let found = shortcutItem(id: id, in: item.children) { return found }
+        }
+        return nil
+    }
+
     /// Decodes profiles from JSON blob. If missing, checks for legacy
     /// items / shortcut / mouse button to migrate existing users, or creates
     /// the starter profile.

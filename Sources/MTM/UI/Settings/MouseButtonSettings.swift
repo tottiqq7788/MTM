@@ -43,6 +43,7 @@ struct MouseButtonShortcutsSection: View {
                     .onChange(of: enabled) { _, on in
                         if !on { stopCapture() }
                         MouseButtonShortcutService.shared.syncWithPreferences()
+                        TrackpadTapMonitor.refresh()
                         if on, !permissions.accessibility {
                             permissions.requestAccessibility()
                         }
@@ -142,6 +143,7 @@ struct MouseButtonShortcutsSection: View {
                                        invalidAction: { setRecordError(l10n.s.shortcutInvalid, button) },
                                        captureAction: { save(button: button, shortcut: $0) })
                     .frame(width: 108)
+                TrackpadTapControl(storageKey: TrackpadTapTarget.mouseKey(button))
                 Button {
                     remove(button)
                 } label: {
@@ -153,6 +155,7 @@ struct MouseButtonShortcutsSection: View {
                 .help(text.removeButton)
                 .accessibilityLabel(text.removeButton)
             }
+            TrackpadTapPermissionNote(storageKey: TrackpadTapTarget.mouseKey(button))
             if let recordError, recordErrorButton == button {
                 Text(recordError)
                     .font(.caption)
@@ -362,6 +365,7 @@ struct MouseButtonShortcutsSection: View {
     }
 
     private func remove(_ button: Int64) {
+        TrackpadTapAssignments.removeStored(TrackpadTapTarget.mouseKey(button))
         if recordErrorButton == button { setRecordError(nil, button) }
         if pendingButton == button {
             pendingButton = nil
