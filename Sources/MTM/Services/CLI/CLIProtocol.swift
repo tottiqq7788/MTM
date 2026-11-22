@@ -88,6 +88,7 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
     case openRadialMenu = "open.radial-menu"
     case openShelf = "open.shelf"
     case openScratchpad = "open.scratchpad"
+    case openTodos = "open.todos"
     case openScreenshot = "open.screenshot"
     case openColorPicker = "open.color-picker"
     case openOCR = "open.ocr"
@@ -110,6 +111,17 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
     case appUninstall = "app.uninstall"
     case captureRecord = "capture.record"
     case cleanerDelete = "cleaner.delete"
+
+    case todoProjectList = "todo.project.list"
+    case todoProjectAdd = "todo.project.add"
+    case todoProjectRename = "todo.project.rename"
+    case todoProjectDelete = "todo.project.delete"
+    case todoList = "todo.list"
+    case todoAdd = "todo.add"
+    case todoUpdate = "todo.update"
+    case todoComplete = "todo.complete"
+    case todoReopen = "todo.reopen"
+    case todoDelete = "todo.delete"
 
     var spec: CLICommandSpec {
         switch self {
@@ -194,6 +206,8 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
             return spec("Opens the shelf.", .open, ["shelf"], .never, "")
         case .openScratchpad:
             return spec("Opens the scratchpad.", .open, ["scratchpad"], .never, "")
+        case .openTodos:
+            return spec("Opens the to-do window.", .open, ["todos"], .never, "")
         case .openScreenshot:
             return spec("Opens the screenshot selector.", .open, ["screenshot"], .never, "")
         case .openColorPicker:
@@ -239,6 +253,27 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
                         ["screenRecorder"], .always, "")
         case .cleanerDelete:
             return spec("Refuses headless cleaner deletion.", .destructive, ["cleaner"], .always, "")
+        case .todoProjectList:
+            return spec("Lists the to-do project tree.", .query, ["todos"], .never, "")
+        case .todoProjectAdd:
+            return spec("Adds a child project.", .action, ["todos"], .never, "name, parent?")
+        case .todoProjectRename:
+            return spec("Renames a project. The root is refused.", .action, ["todos"], .never, "id, name")
+        case .todoProjectDelete:
+            return spec("Deletes a project and everything inside it.", .destructive, ["todos"], .always, "id")
+        case .todoList:
+            return spec("Lists to-dos for a project.", .query, ["todos"], .never, "project, scope?")
+        case .todoAdd:
+            return spec("Adds a to-do at the end of the incomplete items.", .action, ["todos"], .never,
+                        "project, title")
+        case .todoUpdate:
+            return spec("Changes a to-do title.", .action, ["todos"], .never, "id, title")
+        case .todoComplete:
+            return spec("Marks a to-do complete.", .action, ["todos"], .never, "id")
+        case .todoReopen:
+            return spec("Marks a to-do incomplete.", .action, ["todos"], .never, "id")
+        case .todoDelete:
+            return spec("Deletes one to-do.", .destructive, ["todos"], .always, "id")
         }
     }
 

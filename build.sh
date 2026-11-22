@@ -372,6 +372,7 @@ if (( TEST )); then
         Sources/MTM/Services/Wallpaper/WallpaperSupport.swift
         Sources/MTM/UI/MenuPanel/WallpaperThumbnailView.swift
         Sources/MTM/Core/ScratchpadStrings.swift
+        Sources/MTM/Core/TodoStrings.swift
         Sources/MTM/Core/FinderRenameStrings.swift
         Sources/MTM/Core/FinderActionsStrings.swift
         Sources/MTM/Services/Finder/FinderActionsSupport.swift
@@ -417,6 +418,8 @@ if (( TEST )); then
         Sources/MTM/Services/Recorder/RecorderComposition.swift
         Sources/MTM/Services/Recorder/RecordingSharingSupport.swift
         Sources/MTM/Services/PrivateFileStore.swift
+        Sources/MTM/Services/Todos/TodoLibrary.swift
+        Sources/MTM/Services/Todos/TodoStore.swift
         Sources/MTM/Services/Recorder/RecorderTakeStore.swift
         Sources/MTM/Services/Recorder/RecorderPresetImageStore.swift
         Sources/MTM/Services/Recorder/RecorderMotion.swift

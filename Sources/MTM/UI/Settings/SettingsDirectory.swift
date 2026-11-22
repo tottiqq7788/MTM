@@ -634,6 +634,7 @@ enum SettingsDirectory {
                                         (.wallpaper,
                                          [FeatureStrings.wallpaper(language).pageTitle]),
                                         (.scratchpad, [FeatureStrings.scratchpad(language).pageTitle]),
+                                        (.todos, [FeatureStrings.todos(language).pageTitle]),
                                         (.cleaningMode, [s.cleaningMenuItem, s.cleaningKeepScreenVisibleToggle,
                                                          ScreenControlStrings.localized(language).pageTitle,
                                                          ScreenControlStrings.localized(language).blackoutTitle,

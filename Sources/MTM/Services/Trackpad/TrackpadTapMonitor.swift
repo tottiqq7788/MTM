@@ -178,6 +178,8 @@ enum ShortcutRoleAction {
             RadialMenuService.shared.toggleFromShortcutGesture()
         case .scratchpad:
             ScratchpadService.shared.toggle()
+        case .todos:
+            TodoService.shared.toggle()
         case .snippetLibrary:
             SnippetLibraryService.shared.toggle()
         case .commandBar:

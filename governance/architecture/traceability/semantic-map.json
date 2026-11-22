@@ -28,6 +28,13 @@
       "status": "approved",
       "statement": "本机同用户进程可以通过正在运行的 MTM 调用已安装功能。CLI 不是第二个隐私权限身份，不监听网络。未安装功能不会因此被实例化。查询、可完成动作、开关和打开界面分开返回。破坏性命令和剪贴板正文没有本次确认就拒绝。命令直接执行动作，不模拟快捷键，也不占用触控轻点。指定区域的截图、OCR 和长任务不在已实现范围内。",
       "source_refs": ["user-instruction-2026-11-22"]
+    },
+    {
+      "id": "L0-MTM-005",
+      "name": "待办只存在本机这份文件里",
+      "status": "approved",
+      "statement": "待办只存在正在运行的 MTM 这份本机文件里。窗口和 CLI 共用它。未安装不实例化。项目可以嵌套，根是固定的「我的待办」，不能改名也不能删除。选中父项目时看见它和全部子孙的待办，待办仍属于创建时所在的项目。CLI 删除项目或待办没有本次 --yes 就拒绝。界面删除待办的 5 分钟免确认只留在当次运行的内存里，不写进设置，也不放宽 CLI。不读取提醒事项、屏幕或剪贴板。",
+      "source_refs": ["user-instruction-2026-11-22"]
     }
   ],
   "l1_responsibilities": [
@@ -61,6 +68,14 @@
       "status": "approved",
       "responsibility": "CLI 服务端只在正在运行的 MTM 里执行命令，并按安装状态、权限和本次确认返回结构化结果。客户端不持有功能权限。",
       "l0_refs": ["L0-MTM-004"],
+      "owners": ["implementation_owner"]
+    },
+    {
+      "id": "L1-MTM-005",
+      "name": "本机待办",
+      "status": "approved",
+      "responsibility": "把项目树和待办写在本机文件里，让窗口和 CLI 调用同一份存储，并按安装状态决定服务是否存在。",
+      "l0_refs": ["L0-MTM-005"],
       "owners": ["implementation_owner"]
     }
   ],
@@ -122,6 +137,22 @@
         "Sources/MTMCLI",
         "Sources/MTM/App/AppDelegate.swift",
         "build.sh"
+      ]
+    },
+    {
+      "id": "L2-MTM-005",
+      "name": "待办存储、窗口和 CLI",
+      "status": "approved",
+      "l1_refs": ["L1-MTM-005"],
+      "selectors": [
+        "Sources/MTM/Services/Todos",
+        "Sources/MTM/UI/Todos",
+        "Sources/MTM/Core/TodoStrings.swift",
+        "Sources/MTM/Services/CLI",
+        "Sources/MTM/Core/FeatureCatalog.swift",
+        "Sources/MTM/Core/GlobalShortcut.swift",
+        "Sources/MTM/UI/Settings/QuickToolsSettings.swift",
+        "Sources/MTM/UI/MenuPanel/MenuPanelView.swift"
       ]
     }
   ]

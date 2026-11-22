@@ -45,6 +45,8 @@ DESTRUCTIVE = [
     ["capture.record"],
     ["clipboard.read", "id=00000000-0000-0000-0000-000000000000"],
     ["cleaner.delete"],
+    ["todo.delete", "id=00000000-0000-0000-0000-000000000000"],
+    ["todo.project.delete", "id=00000000-0000-0000-0000-000000000000"],
 ]
 
 # Switches whose brief flip does not grab input, move windows, or restart Finder.

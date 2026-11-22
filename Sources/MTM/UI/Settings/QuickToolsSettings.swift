@@ -312,6 +312,10 @@ struct QuickToolsSettings: View {
                 .settingsFormSectionAnchor(.scratchpad)
             }
 
+            if AppFeature.todos.isAvailable {
+                TodosQuickToolSection()
+            }
+
             if AppFeature.cleaningMode.isAvailable {
                 ScreenControlSection()
             }
@@ -331,6 +335,42 @@ struct QuickToolsSettings: View {
             get: { ScratchpadSupport.sanitizedTextSize(scratchpadTextSize) },
             set: { scratchpadTextSize = ScratchpadSupport.sanitizedTextSize($0) }
         )
+    }
+}
+
+/// The todo shortcut lives with the other quick tools. The view exists only
+/// while the feature is installed, so opening Settings does not create it.
+private struct TodosQuickToolSection: View {
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var todos = TodoService.shared
+    @AppStorage(DefaultsKey.todosShortcutEnabled) private var shortcutEnabled = false
+
+    var body: some View {
+        Section {
+            Button {
+                TodoService.shared.show()
+            } label: {
+                Label(FeatureStrings.todos(l10n.language).openButton, systemImage: "checklist")
+            }
+            Text(FeatureStrings.todos(l10n.language).panelCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Toggle(l10n.s.quickToolShortcutToggle, isOn: $shortcutEnabled)
+                .onChange(of: shortcutEnabled) { _, _ in
+                    TodoService.shared.syncWithPreferences()
+                }
+            ShortcutPreferenceRow(role: .todos, isEnabled: shortcutEnabled) {
+                TodoService.shared.syncWithPreferences()
+            }
+            if shortcutEnabled, todos.shortcutRegistrationFailed {
+                Text(l10n.s.shortcutUnavailable)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text(FeatureStrings.todos(l10n.language).pageTitle)
+        }
+        .settingsFormSectionAnchor(.todos)
     }
 }
 
