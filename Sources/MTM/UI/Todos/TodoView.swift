@@ -2,44 +2,76 @@
 // Copyright (C) 2026 Vorssaint
 
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 
 struct TodoView: View {
     @ObservedObject private var service = TodoService.shared
     @ObservedObject private var l10n = L10n.shared
-    @FocusState private var projectNameFocused: Bool
-    @State private var hoveredProjectID: UUID?
+    @State private var projectsOpen = true
+    @State private var tagsOpen = true
+    @State private var dropProjectID: UUID?
 
     private var text: TodoFeatureStrings { FeatureStrings.todos(l10n.language) }
+    private var loop: TodoLoopStrings { TodoLoopStrings.resolve(l10n.language) }
+    private var han: Bool { TodoChrome.han(l10n.language) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if service.loadFailed || service.saveFailed {
-                Text(service.loadFailed ? text.loadFailed : text.saveFailed)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-            }
-            GeometryReader { geo in
-                HStack(spacing: 0) {
-                    tree
-                        .frame(width: max(180, geo.size.width / 3))
-                    Divider().opacity(0.45)
-                    list
+        ZStack {
+            HStack(spacing: 0) {
+                sidebar
+                TodoChrome.separator.frame(width: TodoChrome.line)
+                VStack(spacing: 0) {
+                    header
+                    if service.loadFailed || service.saveFailed {
+                        Text(service.loadFailed ? text.loadFailed : text.saveFailed)
+                            .font(.system(size: 12))
+                            .foregroundStyle(TodoChrome.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    HStack(spacing: 0) {
+                        content
+                            .id(service.screen)
+                            .transition(.opacity)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        if let detailID = service.detailID, let item = service.item(detailID), service.focus == nil {
+                            HStack(spacing: 0) {
+                                TodoChrome.separator.frame(width: TodoChrome.line)
+                                TodoDetailView(item: item, loop: loop, text: text, han: han, brand: brand)
+                                    .id(detailID)
+                                    .frame(width: 340)
+                            }
+                            .transition(TodoMotion.panel)
+                        }
+                    }
+                    .clipped()
                 }
             }
+            if service.captureOpen {
+                TodoCaptureView(loop: loop, han: han, brand: brand)
+                    .transition(TodoMotion.overlay)
+                    .zIndex(1)
+            }
+            if service.focus != nil {
+                TodoFocusView(loop: loop, han: han)
+                    .transition(TodoMotion.card)
+                    .zIndex(2)
+            }
+            if service.finishOpen {
+                TodoFinishView(loop: loop, text: text, han: han, brand: brand)
+                    .transition(TodoMotion.overlay)
+                    .zIndex(3)
+            }
         }
-        .frame(minWidth: TodoWindowMetrics.minimumWidth, minHeight: TodoWindowMetrics.minimumHeight)
-        .background { HUDBackdrop(cornerRadius: 14, contrast: .high) }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-        )
+        .animation(TodoMotion.standard, value: service.screen)
+        .animation(TodoMotion.enter, value: service.detailID != nil)
+        .animation(TodoMotion.standard, value: service.captureOpen)
+        .animation(TodoMotion.standard, value: service.focus != nil)
+        .animation(TodoMotion.standard, value: service.finishOpen)
+        .foregroundStyle(TodoChrome.ink)
+        .background(TodoChrome.canvas)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(TodoChrome.divider, lineWidth: 1))
         .alert(alertTitle, isPresented: alertPresented) {
             Button(text.cancel, role: .cancel) { service.cancelPendingDelete() }
             Button(text.deleteAction, role: .destructive) { service.confirmPendingDelete() }
@@ -48,284 +80,281 @@ struct TodoView: View {
         }
     }
 
+    // MARK: Header
+
     private var header: some View {
-        HStack(spacing: 8) {
-            Text(text.pageTitle)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 12)
+        HStack(spacing: 4) {
+            Text(screenTitle)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(TodoChrome.inkStrong)
+                .lineLimit(1)
+                .padding(.leading, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .overlay(TodoDragHandle())
-            Button(action: service.togglePin) {
-                Image(systemName: service.closesOnClickOutside ? "pin" : "pin.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(service.closesOnClickOutside ? Color.secondary : Color.accentColor)
-            .help(service.closesOnClickOutside ? text.pinKeepOpen : text.pinCloseOnClickOutside)
-            Button(action: service.hide) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(l10n.s.menuClose)
-        }
-        .padding(.trailing, 12)
-        .frame(height: 34)
-    }
-
-    private var tree: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                if let root = service.document.root {
-                    projectRow(root, depth: 0)
-                }
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func projectRow(_ project: TodoProject, depth: Int) -> AnyView {
-        AnyView(VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                if service.renamingProjectID == project.id, !project.isRoot {
-                    TextField(text.newProject, text: $service.renameText)
-                        .focused($projectNameFocused)
-                        .onAppear { projectNameFocused = true }
-                        .onSubmit(service.commitRename)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
-                } else {
-                    Text(TodoLibrary.displayName(project, rootName: text.rootName))
-                        .font(.system(size: 12, weight: service.selectedProjectID == project.id ? .semibold : .regular))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Button {
-                    service.addChild(to: project.id)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 18, height: 18)
+            if let tracked = service.document.trackingTaskID.flatMap(service.item) {
+                Button { service.openDetail(tracked.id) } label: {
+                    HStack(spacing: 6) {
+                        Text(tracked.title).lineLimit(1)
+                        Text(TodoChrome.duration(service.spent(tracked), han: han))
+                            .monospacedDigit()
+                            .foregroundStyle(TodoChrome.muted)
+                    }
+                    .font(.system(size: 13))
+                    .frame(maxWidth: 280)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help(text.addChild)
+                .padding(.trailing, 4)
             }
-            .padding(.leading, CGFloat(depth) * 14)
-            .padding(.horizontal, 6)
-            .frame(height: 26)
-            .background {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(projectFill(project))
+            playButton
+            Button { service.openCapture() } label: { Image(systemName: "plus") }
+                .buttonStyle(TodoIconButton())
+                .help(loop.add)
+            Button { service.startFocus() } label: { Image(systemName: "scope") }
+                .buttonStyle(TodoIconButton())
+                .help(loop.focus)
+            TodoChrome.divider.frame(width: 1, height: 20).padding(.horizontal, 6)
+            Button { service.togglePin() } label: {
+                Image(systemName: service.closesOnClickOutside ? "pin" : "pin.fill")
             }
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                if hovering {
-                    hoveredProjectID = project.id
-                } else if hoveredProjectID == project.id {
-                    hoveredProjectID = nil
-                }
-            }
-            .overlay(TodoDropCatcher(mode: .project(project.id, isRoot: project.isRoot)))
-            .modifier(TodoRowDrag(enabled: !project.isRoot, provider: {
-                service.beginProjectDrag(project.id)
-                return NSItemProvider(object: project.id.uuidString as NSString)
-            }))
-            .onTapGesture {
-                if NSEvent.modifierFlags.contains(.command) {
-                    service.requestDeleteProject(project.id)
-                } else if service.selectedProjectID == project.id, !project.isRoot {
-                    service.beginRename(project.id)
-                } else {
-                    service.select(project.id)
-                }
-            }
-
-            ForEach(TodoLibrary.children(service.document, of: project.id)) { child in
-                projectRow(child, depth: depth + 1)
-            }
-        })
+            .buttonStyle(TodoIconButton(size: 32, tint: service.closesOnClickOutside ? TodoChrome.muted : brand))
+            .help(service.closesOnClickOutside ? text.pinKeepOpen : text.pinCloseOnClickOutside)
+            Button { service.hide() } label: { Image(systemName: "xmark") }
+                .buttonStyle(TodoIconButton(size: 32))
+                .help(l10n.s.menuClose)
+        }
+        .padding(.trailing, 10)
+        .frame(height: 56)
     }
 
-    private var list: some View {
-        VStack(spacing: 0) {
-            filterBar
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(listedRows) { listed in
-                        row(listed.row)
+    private var playButton: some View {
+        let tracking = service.document.trackingTaskID != nil
+        return Button { service.toggleTracking() } label: {
+            Image(systemName: tracking ? "pause.fill" : "play.fill")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(tracking ? TodoChrome.accent : brand))
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                .background(alignment: .center) {
+                    if tracking {
+                        Circle().fill(TodoChrome.accent.opacity(0.35)).frame(width: 48, height: 48)
                     }
-                }
-                .padding(.vertical, 8)
-            }
-        }
-    }
-
-    private var filterBar: some View {
-        HStack(spacing: 4) {
-            filterChip(.all, text.filterAll)
-            filterChip(.open, text.filterOpen)
-            filterChip(.done, text.filterDone)
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func filterChip(_ filter: TodoListFilter, _ title: String) -> some View {
-        let selected = service.listFilter == filter
-        return Button {
-            service.setListFilter(filter)
-        } label: {
-            Text(title)
-                .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Color.primary : Color.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(selected ? Color.accentColor.opacity(0.16) : Color.clear)
                 }
         }
         .buttonStyle(.plain)
+        .padding(.horizontal, 6)
+        .help(loop.start)
     }
 
-    private func projectFill(_ project: TodoProject) -> Color {
-        if service.selectedProjectID == project.id {
-            return Color.accentColor.opacity(0.16)
+    // MARK: Side nav
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer()
+                Button { withAnimation(.easeOut(duration: 0.2)) { service.sideCompact.toggle() } } label: {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 13))
+                        .foregroundStyle(TodoChrome.muted)
+                        .frame(width: 30, height: 28)
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(TodoChrome.separator))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if service.sideCompact { Spacer() }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 48)
+            .background(TodoDragHandle())
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    navLink(.today, "sun.max", loop.today)
+                    navLink(.inbox, "tray", inboxName)
+                        .modifier(projectDrop(service.document.inbox?.id))
+                    navLink(.planner, "calendar", loop.planner)
+                    navLink(.schedule, "clock", loop.schedule)
+                    navSeparator
+                    group(loop.projects, open: $projectsOpen) { service.addProject() }
+                    if projectsOpen || service.sideCompact {
+                        ForEach(TodoLibrary.projectTree(service.document), id: \.project.id) { row in
+                            projectLink(row.project, depth: row.depth)
+                        }
+                    }
+                    navSeparator
+                    group(loop.tags, open: $tagsOpen) { service.addTag(named: loop.newTag, to: nil) }
+                    if tagsOpen || service.sideCompact {
+                        ForEach(service.document.tags) { tag in
+                            navLink(.tag(tag.id), "number", tag.name, tint: TodoChrome.color(tag.color))
+                                .contextMenu {
+                                    Button(text.deleteAction, role: .destructive) { service.requestDeleteTag(tag.id) }
+                                }
+                        }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 12)
+            }
         }
-        if hoveredProjectID == project.id {
-            return Color.primary.opacity(0.06)
-        }
-        return .clear
+        .frame(width: service.sideCompact ? 56 : 260)
     }
 
-    private var listedRows: [ListedTodoRow] {
-        service.rows.map { row in
-            switch row {
-            case .item(let item, _):
-                return ListedTodoRow(id: item.id.uuidString, row: row)
-            case .draft(let draft):
-                return ListedTodoRow(id: "draft-\(draft.projectID.uuidString)", row: row)
+    private var navSeparator: some View {
+        TodoChrome.separator.frame(height: TodoChrome.line).padding(.horizontal, 8).padding(.vertical, 12)
+    }
+
+    private func navRow(selected: Bool, hovering: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(selected ? brand.opacity(0.18) : hovering ? TodoChrome.hover : .clear)
+    }
+
+    private func navLink(_ screen: TodoScreen, _ symbol: String, _ title: String, tint: Color? = nil) -> some View {
+        let selected = service.screen == screen
+        return Hovering { hovering in
+            Button { service.showScreen(screen) } label: {
+                HStack(spacing: 16) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 15))
+                        .foregroundStyle(tint ?? (selected ? TodoChrome.inkStrong : TodoChrome.muted))
+                        .frame(width: 20)
+                    if !service.sideCompact {
+                        Text(title)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .font(.system(size: 14))
+                .foregroundStyle(selected || hovering ? TodoChrome.inkStrong : TodoChrome.navText)
+                .padding(.horizontal, service.sideCompact ? 0 : 12)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: service.sideCompact ? .center : .leading)
+                .background(navRow(selected: selected, hovering: hovering))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(service.sideCompact ? title : "")
+        }
+    }
+
+    private func projectDrop(_ projectID: UUID?) -> TodoProjectDropTarget {
+        TodoProjectDropTarget(projectID: projectID, target: $dropProjectID, tint: TodoChrome.project)
+    }
+
+    private func group(_ title: String, open: Binding<Bool>, add: @escaping () -> Void) -> some View {
+        Hovering { hovering in
+            HStack(spacing: 16) {
+                Button { withAnimation(.easeOut(duration: 0.18)) { open.wrappedValue.toggle() } } label: {
+                    HStack(spacing: 16) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .rotationEffect(.degrees(open.wrappedValue ? 90 : 0))
+                            .frame(width: 20)
+                        if !service.sideCompact {
+                            Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .font(.system(size: 14))
+                    .foregroundStyle(hovering ? TodoChrome.inkStrong : TodoChrome.navText)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if !service.sideCompact {
+                    Button(action: add) {
+                        Image(systemName: "plus").font(.system(size: 13))
+                    }
+                    .buttonStyle(TodoIconButton(size: 28))
+                    .opacity(hovering ? 1 : 0)
+                }
+            }
+            .padding(.leading, service.sideCompact ? 0 : 12)
+            .padding(.trailing, 2)
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: service.sideCompact ? .center : .leading)
+            .background(navRow(selected: false, hovering: hovering))
+        }
+    }
+
+    private func projectLink(_ project: TodoProject, depth: Int) -> some View {
+        let selected = service.screen == .project(project.id)
+        return Hovering { hovering in
+            HStack(spacing: 16) {
+                Image(systemName: "folder")
+                    .font(.system(size: 14))
+                    .foregroundStyle(TodoChrome.project)
+                    .frame(width: 20)
+                if !service.sideCompact {
+                    if service.renamingProjectID == project.id {
+                        TextField(text.newProject, text: $service.renameText)
+                            .textFieldStyle(.plain)
+                            .onSubmit(service.commitRename)
+                    } else {
+                        Text(project.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .font(.system(size: 14))
+            .foregroundStyle(selected || hovering ? TodoChrome.inkStrong : TodoChrome.navText)
+            .padding(.leading, service.sideCompact ? 0 : CGFloat(12 + depth * 16))
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: service.sideCompact ? .center : .leading)
+            .background(navRow(selected: selected, hovering: hovering))
+            .contentShape(Rectangle())
+            .modifier(projectDrop(project.id))
+            .onTapGesture { service.showScreen(.project(project.id)) }
+            .help(service.sideCompact ? project.name : "")
+            .contextMenu {
+                Button(text.addChild) { service.addProject(parentID: project.id) }
+                Button(loop.rename) { service.beginRename(project.id) }
+                Button(text.deleteAction, role: .destructive) { service.requestDeleteProject(project.id) }
             }
         }
     }
+
+    // MARK: Content
 
     @ViewBuilder
-    private func row(_ row: TodoRow) -> some View {
-        switch row {
-        case .item(let item, let showsProjectName):
-            itemRow(item, showsProjectName: showsProjectName)
-        case .draft(let draft):
-            draftRow(draft)
+    private var content: some View {
+        switch service.screen {
+        case .planner:
+            TodoPlannerView(loop: loop, han: han)
+        case .schedule:
+            TodoScheduleView(loop: loop, han: han)
+        default:
+            if let page = service.screen.page {
+                TodoWorkView(page: page, loop: loop, text: text, han: han, brand: brand)
+            }
         }
     }
 
-    private func itemRow(_ item: TodoItem, showsProjectName: Bool) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            checkbox(item)
-            if service.editingItemID == item.id {
-                TodoLineEditor(text: $service.editingText, wantsFocus: true,
-                               onSubmit: service.submitEditing,
-                               onCommandClick: { service.requestDeleteItem(item.id) })
-            } else {
-                Text(item.title)
-                    .font(.system(size: 13))
-                    .foregroundStyle(item.isCompleted ? Color.secondary : Color.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        if NSEvent.modifierFlags.contains(.command) {
-                            service.requestDeleteItem(item.id)
-                        } else {
-                            service.beginEdit(item.id)
-                        }
-                    }
-            }
-            if showsProjectName, let project = TodoLibrary.project(service.document, id: item.projectID) {
-                Text(TodoLibrary.displayName(project, rootName: text.rootName))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .onTapGesture {
-                        if NSEvent.modifierFlags.contains(.command) {
-                            service.requestDeleteItem(item.id)
-                        }
-                    }
-            }
+    private var brand: Color {
+        switch service.screen {
+        case .today, .planner, .schedule: return TodoChrome.today
+        case .inbox, .project: return TodoChrome.project
+        case .tag(let id):
+            return service.document.tags.first { $0.id == id }.map { TodoChrome.color($0.color) } ?? TodoChrome.today
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .overlay {
-            if !item.isCompleted {
-                TodoDropCatcher(mode: .item(item.id))
-            }
-        }
-        .modifier(TodoRowDrag(enabled: !item.isCompleted, provider: {
-            service.beginItemDrag(item.id)
-            return NSItemProvider(object: item.id.uuidString as NSString)
-        }))
     }
 
-    private func draftRow(_ draft: TodoDraft) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "circle")
-                .font(.system(size: 14))
-                .foregroundStyle(.tertiary)
-                .frame(width: 18, height: 18)
-            TodoLineEditor(text: draftText, placeholder: text.placeholder,
-                           wantsFocus: service.renamingProjectID == nil,
-                           onSubmit: service.submitEditing,
-                           onCommandClick: {})
+    private var screenTitle: String {
+        switch service.screen {
+        case .today: return loop.today
+        case .inbox: return inboxName
+        case .planner: return loop.planner
+        case .schedule: return loop.schedule
+        case .project(let id):
+            guard let project = TodoLibrary.project(service.document, id: id) else { return loop.projects }
+            return TodoLibrary.displayName(project, rootName: inboxName)
+        case .tag(let id):
+            return service.document.tags.first { $0.id == id }.map { "#" + $0.name } ?? loop.tags
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
     }
 
-    private var draftText: Binding<String> {
-        Binding(
-            get: { service.draft?.text ?? "" },
-            set: { newValue in
-                guard var draft = service.draft else { return }
-                draft.text = newValue
-                service.draft = draft
-            }
-        )
-    }
-
-    private func checkbox(_ item: TodoItem) -> some View {
-        Button {
-            if NSEvent.modifierFlags.contains(.command) {
-                service.requestDeleteItem(item.id)
-            } else {
-                service.toggleComplete(item.id)
-            }
-        } label: {
-            Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 14))
-                .foregroundStyle(item.isCompleted ? Color.accentColor : Color.secondary)
-                .frame(width: 18, height: 18)
-        }
-        .buttonStyle(.plain)
+    private var inboxName: String {
+        guard let inbox = service.document.inbox else { return text.rootName }
+        return TodoLibrary.displayName(inbox, rootName: text.rootName)
     }
 
     private var alertPresented: Binding<Bool> {
-        Binding(get: { service.pendingDelete != nil },
-                set: { presented in
-                    guard !presented else { return }
-                    // The delete button confirms in this turn. Clearing here
-                    // first would drop that confirmation.
-                    DispatchQueue.main.async { service.cancelPendingDelete() }
-                })
+        Binding(get: { service.pendingDelete != nil }, set: { if !$0 { service.cancelPendingDelete() } })
     }
 
     private var alertTitle: String {
@@ -338,348 +367,112 @@ struct TodoView: View {
     private var alertMessage: String {
         switch service.pendingDelete?.kind {
         case .item(let id):
-            let title = service.document.items.first { $0.id == id }?.title ?? ""
-            return String(format: text.deleteItemMessageFormat, firstLine(title))
+            return String(format: text.deleteItemMessageFormat, service.item(id)?.title ?? "")
         case .project(let id):
-            let name = service.document.projects.first { $0.id == id }
-                .map { TodoLibrary.displayName($0, rootName: text.rootName) } ?? ""
-            return String(format: text.deleteProjectMessageFormat, name)
+            return String(format: text.deleteProjectMessageFormat, TodoLibrary.project(service.document, id: id)?.name ?? "")
+        case .tag(let id):
+            return String(format: text.deleteItemMessageFormat, service.document.tags.first { $0.id == id }?.name ?? "")
         case nil:
             return ""
         }
     }
-
-    private func firstLine(_ title: String) -> String {
-        title.split(whereSeparator: \.isNewline).first.map(String.init) ?? title
-    }
 }
 
-private struct ListedTodoRow: Identifiable {
-    let id: String
-    let row: TodoRow
-}
+/// Lets a task dragged from any list land on a sidebar project, which moves it there.
+struct TodoProjectDropTarget: ViewModifier {
+    @ObservedObject private var service = TodoService.shared
+    var projectID: UUID?
+    @Binding var target: UUID?
+    var tint: Color
 
-private struct TodoDragHandle: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { DragView() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
-
-    private final class DragView: NSView {
-        override func mouseDown(with event: NSEvent) {
-            window?.performDrag(with: event)
-        }
-    }
-}
-
-private struct TodoLineEditor: NSViewRepresentable {
-    @Binding var text: String
-    var placeholder: String = ""
-    var wantsFocus = false
-    var onSubmit: () -> Void
-    var onCommandClick: () -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeNSView(context: Context) -> NSScrollView {
-        let scroll = EditingScrollView()
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = false
-        scroll.borderType = .noBorder
-        let textView = LineTextView()
-        textView.isRichText = false
-        textView.importsGraphics = false
-        textView.allowsUndo = true
-        textView.font = .systemFont(ofSize: 13)
-        textView.textColor = .labelColor
-        textView.backgroundColor = .clear
-        textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.isAutomaticDashSubstitutionEnabled = false
-        textView.isAutomaticTextReplacementEnabled = false
-        textView.isVerticallyResizable = true
-        textView.isHorizontallyResizable = false
-        textView.textContainer?.widthTracksTextView = true
-        textView.textContainer?.heightTracksTextView = false
-        textView.textContainerInset = NSSize(width: 0, height: 1)
-        textView.delegate = context.coordinator
-        textView.placeholder = placeholder
-        textView.onSubmit = onSubmit
-        textView.onCommandClick = onCommandClick
-        textView.string = text
-        scroll.documentView = textView
-        return scroll
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
-        guard let textView = nsView.documentView as? LineTextView else { return nil }
-        let width = proposal.width ?? nsView.bounds.width
-        let resolved = width > 1 ? width : 240
-        let height = textView.measuredHeight(fitting: resolved)
-        if let scroll = nsView as? EditingScrollView, scroll.measuredHeight != height {
-            scroll.measuredHeight = height
-            scroll.invalidateIntrinsicContentSize()
-        }
-        return CGSize(width: resolved, height: height)
-    }
-
-    func updateNSView(_ scroll: NSScrollView, context: Context) {
-        guard let textView = scroll.documentView as? LineTextView else { return }
-        context.coordinator.parent = self
-        textView.onSubmit = onSubmit
-        textView.onCommandClick = onCommandClick
-        textView.placeholder = placeholder
-        if textView.string != text {
-            let editing = textView.window?.firstResponder === textView
-            if !editing || text.isEmpty {
-                textView.string = text
-            }
-        }
-        let width = scroll.bounds.width > 1 ? scroll.bounds.width : 240
-        let height = textView.measuredHeight(fitting: width)
-        textView.frame.size = NSSize(width: width, height: height)
-        if let editing = scroll as? EditingScrollView, editing.measuredHeight != height {
-            editing.measuredHeight = height
-            editing.invalidateIntrinsicContentSize()
-        }
-        if wantsFocus, !context.coordinator.didFocus {
-            context.coordinator.didFocus = true
-            DispatchQueue.main.async { textView.window?.makeFirstResponder(textView) }
-        }
-        if !wantsFocus { context.coordinator.didFocus = false }
-    }
-
-    final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: TodoLineEditor
-        var didFocus = false
-        init(_ parent: TodoLineEditor) { self.parent = parent }
-
-        func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            parent.text = textView.string
-        }
-    }
-}
-
-private final class EditingScrollView: NSScrollView {
-    var measuredHeight: CGFloat = 18
-
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: measuredHeight)
-    }
-}
-
-private final class LineTextView: NSTextView {
-    var onSubmit: () -> Void = {}
-    var onCommandClick: () -> Void = {}
-    var placeholder = ""
-
-    func measuredHeight(fitting width: CGFloat) -> CGFloat {
-        guard let container = textContainer, let manager = layoutManager else { return 18 }
-        let inset = textContainerInset
-        let contentWidth = max(1, width - inset.width * 2 - container.lineFragmentPadding * 2)
-        container.containerSize = NSSize(width: contentWidth, height: .greatestFiniteMagnitude)
-        manager.ensureLayout(for: container)
-        let used = manager.usedRect(for: container)
-        let line = ceil((font ?? .systemFont(ofSize: 13)).boundingRectForFont.height)
-        return max(line, ceil(used.height)) + inset.height * 2
-    }
-
-    override func keyDown(with event: NSEvent) {
-        guard event.keyCode == UInt16(kVK_Return) else {
-            super.keyDown(with: event)
-            return
-        }
-        if event.modifierFlags.contains(.shift) {
-            insertNewline(nil)
-            return
-        }
-        onSubmit()
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.command) {
-            onCommandClick()
-            return
-        }
-        super.mouseDown(with: event)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard string.isEmpty, !placeholder.isEmpty else { return }
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font ?? .systemFont(ofSize: 13),
-            .foregroundColor: NSColor.tertiaryLabelColor,
-        ]
-        placeholder.draw(at: NSPoint(x: textContainerInset.width + 5, y: textContainerInset.height),
-                         withAttributes: attributes)
-    }
-}
-
-private struct TodoRowDrag: ViewModifier {
-    var enabled: Bool
-    var provider: () -> NSItemProvider
-
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if enabled {
-            content.onDrag(provider)
-        } else {
-            content
-        }
-    }
-}
-
-private enum TodoDropZone: Equatable {
-    case before
-    case after
-    case inside
-}
-
-private enum TodoDropMode: Equatable {
-    case project(UUID, isRoot: Bool)
-    case item(UUID)
-}
-
-/// Sits on a row and only takes the hit while a todo drag is in progress, so
-/// ordinary clicks still select, rename and edit.
-private struct TodoDropCatcher: NSViewRepresentable {
-    var mode: TodoDropMode
-
-    func makeNSView(context: Context) -> TodoDropView {
-        let view = TodoDropView()
-        view.mode = mode
-        return view
-    }
-
-    func updateNSView(_ view: TodoDropView, context: Context) {
-        view.mode = mode
-    }
-}
-
-private final class TodoDropView: NSView {
-    var mode: TodoDropMode = .item(UUID())
-    private var zone: TodoDropZone?
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        registerForDraggedTypes([.string])
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        registerForDraggedTypes([.string])
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        guard bounds.contains(point), dragIsOurs else { return nil }
-        return self
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard let zone else { return }
-        let accent = NSColor.controlAccentColor
-        switch zone {
-        case .before, .after:
-            accent.setFill()
-            let y: CGFloat = zone == .before ? bounds.maxY - 2 : 0
-            NSRect(x: 4, y: y, width: max(0, bounds.width - 8), height: 2).fill()
-        case .inside:
-            accent.setStroke()
-            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 3), xRadius: 6, yRadius: 6)
-            path.lineWidth = 1.5
-            path.stroke()
-        }
-    }
-
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
-
-    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        let point = convert(sender.draggingLocation, from: nil)
-        guard let next = proposedZone(at: point), accepts(next) else {
-            show(nil)
-            return []
-        }
-        show(next)
-        return .move
-    }
-
-    override func draggingExited(_ sender: NSDraggingInfo?) { show(nil) }
-
-    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        draggingUpdated(sender) != []
-    }
-
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let point = convert(sender.draggingLocation, from: nil)
-        let chosen = zone ?? proposedZone(at: point)
-        show(nil)
-        guard let chosen, accepts(chosen) else { return false }
-        let service = TodoService.shared
-        switch mode {
-        case .project(let targetID, _):
-            guard let dragging = service.draggedProjectID else { return false }
-            service.moveProject(dragging, to: projectDrop(chosen, targetID: targetID))
-        case .item(let targetID):
-            guard let dragging = service.draggedItemID, chosen != .inside else { return false }
-            let drop: TodoItemDrop = chosen == .before ? .before(targetID) : .after(targetID)
-            service.moveItem(dragging, to: drop)
-        }
-        return true
-    }
-
-    override func concludeDragOperation(_ sender: NSDraggingInfo?) { show(nil) }
-
-    private var dragIsOurs: Bool {
-        switch mode {
-        case .project: return TodoService.shared.draggedProjectID != nil
-        case .item: return TodoService.shared.draggedItemID != nil
-        }
-    }
-
-    private func proposedZone(at point: NSPoint) -> TodoDropZone? {
-        let height = max(bounds.height, 1)
-        switch mode {
-        case .project(_, let isRoot):
-            if isRoot { return .inside }
-            if point.y > height * 0.75 { return .before }
-            if point.y < height * 0.25 { return .after }
-            return .inside
-        case .item:
-            return point.y >= height * 0.5 ? .before : .after
-        }
-    }
-
-    private func accepts(_ zone: TodoDropZone) -> Bool {
-        let service = TodoService.shared
-        switch mode {
-        case .project(let targetID, _):
-            guard let dragging = service.draggedProjectID, dragging != targetID else { return false }
-            var copy = service.document
-            if case .success = TodoLibrary.moveProject(&copy, id: dragging,
-                                                       to: projectDrop(zone, targetID: targetID)) {
-                return true
+        let targeted = projectID != nil && target == projectID
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(tint.opacity(targeted ? 0.14 : 0))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(tint.opacity(targeted ? 0.8 : 0), lineWidth: 1.5))
+                    .allowsHitTesting(false)
             }
-            return false
-        case .item(let targetID):
-            guard zone != .inside,
-                  let draggingID = service.draggedItemID,
-                  let dragging = service.document.items.first(where: { $0.id == draggingID }),
-                  let target = service.document.items.first(where: { $0.id == targetID }) else { return false }
-            return !dragging.isCompleted && !target.isCompleted
-                && dragging.projectID == target.projectID && dragging.id != target.id
+            .scaleEffect(targeted ? 1.02 : 1)
+            .animation(TodoMotion.hover, value: targeted)
+            .onDrop(of: [.plainText], isTargeted: Binding(
+                get: { targeted },
+                set: { inside in
+                    if inside { target = projectID } else if target == projectID { target = nil }
+                })) { providers in
+                guard let projectID else { return false }
+                return TodoChrome.acceptDrop(providers) { id in
+                    withAnimation(TodoMotion.standard) { service.changeProject(id, projectID) }
+                }
+            }
+    }
+}
+
+struct TodoCaptureView: View {
+    @ObservedObject private var service = TodoService.shared
+    var loop: TodoLoopStrings
+    var han: Bool
+    var brand: Color
+    @FocusState private var focused: Bool
+    @State private var shown = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.opacity(0.12).onTapGesture { service.cancelCapture() }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "plus").foregroundStyle(TodoChrome.muted)
+                    TextField(loop.placeholder, text: $service.captureText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 16))
+                        .focused($focused)
+                        .onSubmit(service.submitCapture)
+                    Button(loop.add, action: service.submitCapture)
+                        .buttonStyle(TodoFilledButton(tint: brand))
+                        .keyboardShortcut(.defaultAction)
+                }
+                let parsed = TodoLibrary.parseCapture(service.captureText, today: service.clock)
+                if parsed.projectName != nil || !parsed.tagNames.isEmpty || parsed.dueDay != nil || parsed.estimate > 0 {
+                    HStack(spacing: 6) {
+                        if let project = parsed.projectName { chip("folder", project, TodoChrome.project) }
+                        ForEach(parsed.tagNames, id: \.self) { chip("number", $0, TodoChrome.muted) }
+                        if let day = parsed.dueDay {
+                            chip("calendar", day + (parsed.dueMinute.map { " " + TodoChrome.clock($0) } ?? ""), TodoChrome.muted)
+                        }
+                        if parsed.estimate > 0 {
+                            chip("hourglass", TodoChrome.duration(parsed.estimate, han: han), TodoChrome.muted)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 640)
+            .background(RoundedRectangle(cornerRadius: 8).fill(TodoChrome.raised))
+            .shadow(color: .black.opacity(0.24), radius: 16, y: 6)
+            .animation(TodoMotion.standard, value: chipsShown)
+            .offset(y: shown ? 0 : -16)
+            .padding(.top, 72)
+            .padding(.horizontal, 40)
+        }
+        .onAppear {
+            focused = true
+            withAnimation(TodoMotion.enter) { shown = true }
         }
     }
 
-    private func projectDrop(_ zone: TodoDropZone, targetID: UUID) -> TodoProjectDrop {
-        switch zone {
-        case .before: return .before(targetID)
-        case .after: return .after(targetID)
-        case .inside: return .inside(targetID)
-        }
+    private var chipsShown: Bool {
+        let parsed = TodoLibrary.parseCapture(service.captureText, today: service.clock)
+        return parsed.projectName != nil || !parsed.tagNames.isEmpty || parsed.dueDay != nil || parsed.estimate > 0
     }
 
-    private func show(_ zone: TodoDropZone?) {
-        guard zone != self.zone else { return }
-        self.zone = zone
-        needsDisplay = true
+    private func chip(_ symbol: String, _ value: String, _ tint: Color) -> some View {
+        Label(value, systemImage: symbol)
+            .font(.system(size: 12))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(Capsule().fill(TodoChrome.inputBackground))
     }
 }

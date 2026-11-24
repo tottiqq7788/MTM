@@ -1,0 +1,41 @@
+{
+  "schema_version": "work-package:v0.1",
+  "work_package_id": "WP-MTM-SIGNING-001",
+  "name": "去掉风扇助手和发布工作流里的旧 Apple 团队签名",
+  "status": "approved",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "allowed_scope": [
+    "风扇助手对应用和助手自身的代码签名校验",
+    "release.yml 中的旧签名人名、旧团队号和 3.1.4 展示视频特判"
+  ],
+  "out_of_scope": [
+    "填写新的 Apple 团队号或 Developer ID 人名",
+    "打开 release.yml 的发布任务",
+    "修改 bundle id、版权声明或 GPL",
+    "改写 CHANGELOG 或引导文案"
+  ],
+  "must_preserve": [
+    "L0-MTM-001",
+    "每个源文件既有的 SPDX 与版权行",
+    "bundle id com.mtm.app 与开发版 com.mtm.app.dev",
+    "release.yml 的任务保持关闭"
+  ],
+  "must_reject": [
+    "继续用旧团队号校验风扇助手",
+    "没有本机证书时回落到旧团队号",
+    "在发布工作流里写上新的 Apple 团队或旧签名人名"
+  ],
+  "acceptance_criteria": [
+    "源码和 release.yml 不再出现旧团队号和旧签名人名",
+    "发布构建与开发构建都用本机证书哈希校验风扇助手",
+    "没有本机证书时校验串使用全零哈希",
+    "release.yml 不再特判 3.1.4 展示视频，任务条件仍为关闭"
+  ],
+  "stop_conditions": [
+    "若必须编造新的 Apple 团队才能编译，停止",
+    "若改动会删除版权声明或更换 bundle id，停止"
+  ],
+  "required_evidence": ["static"]
+}

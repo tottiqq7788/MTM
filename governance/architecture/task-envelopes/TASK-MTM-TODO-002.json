@@ -1,0 +1,43 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-TODO-002",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-TODO-002",
+  "allowed_scope": [
+    "待办窗口内部改为今天、收件箱、项目、标签、规划、日程日视图、专注和结束一天",
+    "schema 2：备注、优先级、预计、耗时、到期日、到期时刻、一级子任务、标签、计时和当天小结",
+    "schema 1 迁到收件箱，旧嵌套项目保留",
+    "短语法只解析项目、标签、到期和时长",
+    "现有 CLI 十个命令继续可用，todo.list 默认只列该项目自己的任务"
+  ],
+  "l0_impact": "modify_existing",
+  "l0_rule_ids": ["L0-MTM-005"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004",
+    "一份本机文件，窗口和 CLI 共用",
+    "未安装不实例化",
+    "读不懂的文件不覆盖",
+    "CLI 删除必须带本次 --yes",
+    "界面删除的 5 分钟免确认只在当次运行的内存里"
+  ],
+  "must_reject": [
+    "删除收件箱",
+    "空白标题落盘",
+    "两层以上的子任务",
+    "同时有两个任务在计时",
+    "把逾期列当成一种可以拖进去的状态",
+    "读取提醒事项、屏幕、剪贴板或网络账号"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "stop_conditions": [
+    "若确认窗口被写进设置或被 CLI 读取，停止",
+    "若开始读取提醒事项、屏幕、剪贴板或外部日历，停止",
+    "若要进入灵动岛、环形菜单或快速启动，停止",
+    "若待办开始联网同步或连接工单，停止"
+  ],
+  "notes": "与 WP-MTM-TODO-002 同一次实现。用户确认计划即同意修改 L0-MTM-005。"
+}

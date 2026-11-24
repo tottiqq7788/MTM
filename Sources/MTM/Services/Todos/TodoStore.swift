@@ -5,6 +5,7 @@ import Foundation
 
 /// The todo file in the app's Application Support container. A missing file
 /// becomes a new document. A file this version cannot read is left untouched.
+/// Schema 1 is migrated into the inbox on read and written back as schema 2.
 enum TodoStore {
     static let fileName = "todos.json"
 
@@ -43,8 +44,15 @@ enum TodoStore {
     }
 
     static func decode(_ data: Data) -> TodoDocument? {
+        guard let envelope = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let schema = envelope["schema"] as? Int else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
+        if schema == 1 {
+            guard let legacy = try? decoder.decode(TodoLegacyDocument.self, from: data) else { return nil }
+            return TodoLibrary.migrated(legacy)
+        }
+        guard schema == TodoDocument.schema else { return nil }
         return try? decoder.decode(TodoDocument.self, from: data)
     }
 }

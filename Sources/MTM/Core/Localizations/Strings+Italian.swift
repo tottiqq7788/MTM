@@ -706,7 +706,7 @@ extension Strings {
         obStatusRecheck: "Controlla di nuovo",
         obStepDoneTitle: "Tutto pronto!",
         obStepDoneBody: "MTM si sta già prendendo cura del tuo Mac.",
-        obDoneHint: "Cerca il buco nero nella barra dei menu, in alto a destra dello schermo.",
+        obDoneHint: "Cerca l’icona di MTM nella barra dei menu, in alto a destra dello schermo.",
         obLanguageUpdateTitle: "Ora nella tua lingua",
         obLanguageUpdateBody: "MTM ora parla diverse lingue. Scegli quella che vuoi usare; puoi cambiarla quando vuoi nelle Impostazioni.",
         obPurposeTitle: "Cosa ti porta qui?",

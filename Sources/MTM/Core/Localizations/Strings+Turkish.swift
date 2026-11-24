@@ -706,7 +706,7 @@ extension Strings {
         obStatusRecheck: "Tekrar denetle",
         obStepDoneTitle: "Her şey hazır!",
         obStepDoneBody: "MTM Mac’inle ilgilenmeye başladı bile.",
-        obDoneHint: "Ekranın sağ üstündeki menü çubuğunda kara deliği ara.",
+        obDoneHint: "Ekranın sağ üstündeki menü çubuğunda MTM simgesini ara.",
         obLanguageUpdateTitle: "Artık kendi dilinde",
         obLanguageUpdateBody: "MTM artık birçok dil konuşuyor. Kullanmak istediğin dili seç; bunu istediğin zaman Ayarlar’dan değiştirebilirsin.",
         obPurposeTitle: "Sizi buraya ne getirdi?",

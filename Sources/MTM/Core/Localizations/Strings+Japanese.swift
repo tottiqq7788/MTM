@@ -706,7 +706,7 @@ extension Strings {
         obStatusRecheck: "もう一度確認",
         obStepDoneTitle: "準備完了！",
         obStepDoneBody: "MTM はすでにあなたの Mac を見守っています。",
-        obDoneHint: "画面右上のメニューバーで、ブラックホールを探してください。",
+        obDoneHint: "画面右上のメニューバーで、MTM のアイコンを探してください。",
         obLanguageUpdateTitle: "あなたの言語に対応",
         obLanguageUpdateBody: "MTM が複数の言語に対応しました。使いたい言語を選んでください。設定でいつでも変更できます。",
         obPurposeTitle: "目的を教えてください",

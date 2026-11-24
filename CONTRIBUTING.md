@@ -79,7 +79,9 @@ Explain the behavior before and after, the scope and validation. Use
 scope where possible. Open unfinished work as a draft and name what is missing.
 The [template](.github/PULL_REQUEST_TEMPLATE.md) is a prompt, not a form.
 
-Leave version bumps and `CHANGELOG.md` to the maintainer. Describe the user-visible
+Agent commits follow the version rule in `AGENTS.md` and do not edit `CHANGELOG.md`.
+The root changelog records this tree from 1.0.0 onward. The previous line is
+archived at `docs/history/previous-line-changelog.md`. Describe the user-visible
 effect in the PR so it can become a release note with your credit.
 
 When an issue exists, include one reference per line:
@@ -107,10 +109,12 @@ Before sending a version tag, validate the final commit on `main`, confirm its
 verified signature, and match `Resources/Info.plist` and the release notes to the
 chosen version. Use a signed tag such as `vX.Y.Z-beta.N` or `vX.Y.Z`.
 Sending the tag starts [the release workflow](.github/workflows/release.yml).
+Its jobs stay disabled until this tree has its own signing identity.
 
 The protected `release-signing` environment holds the signing and notarization
 credentials. The workflow builds, signs and notarizes the app and DMG, then
 publishes an immutable release. Confirm publication succeeded; a pushed tag alone
-is not a published version. Beta releases remain prereleases and do not replace
-the latest stable release or its Homebrew cask. Do not move published tags or
+is not a published version. This tree has no public Homebrew cask. The root
+changelog records entries from 1.0.0 onward. Beta releases remain prereleases
+and do not replace the latest stable release. Do not move published tags or
 replace published artifacts.

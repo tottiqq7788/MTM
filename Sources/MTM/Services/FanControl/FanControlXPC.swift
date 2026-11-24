@@ -2,14 +2,10 @@
 // Copyright (C) 2026 Vorssaint
 
 import Foundation
-#if MTM_DEVELOPMENT
 import Security
 import CryptoKit
-#endif
 
 enum FanControlIdentifiers {
-    static let teamID = "3D485NHW29"
-
     #if MTM_DEVELOPMENT
     static let appBundleID = "com.mtm.app.dev"
     #else
@@ -19,29 +15,19 @@ enum FanControlIdentifiers {
     static let helperID = "\(appBundleID).fan-control"
     static let plistName = "\(helperID).plist"
 
-    static var appCodeRequirement: String {
-        #if MTM_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(appBundleID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(appBundleID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(appBundleID)\""
-        #endif
+    /// The running process's own leaf certificate. The app and the helper are
+    /// signed with the same identity, so each side accepts the other. With no
+    /// certificate the requirement matches nothing.
+    static var appCodeRequirement: String { requirement(for: appBundleID) }
+
+    static var helperCodeRequirement: String { requirement(for: helperID) }
+
+    private static func requirement(for identifier: String) -> String {
+        let hash = currentLeafCertificateSHA1()
+            ?? "0000000000000000000000000000000000000000"
+        return "identifier \"\(identifier)\" and certificate leaf = H\"\(hash)\""
     }
 
-    static var helperCodeRequirement: String {
-        #if MTM_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(helperID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(helperID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(helperID)\""
-        #endif
-    }
-
-    #if MTM_DEVELOPMENT
     private static func currentLeafCertificateSHA1() -> String? {
         var dynamicCode: SecCode?
         guard SecCodeCopySelf([], &dynamicCode) == errSecSuccess,
@@ -70,7 +56,6 @@ enum FanControlIdentifiers {
         let digest = Insecure.SHA1.hash(data: data)
         return digest.map { String(format: "%02x", $0) }.joined()
     }
-    #endif
 }
 
 @objc protocol FanControlXPCProtocol {

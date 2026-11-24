@@ -55,7 +55,7 @@ extension TodoFeatureStrings {
         hubDescription: "A project tree of things to do, kept on this Mac.",
         panelCaption: "Projects and the things in them",
         openButton: "Open To-Dos",
-        rootName: "My To-Dos",
+        rootName: "Inbox",
         placeholder: "To-do",
         deleteItemTitle: "Delete to-do?",
         deleteItemMessageFormat: "“%@” will be deleted.",
@@ -77,7 +77,7 @@ extension TodoFeatureStrings {
         hubDescription: "Uma árvore de projetos com tarefas, só neste Mac.",
         panelCaption: "Projetos e as tarefas dentro deles",
         openButton: "Abrir tarefas",
-        rootName: "Minhas tarefas",
+        rootName: "Caixa de entrada",
         placeholder: "Tarefa",
         deleteItemTitle: "Apagar tarefa?",
         deleteItemMessageFormat: "“%@” será apagada.",
@@ -99,7 +99,7 @@ extension TodoFeatureStrings {
         hubDescription: "Yalnızca bu Mac’te duran bir proje ağacı.",
         panelCaption: "Projeler ve içlerindeki işler",
         openButton: "Yapılacakları aç",
-        rootName: "Yapılacaklarım",
+        rootName: "Gelen kutusu",
         placeholder: "Yapılacak",
         deleteItemTitle: "Yapılacak silinsin mi?",
         deleteItemMessageFormat: "“%@” silinecek.",
@@ -121,7 +121,7 @@ extension TodoFeatureStrings {
         hubDescription: "Дерево проектов с делами, только на этом Mac.",
         panelCaption: "Проекты и дела в них",
         openButton: "Открыть дела",
-        rootName: "Мои дела",
+        rootName: "Входящие",
         placeholder: "Дело",
         deleteItemTitle: "Удалить дело?",
         deleteItemMessageFormat: "«%@» будет удалено.",
@@ -143,7 +143,7 @@ extension TodoFeatureStrings {
         hubDescription: "Un árbol de proyectos con tareas, solo en este Mac.",
         panelCaption: "Proyectos y sus tareas",
         openButton: "Abrir tareas",
-        rootName: "Mis tareas",
+        rootName: "Bandeja de entrada",
         placeholder: "Tarea",
         deleteItemTitle: "¿Eliminar tarea?",
         deleteItemMessageFormat: "Se eliminará “%@”.",
@@ -165,7 +165,7 @@ extension TodoFeatureStrings {
         hubDescription: "Strom projektov s úlohami, len na tomto Macu.",
         panelCaption: "Projekty a úlohy v nich",
         openButton: "Otvoriť úlohy",
-        rootName: "Moje úlohy",
+        rootName: "Doručené",
         placeholder: "Úloha",
         deleteItemTitle: "Zmazať úlohu?",
         deleteItemMessageFormat: "„%@“ sa zmaže.",
@@ -187,7 +187,7 @@ extension TodoFeatureStrings {
         hubDescription: "Ein Projektbaum mit Aufgaben, nur auf diesem Mac.",
         panelCaption: "Projekte und ihre Aufgaben",
         openButton: "Aufgaben öffnen",
-        rootName: "Meine Aufgaben",
+        rootName: "Eingang",
         placeholder: "Aufgabe",
         deleteItemTitle: "Aufgabe löschen?",
         deleteItemMessageFormat: "„%@“ wird gelöscht.",
@@ -209,7 +209,7 @@ extension TodoFeatureStrings {
         hubDescription: "Un arbre de projets et de tâches, seulement sur ce Mac.",
         panelCaption: "Projets et tâches qu’ils contiennent",
         openButton: "Ouvrir les tâches",
-        rootName: "Mes tâches",
+        rootName: "Boîte de réception",
         placeholder: "Tâche",
         deleteItemTitle: "Supprimer la tâche ?",
         deleteItemMessageFormat: "« %@ » sera supprimée.",
@@ -231,7 +231,7 @@ extension TodoFeatureStrings {
         hubDescription: "Un albero di progetti con attività, solo su questo Mac.",
         panelCaption: "Progetti e attività al loro interno",
         openButton: "Apri attività",
-        rootName: "Le mie attività",
+        rootName: "Posta in arrivo",
         placeholder: "Attività",
         deleteItemTitle: "Eliminare l’attività?",
         deleteItemMessageFormat: "“%@” verrà eliminata.",
@@ -253,7 +253,7 @@ extension TodoFeatureStrings {
         hubDescription: "この Mac だけに置く、プロジェクトのツリーです。",
         panelCaption: "プロジェクトと、その中の項目",
         openButton: "やることを開く",
-        rootName: "自分のやること",
+        rootName: "受信トレイ",
         placeholder: "やること",
         deleteItemTitle: "この項目を削除しますか？",
         deleteItemMessageFormat: "「%@」を削除します。",
@@ -275,7 +275,7 @@ extension TodoFeatureStrings {
         hubDescription: "이 Mac에만 두는 프로젝트 트리입니다.",
         panelCaption: "프로젝트와 그 안의 할 일",
         openButton: "할 일 열기",
-        rootName: "내 할 일",
+        rootName: "받은 편지함",
         placeholder: "할 일",
         deleteItemTitle: "할 일을 삭제할까요?",
         deleteItemMessageFormat: "“%@”이(가) 삭제됩니다.",
@@ -297,7 +297,7 @@ extension TodoFeatureStrings {
         hubDescription: "只放在这台 Mac 上的项目树和待办。",
         panelCaption: "项目和其中的待办",
         openButton: "打开待办",
-        rootName: "我的待办",
+        rootName: "收件箱",
         placeholder: "待办",
         deleteItemTitle: "删除待办？",
         deleteItemMessageFormat: "「%@」会被删掉。",
@@ -319,7 +319,7 @@ extension TodoFeatureStrings {
         hubDescription: "只放在這台 Mac 上的專案樹和待辦。",
         panelCaption: "專案和其中的待辦",
         openButton: "打開待辦",
-        rootName: "我的待辦",
+        rootName: "收件匣",
         placeholder: "待辦",
         deleteItemTitle: "刪除待辦？",
         deleteItemMessageFormat: "「%@」會被刪掉。",
@@ -341,7 +341,7 @@ extension TodoFeatureStrings {
         hubDescription: "只放在這部 Mac 上的專案樹和待辦。",
         panelCaption: "專案和其中的待辦",
         openButton: "打開待辦",
-        rootName: "我的待辦",
+        rootName: "收件箱",
         placeholder: "待辦",
         deleteItemTitle: "刪除待辦？",
         deleteItemMessageFormat: "「%@」會被刪掉。",
@@ -363,7 +363,7 @@ extension TodoFeatureStrings {
         hubDescription: "Дерево проєктів зі справами, лише на цьому Mac.",
         panelCaption: "Проєкти і справи в них",
         openButton: "Відкрити справи",
-        rootName: "Мої справи",
+        rootName: "Вхідні",
         placeholder: "Справа",
         deleteItemTitle: "Видалити справу?",
         deleteItemMessageFormat: "«%@» буде видалено.",
@@ -380,4 +380,98 @@ extension TodoFeatureStrings {
         filterAll: "Усі",
         filterOpen: "Незавершені",
         filterDone: "Завершені")
+}
+
+struct TodoLoopStrings {
+    var today: String
+    var planner: String
+    var schedule: String
+    var projects: String
+    var tags: String
+    var tomorrow: String
+    var remaining: String
+    var worked: String
+    var done: String
+    var finish: String
+    var add: String
+    var focus: String
+    var start: String
+    var notes: String
+    var project: String
+    var priority: String
+    var due: String
+    var estimate: String
+    var spent: String
+    var subtasks: String
+    var addSubtask: String
+    var none: String
+    var low: String
+    var medium: String
+    var high: String
+    var overdue: String
+    var planned: String
+    var noTasks: String
+    var allDone: String
+    var placeholder: String
+    var pause: String
+    var resume: String
+    var complete: String
+    var skip: String
+    var onBreak: String
+    var summaryTitle: String
+    var moveTomorrow: String
+    var confirm: String
+    var newTag: String
+    var unscheduled: String
+    var rename: String
+    var addTask: String
+    var noPlanned: String
+    var addTime: String
+
+    static func resolve(_ language: AppLanguage) -> TodoLoopStrings {
+        switch language {
+        case .zhHans: return .zhHans
+        case .zhTW, .zhHK: return .zhHant
+        default: return .en
+        }
+    }
+
+    static let en = TodoLoopStrings(
+        today: "Today", planner: "Planner", schedule: "Schedule", projects: "Projects", tags: "Tags",
+        tomorrow: "Tomorrow", remaining: "Remaining", worked: "Worked today", done: "Done",
+        finish: "Finish day", add: "Add", focus: "Focus", start: "Play", notes: "Notes",
+        project: "Project", priority: "Priority", due: "Due", estimate: "Estimate", spent: "Spent",
+        subtasks: "Subtasks", addSubtask: "Add subtask", none: "None", low: "Low", medium: "Medium",
+        high: "High", overdue: "Overdue", planned: "Planned", noTasks: "Nothing here",
+        allDone: "All done", placeholder: "Task", pause: "Pause", resume: "Resume", complete: "Done",
+        skip: "Skip", onBreak: "Break", summaryTitle: "The day is done", moveTomorrow: "Move to tomorrow",
+        confirm: "Confirm", newTag: "New tag", unscheduled: "Not scheduled", rename: "Rename",
+        addTask: "Add task", noPlanned: "No tasks planned for today",
+        addTime: "Add a time")
+
+    static let zhHans = TodoLoopStrings(
+        today: "今天", planner: "规划", schedule: "日程", projects: "项目", tags: "标签",
+        tomorrow: "明天", remaining: "剩余", worked: "今天已工作", done: "已完成",
+        finish: "结束今天", add: "添加", focus: "专注", start: "播放", notes: "备注",
+        project: "项目", priority: "优先级", due: "到期", estimate: "预计", spent: "已用",
+        subtasks: "子任务", addSubtask: "添加子任务", none: "无", low: "低", medium: "中",
+        high: "高", overdue: "逾期", planned: "预计", noTasks: "这里还是空的",
+        allDone: "都做完了", placeholder: "任务", pause: "暂停", resume: "继续", complete: "完成",
+        skip: "跳过", onBreak: "休息", summaryTitle: "今天结束了", moveTomorrow: "移到明天",
+        confirm: "确认", newTag: "新标签", unscheduled: "还没排时间", rename: "改名",
+        addTask: "添加任务", noPlanned: "今天还没有计划的任务",
+        addTime: "添加时间")
+
+    static let zhHant = TodoLoopStrings(
+        today: "今天", planner: "規劃", schedule: "日程", projects: "專案", tags: "標籤",
+        tomorrow: "明天", remaining: "剩餘", worked: "今天已工作", done: "已完成",
+        finish: "結束今天", add: "加入", focus: "專注", start: "播放", notes: "備註",
+        project: "專案", priority: "優先級", due: "到期", estimate: "預計", spent: "已用",
+        subtasks: "子任務", addSubtask: "加入子任務", none: "無", low: "低", medium: "中",
+        high: "高", overdue: "逾期", planned: "預計", noTasks: "這裡還是空的",
+        allDone: "都做完了", placeholder: "任務", pause: "暫停", resume: "繼續", complete: "完成",
+        skip: "跳過", onBreak: "休息", summaryTitle: "今天結束了", moveTomorrow: "移到明天",
+        confirm: "確認", newTag: "新標籤", unscheduled: "還沒排時間", rename: "改名",
+        addTask: "加入任務", noPlanned: "今天還沒有計劃的任務",
+        addTime: "加入時間")
 }

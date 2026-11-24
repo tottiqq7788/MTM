@@ -707,7 +707,7 @@ extension Strings {
         obStatusRecheck: "다시 확인",
         obStepDoneTitle: "준비 완료!",
         obStepDoneBody: "MTM가 이미 Mac을 살피고 있습니다.",
-        obDoneHint: "화면 오른쪽 위 메뉴 막대에서 블랙홀 아이콘을 찾으세요.",
+        obDoneHint: "화면 오른쪽 위 메뉴 막대에서 MTM 아이콘을 찾으세요.",
         obLanguageUpdateTitle: "내 언어로 사용하기",
         obLanguageUpdateBody: "MTM가 여러 언어를 지원합니다. 사용할 언어를 선택하세요. 설정에서 언제든 변경할 수 있습니다.",
         obPurposeTitle: "무엇을 하고 싶으신가요?",

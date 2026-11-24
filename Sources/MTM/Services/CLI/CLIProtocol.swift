@@ -122,6 +122,20 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
     case todoComplete = "todo.complete"
     case todoReopen = "todo.reopen"
     case todoDelete = "todo.delete"
+    case todoToday = "todo.today"
+    case todoPlanner = "todo.planner"
+    case todoSchedule = "todo.schedule"
+    case todoMove = "todo.move"
+    case todoPlan = "todo.plan"
+    case todoPin = "todo.pin"
+    case todoSubtaskAdd = "todo.subtask.add"
+    case todoTagList = "todo.tag.list"
+    case todoTagAdd = "todo.tag.add"
+    case todoTagRename = "todo.tag.rename"
+    case todoTagDelete = "todo.tag.delete"
+    case todoTagSet = "todo.tag.set"
+    case todoTrack = "todo.track"
+    case todoFinish = "todo.finish"
 
     var spec: CLICommandSpec {
         switch self {
@@ -258,22 +272,56 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
         case .todoProjectAdd:
             return spec("Adds a child project.", .action, ["todos"], .never, "name, parent?")
         case .todoProjectRename:
-            return spec("Renames a project. The root is refused.", .action, ["todos"], .never, "id, name")
+            return spec("Renames a project, including the inbox.", .action, ["todos"], .never, "id, name")
         case .todoProjectDelete:
             return spec("Deletes a project and everything inside it.", .destructive, ["todos"], .always, "id")
         case .todoList:
-            return spec("Lists to-dos for a project.", .query, ["todos"], .never, "project, scope?")
+            return spec("Lists one project's own to-dos, including notes, schedule and tags. Pass scope subtree to include descendants.",
+                        .query, ["todos"], .never, "project, scope?")
         case .todoAdd:
             return spec("Adds a to-do at the end of the incomplete items.", .action, ["todos"], .never,
-                        "project, title")
+                        "project, title, notes?, priority?, estimate?, due?, minute?, pinned?")
         case .todoUpdate:
-            return spec("Changes a to-do title.", .action, ["todos"], .never, "id, title")
+            return spec("Changes the named fields of a to-do. Fields that are omitted stay as they are.",
+                        .action, ["todos"], .never, "id, title?, notes?, priority?, estimate?, due?, minute?, pinned?")
         case .todoComplete:
             return spec("Marks a to-do complete.", .action, ["todos"], .never, "id")
         case .todoReopen:
             return spec("Marks a to-do incomplete.", .action, ["todos"], .never, "id")
         case .todoDelete:
             return spec("Deletes one to-do.", .destructive, ["todos"], .always, "id")
+        case .todoToday:
+            return spec("Lists today's open to-dos with the remaining estimate, time worked and the number done.",
+                        .query, ["todos"], .never, "")
+        case .todoPlanner:
+            return spec("Lists overdue to-dos and the next seven days.", .query, ["todos"], .never, "")
+        case .todoSchedule:
+            return spec("Lists one day's scheduled and unscheduled to-dos. Pass id, day and minute to set a to-do's time.",
+                        .action, ["todos"], .never, "day?, id?, minute?")
+        case .todoMove:
+            return spec("Moves a to-do into a project.", .action, ["todos"], .never, "id, project")
+        case .todoPlan:
+            return spec("Plans a to-do on a day and clears its time. An empty day clears the date.",
+                        .action, ["todos"], .never, "id, day")
+        case .todoPin:
+            return spec("Pins a to-do to today or takes the pin off.", .action, ["todos"], .never, "id, pinned")
+        case .todoSubtaskAdd:
+            return spec("Adds a subtask under a to-do.", .action, ["todos"], .never, "parent, title")
+        case .todoTagList:
+            return spec("Lists to-do tags.", .query, ["todos"], .never, "")
+        case .todoTagAdd:
+            return spec("Adds a tag, or returns the existing tag with the same name.", .action, ["todos"], .never, "name")
+        case .todoTagRename:
+            return spec("Renames a tag.", .action, ["todos"], .never, "id, name")
+        case .todoTagDelete:
+            return spec("Deletes a tag and removes it from every to-do.", .destructive, ["todos"], .always, "id")
+        case .todoTagSet:
+            return spec("Replaces a to-do's tags. An empty list clears them.", .action, ["todos"], .never, "id, tags")
+        case .todoTrack:
+            return spec("Starts timing a to-do, or stops the one that is running.", .action, ["todos"], .never, "action, id?")
+        case .todoFinish:
+            return spec("Moves the named unfinished to-dos to tomorrow and records today's bounds.",
+                        .destructive, ["todos"], .always, "move?")
         }
     }
 

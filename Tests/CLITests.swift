@@ -40,6 +40,13 @@ enum CLITests {
                      "restart waits for --yes")
         suite.expect(CLICommandID.powerPerform.needsConfirmation(args: [:], confirmed: false),
                      "a power command without an action waits for --yes")
+        suite.expect(CLICommandID.todoFinish.needsConfirmation(args: [:], confirmed: false),
+                     "finishing the day waits for --yes")
+        suite.expect(!CLICommandID.todoFinish.needsConfirmation(args: [:], confirmed: true),
+                     "--yes covers one finish call")
+        suite.expect(CLICommandID.todoTagDelete.needsConfirmation(
+            args: ["id": .string("00000000-0000-0000-0000-000000000000")], confirmed: false),
+                     "deleting a tag waits for --yes")
 
         suite.expect(CLIErrorCode.usage.exitCode == 1, "usage exits 1")
         suite.expect(CLIErrorCode.appNotRunning.exitCode == 2, "a missing app exits 2")

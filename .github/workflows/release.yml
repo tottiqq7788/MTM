@@ -113,8 +113,8 @@ jobs:
 
       - name: Verify release signature
         run: |
-          REQUIREMENT='identifier "com.mtm.app" and anchor apple generic and certificate leaf[subject.OU] = "3D485NHW29"'
-          codesign --verify --deep --strict -R="$REQUIREMENT" build/stage/MTM.app
+          codesign --verify --deep --strict build/stage/MTM.app
+          codesign -d --verbose=4 build/stage/MTM.app 2>&1 | grep -F 'Identifier=com.mtm.app'
 
       - name: Selftest
         run: ./build/MTM --selftest
@@ -132,11 +132,18 @@ jobs:
 
       - name: Sign DMG
         run: |
+          set -euo pipefail
           DMG=$(ls dist/*.dmg | head -1)
-          codesign --force --timestamp \
-            --sign 'Developer ID Application: Pedro Gomes (3D485NHW29)' "$DMG"
-          REQUIREMENT='anchor apple generic and certificate leaf[subject.OU] = "3D485NHW29"'
-          codesign --verify --strict -R="$REQUIREMENT" "$DMG"
+          IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+            | grep 'Developer ID Application' \
+            | head -1 \
+            | sed -E 's/.*"(.*)".*/\1/' || true)"
+          if [[ -z "$IDENTITY" ]]; then
+            echo "No Developer ID Application identity is configured." >&2
+            exit 1
+          fi
+          codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+          codesign --verify --strict "$DMG"
 
       - name: Notarize DMG
         env:
@@ -146,29 +153,10 @@ jobs:
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: ./Tools/notarize.sh dist/*.dmg
 
-      - name: Prepare release showcase media
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p dist/showcase
-          if [[ "$VERSION" == "3.1.4" ]]; then
-            ASSET="mtm-3.1.4-showcase-1.mp4"
-            SOURCE="ReleaseAssets/$ASSET"
-            TARGET="dist/showcase/$ASSET"
-            if [[ -f "$SOURCE" ]]; then
-              cp "$SOURCE" "$TARGET"
-            fi
-            if [[ ! -s "$TARGET" ]]; then
-              echo "Missing required showcase media: $TARGET" >&2
-              echo "Put $ASSET in ReleaseAssets before tagging a release." >&2
-              exit 1
-            fi
-          fi
-
       - name: Verify notarization
         run: |
           DMG=$(ls dist/*.dmg | head -1)
-          DMG_REQUIREMENT='anchor apple generic and certificate leaf[subject.OU] = "3D485NHW29"'
-          codesign --verify --strict -R="$DMG_REQUIREMENT" "$DMG"
+          codesign --verify --strict "$DMG"
           xcrun stapler validate "$DMG"
           MP=$(mktemp -d)
           cleanup() {
@@ -179,8 +167,8 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$MP" "$DMG"
           spctl -a -t exec -vv "$MP/MTM.app" 2>&1 | tee /tmp/spctl.txt
           grep -q "source=Notarized Developer ID" /tmp/spctl.txt
-          REQUIREMENT='identifier "com.mtm.app" and anchor apple generic and certificate leaf[subject.OU] = "3D485NHW29"'
-          codesign --verify --deep --strict -R="$REQUIREMENT" "$MP/MTM.app"
+          codesign --verify --deep --strict "$MP/MTM.app"
+          codesign -d --verbose=4 "$MP/MTM.app" 2>&1 | grep -F 'Identifier=com.mtm.app'
           xcrun stapler validate "$MP/MTM.app"
 
       - name: Release notes from CHANGELOG

@@ -2,7 +2,7 @@
   "schema_version": "work-package:v0.1",
   "work_package_id": "WP-MTM-TODO-001",
   "name": "本机待办",
-  "status": "approved",
+  "status": "replaced",
   "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
   "l0_impact": "add_new",
   "l0_rule_ids": ["L0-MTM-005"],
@@ -46,5 +46,5 @@
     "若要进入灵动岛、环形菜单或快速启动，停止"
   ],
   "required_evidence": ["static", "unit", "runtime_e2e"],
-  "notes": "用户于 2026-11-22 批准的待办规划。冻结基线仍是 752660e。实现时 HEAD 为 f38ce0a，工作树另有无关改动，不纳入本包。"
+  "notes": "用户于 2026-11-22 批准的待办规划。冻结基线仍是 752660e。实现时 HEAD 为 f38ce0a，工作树另有无关改动，不纳入本包。2026-11-25 被 WP-MTM-TODO-002 替换：一天闭环改为收件箱、今天、规划、日程、专注和结束一天。"
 }

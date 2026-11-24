@@ -182,6 +182,34 @@ enum CLIDispatcher {
             return done(main { todoReopen(id, args) })
         case .todoDelete:
             return done(main { todoDelete(id, args) })
+        case .todoToday:
+            return done(main { todoToday(id) })
+        case .todoPlanner:
+            return done(main { todoPlanner(id) })
+        case .todoSchedule:
+            return done(main { todoSchedule(id, args) })
+        case .todoMove:
+            return done(main { todoMove(id, args) })
+        case .todoPlan:
+            return done(main { todoPlan(id, args) })
+        case .todoPin:
+            return done(main { todoPin(id, args) })
+        case .todoSubtaskAdd:
+            return done(main { todoSubtaskAdd(id, args) })
+        case .todoTagList:
+            return done(main { todoTagList(id) })
+        case .todoTagAdd:
+            return done(main { todoTagAdd(id, args) })
+        case .todoTagRename:
+            return done(main { todoTagRename(id, args) })
+        case .todoTagDelete:
+            return done(main { todoTagDelete(id, args) })
+        case .todoTagSet:
+            return done(main { todoTagSet(id, args) })
+        case .todoTrack:
+            return done(main { todoTrack(id, args) })
+        case .todoFinish:
+            return done(main { todoFinish(id, args) })
         }
     }
 
@@ -526,6 +554,9 @@ enum CLIDispatcher {
     private static let quitAll = "all"
     private static let quitAllExceptFront = "allExceptFront"
     private static let quitScopes = [quitAll, quitAllExceptFront]
+    private static let todoTrackStart = "start"
+    private static let todoTrackStop = "stop"
+    private static let todoPriorities = TodoPriority.allCases.map(\.rawValue) + ["none"]
 
     private static func catalog() -> CLIValue {
         CLICodec.catalog(choices: [
@@ -537,6 +568,9 @@ enum CLIDispatcher {
             CLICommandID.fanSet.rawValue: fanModes,
             CLICommandID.awakeSet.rawValue: awakeMinutes.map(String.init),
             CLICommandID.todoList.rawValue: [TodoScope.subtree.rawValue, TodoScope.project.rawValue],
+            CLICommandID.todoAdd.rawValue: todoPriorities,
+            CLICommandID.todoUpdate.rawValue: todoPriorities,
+            CLICommandID.todoTrack.rawValue: [todoTrackStart, todoTrackStop],
         ])
     }
 
@@ -1007,7 +1041,7 @@ enum CLIDispatcher {
             }
             scope = parsed
         } else {
-            scope = .subtree
+            scope = .project
         }
         switch TodoService.shared.cliItems(projectID: projectID, scope: scope) {
         case .some(.success(let items)):
@@ -1023,23 +1057,30 @@ enum CLIDispatcher {
         guard let projectID = todoID(args["project"]), let title = todoText(args["title"]) else {
             return .failure(id, .usage, "project and title are required.")
         }
-        switch TodoService.shared.cliAddItem(projectID: projectID, title: title) {
-        case .success(let item):
-            return .success(id, .object(["id": .string(item.id.uuidString)]))
-        case .failure(let failure):
-            return todoFailure(id, failure)
+        switch todoPatch(id, args) {
+        case .patch(let patch):
+            return todoItem(id, TodoService.shared.cliAddItem(projectID: projectID, title: title, patch: patch))
+        case .rejected(let response):
+            return response
         }
     }
 
     private static func todoUpdate(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
-        guard let itemID = todoID(args["id"]), let title = todoText(args["title"]) else {
-            return .failure(id, .usage, "id and title are required.")
+        guard let itemID = todoID(args["id"]) else {
+            return .failure(id, .usage, "id is required.")
         }
-        switch TodoService.shared.cliUpdate(id: itemID, title: title) {
-        case .success(let item):
-            return .success(id, .object(["id": .string(item.id.uuidString), "title": .string(item.title)]))
-        case .failure(let failure):
-            return todoFailure(id, failure)
+        if args["title"] != nil && todoText(args["title"]) == nil {
+            return .failure(id, .usage, "title must be text.")
+        }
+        let title = args["title"] == nil ? nil : todoText(args["title"])
+        switch todoPatch(id, args) {
+        case .patch(let patch):
+            guard title != nil || !patch.isEmpty else {
+                return .failure(id, .usage, "Name a field to change.")
+            }
+            return todoItem(id, TodoService.shared.cliUpdate(id: itemID, title: title, patch: patch))
+        case .rejected(let response):
+            return response
         }
     }
 
@@ -1079,6 +1120,257 @@ enum CLIDispatcher {
         }
     }
 
+    private static func todoToday(_ id: String) -> CLIResponse {
+        guard let value = TodoService.shared.cliToday() else { return failed(id, "To-dos could not be read.") }
+        return .success(id, value)
+    }
+
+    private static func todoPlanner(_ id: String) -> CLIResponse {
+        guard let value = TodoService.shared.cliPlanner() else { return failed(id, "To-dos could not be read.") }
+        return .success(id, value)
+    }
+
+    private static func todoSchedule(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        if args["id"] != nil {
+            guard let itemID = todoID(args["id"]) else {
+                return .failure(id, .usage, "id must be a to-do id.")
+            }
+            guard let day = todoText(args["day"]), TodoLibrary.isDay(day) else {
+                return .failure(id, .usage, "day must be YYYY-MM-DD.")
+            }
+            guard let minute = args["minute"]?.intValue, (0..<(24 * 60)).contains(minute) else {
+                return .failure(id, .usage, "minute must be from 0 to 1439.")
+            }
+            return todoItem(id, TodoService.shared.cliSchedule(id: itemID, day: day, minute: minute))
+        }
+        let day: String?
+        if args["day"] != nil {
+            guard let parsed = todoText(args["day"]), TodoLibrary.isDay(parsed) else {
+                return .failure(id, .usage, "day must be YYYY-MM-DD.")
+            }
+            day = parsed
+        } else {
+            day = nil
+        }
+        switch TodoService.shared.cliSchedule(day: day) {
+        case .some(.success(let value)):
+            return .success(id, value)
+        case .some(.failure(let failure)):
+            return todoFailure(id, failure)
+        case nil:
+            return failed(id, "To-dos could not be read.")
+        }
+    }
+
+    private static func todoMove(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let itemID = todoID(args["id"]), let projectID = todoID(args["project"]) else {
+            return .failure(id, .usage, "id and project are required.")
+        }
+        return todoItem(id, TodoService.shared.cliMove(id: itemID, projectID: projectID))
+    }
+
+    private static func todoPlan(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let itemID = todoID(args["id"]), let day = todoText(args["day"]) else {
+            return .failure(id, .usage, "id and day are required.")
+        }
+        let trimmed = day.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty && !TodoLibrary.isDay(trimmed) {
+            return .failure(id, .usage, "day must be YYYY-MM-DD.")
+        }
+        return todoItem(id, TodoService.shared.cliPlan(id: itemID, day: trimmed.isEmpty ? nil : trimmed))
+    }
+
+    private static func todoPin(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let itemID = todoID(args["id"]), let pinned = args["pinned"]?.boolValue else {
+            return .failure(id, .usage, "id and pinned are required.")
+        }
+        return todoItem(id, TodoService.shared.cliPin(id: itemID, pinned: pinned))
+    }
+
+    private static func todoSubtaskAdd(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let parentID = todoID(args["parent"]), let title = todoText(args["title"]) else {
+            return .failure(id, .usage, "parent and title are required.")
+        }
+        return todoItem(id, TodoService.shared.cliAddSubtask(parentID: parentID, title: title))
+    }
+
+    private static func todoTagList(_ id: String) -> CLIResponse {
+        guard let tags = TodoService.shared.cliTags() else { return failed(id, "To-dos could not be read.") }
+        return .success(id, .object(["tags": tags]))
+    }
+
+    private static func todoTagAdd(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let name = todoText(args["name"]) else { return .failure(id, .usage, "name is required.") }
+        switch TodoService.shared.cliAddTag(name: name) {
+        case .success(let tag):
+            return .success(id, todoTagValue(tag))
+        case .failure(let failure):
+            return todoFailure(id, failure)
+        }
+    }
+
+    private static func todoTagRename(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let tagID = todoID(args["id"]), let name = todoText(args["name"]) else {
+            return .failure(id, .usage, "id and name are required.")
+        }
+        switch TodoService.shared.cliRenameTag(id: tagID, name: name) {
+        case .success(let tag):
+            return .success(id, todoTagValue(tag))
+        case .failure(let failure):
+            return todoFailure(id, failure)
+        }
+    }
+
+    private static func todoTagDelete(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let tagID = todoID(args["id"]) else { return .failure(id, .usage, "id is required.") }
+        switch TodoService.shared.cliDeleteTag(id: tagID) {
+        case .success:
+            return .success(id, .object(["deleted": .bool(true)]))
+        case .failure(let failure):
+            return todoFailure(id, failure)
+        }
+    }
+
+    private static func todoTagSet(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        guard let itemID = todoID(args["id"]) else { return .failure(id, .usage, "id is required.") }
+        guard args["tags"] != nil, let tagIDs = todoIDs(args["tags"]) else {
+            return .failure(id, .usage, "tags is a comma-separated list of tag ids.")
+        }
+        return todoItem(id, TodoService.shared.cliSetTags(id: itemID, tagIDs: tagIDs))
+    }
+
+    private static func todoTrack(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        switch args["action"]?.stringValue {
+        case todoTrackStart:
+            guard let itemID = todoID(args["id"]) else {
+                return .failure(id, .usage, "id is required to start timing.")
+            }
+            return todoValue(id, TodoService.shared.cliTrack(id: itemID, start: true))
+        case todoTrackStop:
+            return todoValue(id, TodoService.shared.cliTrack(id: nil, start: false))
+        default:
+            return .failure(id, .usage, "action is start or stop.")
+        }
+    }
+
+    private static func todoFinish(_ id: String, _ args: [String: CLIValue]) -> CLIResponse {
+        let ids: [UUID]
+        if args["move"] == nil {
+            ids = []
+        } else if let parsed = todoIDs(args["move"]) {
+            ids = parsed
+        } else {
+            return .failure(id, .usage, "move is a comma-separated list of to-do ids.")
+        }
+        return todoValue(id, TodoService.shared.cliFinish(move: Set(ids)))
+    }
+
+    private enum TodoPatchRead {
+        case patch(TodoService.TodoFieldPatch)
+        case rejected(CLIResponse)
+    }
+
+    private static func todoPatch(_ id: String, _ args: [String: CLIValue]) -> TodoPatchRead {
+        var patch = TodoService.TodoFieldPatch()
+        if let notes = args["notes"] {
+            guard let text = todoText(notes) else { return .rejected(.failure(id, .usage, "notes must be text.")) }
+            patch.notes = text
+        }
+        if let priority = args["priority"] {
+            guard let raw = priority.stringValue?.lowercased() else {
+                return .rejected(.failure(id, .usage, "priority is low, medium, high or none."))
+            }
+            if raw == "none" {
+                patch.clearPriority = true
+            } else if let value = TodoPriority(rawValue: raw) {
+                patch.priority = value
+            } else {
+                return .rejected(.failure(id, .usage, "priority is low, medium, high or none."))
+            }
+        }
+        if let estimate = args["estimate"] {
+            guard let text = todoText(estimate)?.trimmingCharacters(in: .whitespaces) else {
+                return .rejected(.failure(id, .usage, "estimate is a duration such as 30m."))
+            }
+            if text.isEmpty {
+                patch.estimate = 0
+            } else if let seconds = TodoLibrary.parseDuration(text) {
+                patch.estimate = seconds
+            } else if let seconds = Int(text), seconds >= 0 {
+                patch.estimate = TimeInterval(seconds)
+            } else {
+                return .rejected(.failure(id, .usage, "estimate is a duration such as 30m."))
+            }
+        }
+        if let due = args["due"] {
+            guard let text = todoText(due)?.trimmingCharacters(in: .whitespaces) else {
+                return .rejected(.failure(id, .usage, "due must be YYYY-MM-DD."))
+            }
+            if text.isEmpty {
+                patch.clearDue = true
+            } else if TodoLibrary.isDay(text) {
+                patch.dueDay = text
+            } else {
+                return .rejected(.failure(id, .usage, "due must be YYYY-MM-DD."))
+            }
+        }
+        if let minute = args["minute"] {
+            guard let value = minute.intValue, (0..<(24 * 60)).contains(value) else {
+                return .rejected(.failure(id, .usage, "minute must be from 0 to 1439."))
+            }
+            patch.minute = value
+        }
+        if patch.clearDue && patch.minute != nil {
+            return .rejected(.failure(id, .usage, "minute needs a due day."))
+        }
+        if let pinned = args["pinned"] {
+            guard let value = pinned.boolValue else {
+                return .rejected(.failure(id, .usage, "pinned is true or false."))
+            }
+            patch.pinned = value
+        }
+        return .patch(patch)
+    }
+
+    private static func todoItem(_ id: String, _ result: Result<TodoItem, TodoFailure>) -> CLIResponse {
+        switch result {
+        case .success(let item):
+            return .success(id, TodoService.cliValue(for: item))
+        case .failure(let failure):
+            return todoFailure(id, failure)
+        }
+    }
+
+    private static func todoValue(_ id: String, _ result: Result<CLIValue, TodoFailure>) -> CLIResponse {
+        switch result {
+        case .success(let value):
+            return .success(id, value)
+        case .failure(let failure):
+            return todoFailure(id, failure)
+        }
+    }
+
+    private static func todoTagValue(_ tag: TodoTag) -> CLIValue {
+        .object([
+            "id": .string(tag.id.uuidString),
+            "name": .string(tag.name),
+            "color": .string(tag.color),
+        ])
+    }
+
+    /// A comma-separated list of ids. An empty string is an empty list. Nil means the text was not a list of ids.
+    private static func todoIDs(_ value: CLIValue?) -> [UUID]? {
+        guard let raw = todoText(value) else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return [] }
+        var ids: [UUID] = []
+        for part in trimmed.split(separator: ",") {
+            guard let id = UUID(uuidString: part.trimmingCharacters(in: .whitespaces)) else { return nil }
+            ids.append(id)
+        }
+        return ids
+    }
+
     private static func todoID(_ value: CLIValue?) -> UUID? {
         guard let raw = value?.stringValue else { return nil }
         return UUID(uuidString: raw)
@@ -1096,7 +1388,7 @@ enum CLIDispatcher {
         switch failure {
         case .missing: return .failure(id, .usage, "That id was not found.")
         case .blank: return .failure(id, .usage, "The name is empty.")
-        case .root: return .failure(id, .usage, "The root project stays as it is.")
+        case .root: return .failure(id, .usage, "The inbox cannot be deleted.")
         case .unreadable: return failed(id, "To-dos could not be read.")
         case .cycle: return .failure(id, .usage, "A project cannot move into itself.")
         case .refused: return .failure(id, .usage, "That to-do cannot move there.")

@@ -1,0 +1,30 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-SIGNING-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-SIGNING-001",
+  "allowed_scope": [
+    "风扇助手对应用和助手自身的代码签名校验",
+    "release.yml 中的旧签名人名、旧团队号和 3.1.4 展示视频特判"
+  ],
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "每个源文件既有的 SPDX 与版权行",
+    "bundle id com.mtm.app 与开发版 com.mtm.app.dev",
+    "release.yml 的任务保持关闭"
+  ],
+  "must_reject": [
+    "继续用旧团队号校验风扇助手",
+    "没有本机证书时回落到旧团队号",
+    "在发布工作流里写上新的 Apple 团队或旧签名人名"
+  ],
+  "required_evidence": ["static"],
+  "stop_conditions": [
+    "若必须编造新的 Apple 团队才能编译，停止",
+    "若改动会删除版权声明或更换 bundle id，停止"
+  ],
+  "notes": "落实已有 L0-MTM-001：签名身份不得沿用旧 Apple 团队。用户于 2026-11-18 批准该清理计划。不新增团队号，发布任务保持关闭。"
+}

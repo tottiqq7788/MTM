@@ -707,7 +707,7 @@ extension Strings {
         obStatusRecheck: "Проверить снова",
         obStepDoneTitle: "Всё готово!",
         obStepDoneBody: "MTM уже заботится о вашем Mac.",
-        obDoneHint: "Ищите чёрную дыру в строке меню, в правом верхнем углу экрана.",
+        obDoneHint: "Ищите значок MTM в строке меню, в правом верхнем углу экрана.",
         obLanguageUpdateTitle: "Теперь и на вашем языке",
         obLanguageUpdateBody: "Теперь MTM говорит на нескольких языках. Выберите тот, который хотите использовать; в любой момент его можно сменить в Настройках.",
         obPurposeTitle: "Что привело вас сюда?",
