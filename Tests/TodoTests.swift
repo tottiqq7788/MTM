@@ -124,6 +124,100 @@ enum TodoTests {
         suite.expect(TodoStore.load(from: directory) == .unreadable, "a file this version cannot read is left alone")
         suite.expect(!TodoStore.save(TodoDocument(schema: 2, projects: document.projects, items: document.items), to: directory),
                      "an unreadable schema is not written over the file")
+        dragFilterAndWindow(suite)
+    }
+
+    private static func dragFilterAndWindow(_ suite: TestSuite) {
+        var document = TodoLibrary.fresh(now: date(0))
+        let root = document.root!
+        let work = TodoLibrary.addProject(&document, parentID: root.id, name: "工作").value!
+        let home = TodoLibrary.addProject(&document, parentID: root.id, name: "家里").value!
+        let week = TodoLibrary.addProject(&document, parentID: work.id, name: "本周").value!
+        let first = TodoLibrary.addItem(&document, projectID: work.id, title: "先做", after: nil, now: date(1)).value!
+        let second = TodoLibrary.addItem(&document, projectID: work.id, title: "再做", after: first.id, now: date(2)).value!
+        let third = TodoLibrary.addItem(&document, projectID: work.id, title: "最后", after: second.id, now: date(3)).value!
+        let elsewhere = TodoLibrary.addItem(&document, projectID: home.id, title: "别的项目", after: nil, now: date(4)).value!
+        let done = TodoLibrary.complete(&document, id: third.id, now: date(5)).value!
+        let itemProjects = document.items.map { "\($0.id)|\($0.projectID)|\($0.completedAt?.timeIntervalSince1970 ?? -1)" }
+
+        suite.expect(TodoLibrary.moveProject(&document, id: root.id, to: .before(work.id)).failure == .root,
+                     "the root project cannot be dragged")
+        suite.expect(TodoLibrary.moveProject(&document, id: work.id, to: .inside(week.id)).failure == .cycle,
+                     "a project cannot be dragged into its own descendant")
+        suite.expect(TodoLibrary.moveProject(&document, id: work.id, to: .before(root.id)).failure == .root,
+                     "nothing can be placed beside the root")
+
+        suite.expect(TodoLibrary.moveProject(&document, id: home.id, to: .before(work.id)).failure == nil,
+                     "a project can move before its sibling")
+        suite.expect(TodoLibrary.children(document, of: root.id).map(\.id) == [home.id, work.id],
+                     "sibling order follows the drop")
+        suite.expect(TodoLibrary.moveProject(&document, id: home.id, to: .inside(work.id)).failure == nil,
+                     "a project can move inside another project")
+        suite.expect(TodoLibrary.project(document, id: home.id)?.parentID == work.id
+                     && TodoLibrary.project(document, id: week.id)?.parentID == work.id,
+                     "moving a project keeps its own children where they were")
+        suite.expect(document.items.map { "\($0.id)|\($0.projectID)|\($0.completedAt?.timeIntervalSince1970 ?? -1)" } == itemProjects,
+                     "moving a project leaves every to-do on its project")
+
+        let beforeMove = document
+        suite.expect(TodoLibrary.moveItem(&document, id: first.id, to: .before(elsewhere.id)).failure == .refused,
+                     "a to-do cannot move into another project")
+        suite.expect(TodoLibrary.moveItem(&document, id: done.id, to: .before(first.id)).failure == .refused,
+                     "a completed to-do cannot be dragged")
+        suite.expect(TodoLibrary.moveItem(&document, id: first.id, to: .after(done.id)).failure == .refused,
+                     "dropping beside a completed to-do does nothing")
+        suite.expect(document == beforeMove, "a refused to-do drag leaves the document alone")
+
+        suite.expect(TodoLibrary.moveItem(&document, id: third.id, to: .before(first.id)).failure == .refused,
+                     "a completed to-do stays in completion order")
+        suite.expect(TodoLibrary.moveItem(&document, id: second.id, to: .before(first.id)).failure == nil,
+                     "an incomplete to-do can move above another in the same project")
+        let openIDs = TodoLibrary.visibleItems(document, projectID: work.id, scope: .project, filter: .open).map(\.item.id)
+        suite.expect(openIDs == [second.id, first.id],
+                     "incomplete to-dos follow the new order")
+        let doneIDs = TodoLibrary.visibleItems(document, projectID: work.id, scope: .project, filter: .done).map(\.item.id)
+        suite.expect(doneIDs == [third.id],
+                     "completed to-dos stay in completion order")
+        suite.expect(document.items.first { $0.id == third.id }?.completedAt == done.completedAt
+                     && document.items.first { $0.id == third.id }?.projectID == work.id,
+                     "reordering does not change completion or the owning project")
+
+        let draft = TodoDraft(projectID: work.id, afterItemID: first.id, text: "")
+        func rowIDs(_ filter: TodoListFilter) -> [String] {
+            TodoLibrary.rows(document, projectID: work.id, scope: .project, filter: filter, draft: draft).map { row in
+                switch row {
+                case .item(let item, _): return item.id.uuidString
+                case .draft: return "draft"
+                }
+            }
+        }
+        suite.expect(rowIDs(.open) == [second.id.uuidString, first.id.uuidString, "draft"],
+                     "the incomplete filter hides completed rows and keeps the draft")
+        suite.expect(rowIDs(.done) == [third.id.uuidString],
+                     "the completed filter has no draft row")
+        suite.expect(rowIDs(.all) == [second.id.uuidString, first.id.uuidString, "draft", third.id.uuidString],
+                     "all keeps incomplete rows above completed ones")
+
+        let raised = TodoWindowMetrics.placed(
+            saved: TodoWindowPlacement(x: 40, y: 50, width: 760, height: 520),
+            visibleX: 0, visibleY: 0, visibleWidth: 2000, visibleHeight: 1400)
+        suite.expect(raised.width == TodoWindowMetrics.defaultWidth && raised.height == TodoWindowMetrics.defaultHeight,
+                     "a saved window smaller than the new default grows to it")
+        let kept = TodoWindowMetrics.placed(
+            saved: TodoWindowPlacement(x: 40, y: 50, width: 1500, height: 1000),
+            visibleX: 0, visibleY: 0, visibleWidth: 2000, visibleHeight: 1400)
+        suite.expect(kept.width == 1500 && kept.height == 1000,
+                     "a side already larger than the default stays")
+        let fitted = TodoWindowMetrics.placed(
+            saved: nil,
+            visibleX: 0, visibleY: 0, visibleWidth: 800, visibleHeight: 600)
+        suite.expect(fitted.width <= 800 - TodoWindowMetrics.screenMargin * 2
+                     && fitted.height <= 600 - TodoWindowMetrics.screenMargin * 2
+                     && fitted.x >= TodoWindowMetrics.screenMargin
+                     && fitted.y >= TodoWindowMetrics.screenMargin,
+                     "a window shrinks to stay inside a small screen")
+        suite.expect(TodoListFilter.saved(nil) == .open && TodoListFilter.saved("nope") == .open,
+                     "the list opens on incomplete when nothing valid is saved")
     }
 
     private static func date(_ offset: TimeInterval) -> Date {

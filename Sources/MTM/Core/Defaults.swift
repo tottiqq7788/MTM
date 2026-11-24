@@ -646,6 +646,8 @@ enum DefaultsKey {
     static let todosShortcut = "todosShortcut"
     static let todosCloseOnClickOutside = "todosCloseOnClickOutside"
     static let todosWindowFrame = "todosWindowFrame"
+    /// "all", "open", or "done". The window opens on the incomplete list.
+    static let todosListFilter = "todosListFilter"
     static let commandBarShortcutEnabled = "commandBarShortcutEnabled"
     static let commandBarShortcut = "commandBarShortcut"
     /// Compact mode: an empty field shows nothing but itself. Off by default
@@ -1842,6 +1844,7 @@ enum Defaults {
         DefaultsKey.todosShortcutEnabled: false,
         DefaultsKey.todosShortcut: GlobalShortcut.todosDefault.storageValue,
         DefaultsKey.todosCloseOnClickOutside: true,
+        DefaultsKey.todosListFilter: "open",
         DefaultsKey.commandBarShortcutEnabled: false,
         DefaultsKey.commandBarCompactMode: false,
         DefaultsKey.commandBarASCIILayoutEnabled: false,

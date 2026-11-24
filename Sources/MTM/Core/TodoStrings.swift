@@ -22,6 +22,9 @@ struct TodoFeatureStrings {
     let newProject: String
     let saveFailed: String
     let loadFailed: String
+    let filterAll: String
+    let filterOpen: String
+    let filterDone: String
 }
 
 extension FeatureStrings {
@@ -65,7 +68,10 @@ extension TodoFeatureStrings {
         addChild: "Add project",
         newProject: "New project",
         saveFailed: "Couldn't save to-dos.",
-        loadFailed: "Couldn't read to-dos. The file was left as it is.")
+        loadFailed: "Couldn't read to-dos. The file was left as it is.",
+        filterAll: "All",
+        filterOpen: "Incomplete",
+        filterDone: "Completed")
     static let ptBR = TodoFeatureStrings(
         pageTitle: "Tarefas",
         hubDescription: "Uma árvore de projetos com tarefas, só neste Mac.",
@@ -84,7 +90,10 @@ extension TodoFeatureStrings {
         addChild: "Adicionar projeto",
         newProject: "Novo projeto",
         saveFailed: "Não foi possível salvar as tarefas.",
-        loadFailed: "Não foi possível ler as tarefas. O arquivo foi mantido.")
+        loadFailed: "Não foi possível ler as tarefas. O arquivo foi mantido.",
+        filterAll: "Todas",
+        filterOpen: "Pendentes",
+        filterDone: "Concluídas")
     static let tr = TodoFeatureStrings(
         pageTitle: "Yapılacaklar",
         hubDescription: "Yalnızca bu Mac’te duran bir proje ağacı.",
@@ -103,7 +112,10 @@ extension TodoFeatureStrings {
         addChild: "Proje ekle",
         newProject: "Yeni proje",
         saveFailed: "Yapılacaklar kaydedilemedi.",
-        loadFailed: "Yapılacaklar okunamadı. Dosyaya dokunulmadı.")
+        loadFailed: "Yapılacaklar okunamadı. Dosyaya dokunulmadı.",
+        filterAll: "Tümü",
+        filterOpen: "Tamamlanmamış",
+        filterDone: "Tamamlanan")
     static let ru = TodoFeatureStrings(
         pageTitle: "Дела",
         hubDescription: "Дерево проектов с делами, только на этом Mac.",
@@ -122,7 +134,10 @@ extension TodoFeatureStrings {
         addChild: "Добавить проект",
         newProject: "Новый проект",
         saveFailed: "Не удалось сохранить дела.",
-        loadFailed: "Не удалось прочитать дела. Файл не изменён.")
+        loadFailed: "Не удалось прочитать дела. Файл не изменён.",
+        filterAll: "Все",
+        filterOpen: "Незавершённые",
+        filterDone: "Завершённые")
     static let es = TodoFeatureStrings(
         pageTitle: "Tareas",
         hubDescription: "Un árbol de proyectos con tareas, solo en este Mac.",
@@ -141,7 +156,10 @@ extension TodoFeatureStrings {
         addChild: "Añadir proyecto",
         newProject: "Nuevo proyecto",
         saveFailed: "No se pudieron guardar las tareas.",
-        loadFailed: "No se pudieron leer las tareas. El archivo no se tocó.")
+        loadFailed: "No se pudieron leer las tareas. El archivo no se tocó.",
+        filterAll: "Todas",
+        filterOpen: "Pendientes",
+        filterDone: "Completadas")
     static let sk = TodoFeatureStrings(
         pageTitle: "Úlohy",
         hubDescription: "Strom projektov s úlohami, len na tomto Macu.",
@@ -160,7 +178,10 @@ extension TodoFeatureStrings {
         addChild: "Pridať projekt",
         newProject: "Nový projekt",
         saveFailed: "Úlohy sa nepodarilo uložiť.",
-        loadFailed: "Úlohy sa nepodarilo prečítať. Súbor ostal nedotknutý.")
+        loadFailed: "Úlohy sa nepodarilo prečítať. Súbor ostal nedotknutý.",
+        filterAll: "Všetky",
+        filterOpen: "Nedokončené",
+        filterDone: "Dokončené")
     static let de = TodoFeatureStrings(
         pageTitle: "Aufgaben",
         hubDescription: "Ein Projektbaum mit Aufgaben, nur auf diesem Mac.",
@@ -179,7 +200,10 @@ extension TodoFeatureStrings {
         addChild: "Projekt hinzufügen",
         newProject: "Neues Projekt",
         saveFailed: "Aufgaben konnten nicht gesichert werden.",
-        loadFailed: "Aufgaben konnten nicht gelesen werden. Die Datei blieb unverändert.")
+        loadFailed: "Aufgaben konnten nicht gelesen werden. Die Datei blieb unverändert.",
+        filterAll: "Alle",
+        filterOpen: "Offen",
+        filterDone: "Erledigt")
     static let fr = TodoFeatureStrings(
         pageTitle: "Tâches",
         hubDescription: "Un arbre de projets et de tâches, seulement sur ce Mac.",
@@ -198,7 +222,10 @@ extension TodoFeatureStrings {
         addChild: "Ajouter un projet",
         newProject: "Nouveau projet",
         saveFailed: "Impossible d’enregistrer les tâches.",
-        loadFailed: "Impossible de lire les tâches. Le fichier n’a pas été modifié.")
+        loadFailed: "Impossible de lire les tâches. Le fichier n’a pas été modifié.",
+        filterAll: "Toutes",
+        filterOpen: "À faire",
+        filterDone: "Terminées")
     static let it = TodoFeatureStrings(
         pageTitle: "Attività",
         hubDescription: "Un albero di progetti con attività, solo su questo Mac.",
@@ -217,7 +244,10 @@ extension TodoFeatureStrings {
         addChild: "Aggiungi progetto",
         newProject: "Nuovo progetto",
         saveFailed: "Impossibile salvare le attività.",
-        loadFailed: "Impossibile leggere le attività. Il file non è stato modificato.")
+        loadFailed: "Impossibile leggere le attività. Il file non è stato modificato.",
+        filterAll: "Tutte",
+        filterOpen: "Da fare",
+        filterDone: "Completate")
     static let ja = TodoFeatureStrings(
         pageTitle: "やること",
         hubDescription: "この Mac だけに置く、プロジェクトのツリーです。",
@@ -236,7 +266,10 @@ extension TodoFeatureStrings {
         addChild: "プロジェクトを追加",
         newProject: "新しいプロジェクト",
         saveFailed: "やることを保存できませんでした。",
-        loadFailed: "やることを読めませんでした。ファイルはそのままです。")
+        loadFailed: "やることを読めませんでした。ファイルはそのままです。",
+        filterAll: "すべて",
+        filterOpen: "未完了",
+        filterDone: "完了")
     static let ko = TodoFeatureStrings(
         pageTitle: "할 일",
         hubDescription: "이 Mac에만 두는 프로젝트 트리입니다.",
@@ -255,7 +288,10 @@ extension TodoFeatureStrings {
         addChild: "프로젝트 추가",
         newProject: "새 프로젝트",
         saveFailed: "할 일을 저장하지 못했습니다.",
-        loadFailed: "할 일을 읽지 못했습니다. 파일은 그대로 두었습니다.")
+        loadFailed: "할 일을 읽지 못했습니다. 파일은 그대로 두었습니다.",
+        filterAll: "전체",
+        filterOpen: "미완료",
+        filterDone: "완료")
     static let zhHans = TodoFeatureStrings(
         pageTitle: "待办",
         hubDescription: "只放在这台 Mac 上的项目树和待办。",
@@ -274,7 +310,10 @@ extension TodoFeatureStrings {
         addChild: "添加子项目",
         newProject: "新项目",
         saveFailed: "待办没能保存。",
-        loadFailed: "待办没能读出来，没有覆盖原来的文件。")
+        loadFailed: "待办没能读出来，没有覆盖原来的文件。",
+        filterAll: "全部",
+        filterOpen: "未完成",
+        filterDone: "已完成")
     static let zhTW = TodoFeatureStrings(
         pageTitle: "待辦",
         hubDescription: "只放在這台 Mac 上的專案樹和待辦。",
@@ -293,7 +332,10 @@ extension TodoFeatureStrings {
         addChild: "加入子專案",
         newProject: "新專案",
         saveFailed: "待辦沒能儲存。",
-        loadFailed: "待辦沒能讀出來，沒有覆蓋原來的檔案。")
+        loadFailed: "待辦沒能讀出來，沒有覆蓋原來的檔案。",
+        filterAll: "全部",
+        filterOpen: "未完成",
+        filterDone: "已完成")
     static let zhHK = TodoFeatureStrings(
         pageTitle: "待辦",
         hubDescription: "只放在這部 Mac 上的專案樹和待辦。",
@@ -312,7 +354,10 @@ extension TodoFeatureStrings {
         addChild: "加入子專案",
         newProject: "新專案",
         saveFailed: "待辦沒能儲存。",
-        loadFailed: "待辦沒能讀出來，沒有覆蓋原來的檔案。")
+        loadFailed: "待辦沒能讀出來，沒有覆蓋原來的檔案。",
+        filterAll: "全部",
+        filterOpen: "未完成",
+        filterDone: "已完成")
     static let uk = TodoFeatureStrings(
         pageTitle: "Справи",
         hubDescription: "Дерево проєктів зі справами, лише на цьому Mac.",
@@ -331,5 +376,8 @@ extension TodoFeatureStrings {
         addChild: "Додати проєкт",
         newProject: "Новий проєкт",
         saveFailed: "Не вдалося зберегти справи.",
-        loadFailed: "Не вдалося прочитати справи. Файл не змінено.")
+        loadFailed: "Не вдалося прочитати справи. Файл не змінено.",
+        filterAll: "Усі",
+        filterOpen: "Незавершені",
+        filterDone: "Завершені")
 }

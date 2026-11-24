@@ -52,11 +52,87 @@ enum TodoScope: String, Equatable {
     case subtree
 }
 
+/// Which rows the window shows. The file and the CLI keep every item; this is
+/// only a view. `open` is the window's default.
+enum TodoListFilter: String, Equatable {
+    case all
+    case open
+    case done
+
+    static func saved(_ raw: String?) -> TodoListFilter {
+        guard let raw, let filter = TodoListFilter(rawValue: raw) else { return .open }
+        return filter
+    }
+}
+
+enum TodoProjectDrop: Equatable {
+    case before(UUID)
+    case after(UUID)
+    case inside(UUID)
+}
+
+enum TodoItemDrop: Equatable {
+    case before(UUID)
+    case after(UUID)
+}
+
+/// A window rectangle in screen points. Kept as plain numbers so placement can
+/// be tested without opening a panel.
+struct TodoWindowPlacement: Equatable {
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+}
+
+enum TodoWindowMetrics {
+    static let defaultWidth = 1292.0
+    static let defaultHeight = 884.0
+    static let minimumWidth = 952.0
+    static let minimumHeight = 612.0
+    static let screenMargin = 16.0
+
+    /// Raises a saved size up to the new default, then shrinks it so the
+    /// rectangle stays inside the visible screen. A side already larger than
+    /// the default is left alone. No saved rectangle uses the default size.
+    static func placed(saved: TodoWindowPlacement?,
+                       visibleX: Double, visibleY: Double,
+                       visibleWidth: Double, visibleHeight: Double) -> TodoWindowPlacement {
+        var width = saved.map { max($0.width, defaultWidth) } ?? defaultWidth
+        var height = saved.map { max($0.height, defaultHeight) } ?? defaultHeight
+        let limitWidth = max(1, visibleWidth - screenMargin * 2)
+        let limitHeight = max(1, visibleHeight - screenMargin * 2)
+        width = min(width, limitWidth)
+        height = min(height, limitHeight)
+        let fallbackX = visibleX + (visibleWidth - width) / 2
+        let fallbackY = visibleY + (visibleHeight - height) * 0.58
+        var x = saved?.x ?? fallbackX
+        var y = saved?.y ?? fallbackY
+        let minX = visibleX + screenMargin
+        let minY = visibleY + screenMargin
+        let maxX = max(minX, visibleX + visibleWidth - width - screenMargin)
+        let maxY = max(minY, visibleY + visibleHeight - height - screenMargin)
+        x = min(max(x, minX), maxX)
+        y = min(max(y, minY), maxY)
+        return TodoWindowPlacement(x: x, y: y, width: width, height: height)
+    }
+
+    /// The smallest size the user can drag to. A screen smaller than the
+    /// nominal minimum wins, so the panel can still sit inside that display.
+    static func resizeFloor(visibleWidth: Double, visibleHeight: Double) -> (width: Double, height: Double) {
+        let limitWidth = max(1, visibleWidth - screenMargin * 2)
+        let limitHeight = max(1, visibleHeight - screenMargin * 2)
+        return (min(minimumWidth, limitWidth), min(minimumHeight, limitHeight))
+    }
+}
+
 enum TodoFailure: Error, Equatable {
     case missing
     case blank
     case root
     case unreadable
+    case cycle
+    case refused
 }
 
 /// The 5-minute delete window. It is memory only: cancelling does not start
@@ -115,7 +191,8 @@ enum TodoLibrary {
         return result
     }
 
-    static func visibleItems(_ document: TodoDocument, projectID: UUID, scope: TodoScope) -> [(item: TodoItem, showsProjectName: Bool)] {
+    static func visibleItems(_ document: TodoDocument, projectID: UUID, scope: TodoScope,
+                             filter: TodoListFilter = .all) -> [(item: TodoItem, showsProjectName: Bool)] {
         let projects = scope == .project
             ? project(document, id: projectID).map { [$0] } ?? []
             : subtree(document, of: projectID)
@@ -138,23 +215,32 @@ enum TodoLibrary {
                 }
             }
         }
-        return rows
+        switch filter {
+        case .all: return rows
+        case .open: return rows.filter { !$0.item.isCompleted }
+        case .done: return rows.filter { $0.item.isCompleted }
+        }
     }
 
     /// Puts the unsaved row into the incomplete section: after the anchor when
     /// that anchor is an incomplete item, otherwise at the end of the draft's
-    /// own project.
-    static func rows(_ document: TodoDocument, projectID: UUID, scope: TodoScope, draft: TodoDraft?) -> [TodoRow] {
-        let visible = visibleItems(document, projectID: projectID, scope: scope)
+    /// own project. The done filter has no place for that row.
+    static func rows(_ document: TodoDocument, projectID: UUID, scope: TodoScope,
+                     filter: TodoListFilter = .all, draft: TodoDraft?) -> [TodoRow] {
+        let visible = visibleItems(document, projectID: projectID, scope: scope, filter: filter)
         var incomplete: [TodoRow] = visible.filter { !$0.item.isCompleted }
             .map { .item($0.item, showsProjectName: $0.showsProjectName) }
         let completed: [TodoRow] = visible.filter { $0.item.isCompleted }
             .map { .item($0.item, showsProjectName: $0.showsProjectName) }
-        if let draft {
+        if filter != .done, let draft {
             let index = draftIndex(in: incomplete, draft: draft, document: document, viewedProjectID: projectID)
             incomplete.insert(.draft(draft), at: index)
         }
-        return incomplete + completed
+        switch filter {
+        case .done: return completed
+        case .open: return incomplete
+        case .all: return incomplete + completed
+        }
     }
 
     /// After the incomplete anchor, otherwise at the end of that project's own
@@ -264,6 +350,91 @@ enum TodoLibrary {
         return .success(())
     }
 
+    /// Moves a project among its siblings, or into another project as the last
+    /// child. Items stay on the project they were created in. The root cannot
+    /// move, and a project cannot move into itself or into its own descendant.
+    @discardableResult
+    static func moveProject(_ document: inout TodoDocument, id: UUID,
+                            to drop: TodoProjectDrop) -> Result<Void, TodoFailure> {
+        guard let moving = project(document, id: id) else { return .failure(.missing) }
+        guard !moving.isRoot else { return .failure(.root) }
+
+        let destinationParent: UUID
+        let destinationIndex: Int
+        switch drop {
+        case .before(let targetID), .after(let targetID):
+            guard targetID != id else { return .success(()) }
+            guard let target = project(document, id: targetID) else { return .failure(.missing) }
+            guard let parent = target.parentID else { return .failure(.root) }
+            let siblings = children(document, of: parent).map(\.id).filter { $0 != id }
+            guard let targetIndex = siblings.firstIndex(of: targetID) else { return .failure(.missing) }
+            destinationParent = parent
+            if case .after = drop {
+                destinationIndex = targetIndex + 1
+            } else {
+                destinationIndex = targetIndex
+            }
+        case .inside(let targetID):
+            guard project(document, id: targetID) != nil else { return .failure(.missing) }
+            destinationParent = targetID
+            destinationIndex = children(document, of: targetID).filter { $0.id != id }.count
+        }
+
+        if subtree(document, of: id).contains(where: { $0.id == destinationParent }) {
+            return .failure(.cycle)
+        }
+
+        let oldParent = moving.parentID
+        guard let movingIndex = document.projects.firstIndex(where: { $0.id == id }) else {
+            return .failure(.missing)
+        }
+        document.projects[movingIndex].parentID = destinationParent
+        var siblings = children(document, of: destinationParent).map(\.id).filter { $0 != id }
+        siblings.insert(id, at: min(max(0, destinationIndex), siblings.count))
+        assignProjectOrder(&document, ids: siblings)
+        if let oldParent, oldParent != destinationParent {
+            assignProjectOrder(&document, ids: children(document, of: oldParent).map(\.id))
+        }
+        return .success(())
+    }
+
+    /// Reorders one incomplete item among the incomplete items of its own
+    /// project. A completed item, or a target in another project, is refused
+    /// and the document is left untouched.
+    @discardableResult
+    static func moveItem(_ document: inout TodoDocument, id: UUID,
+                         to drop: TodoItemDrop) -> Result<Void, TodoFailure> {
+        guard let moving = document.items.first(where: { $0.id == id }) else { return .failure(.missing) }
+        let targetID: UUID
+        let placeAfter: Bool
+        switch drop {
+        case .before(let target):
+            targetID = target
+            placeAfter = false
+        case .after(let target):
+            targetID = target
+            placeAfter = true
+        }
+        guard let target = document.items.first(where: { $0.id == targetID }) else { return .failure(.missing) }
+        guard !moving.isCompleted, !target.isCompleted,
+              moving.projectID == target.projectID, moving.id != target.id else {
+            return .failure(.refused)
+        }
+        var incomplete = document.items
+            .filter { $0.projectID == moving.projectID && !$0.isCompleted }
+            .sorted { $0.order < $1.order }
+        incomplete.removeAll { $0.id == id }
+        guard let targetIndex = incomplete.firstIndex(where: { $0.id == targetID }) else {
+            return .failure(.refused)
+        }
+        incomplete.insert(moving, at: placeAfter ? targetIndex + 1 : targetIndex)
+        for (order, item) in incomplete.enumerated() {
+            guard let index = document.items.firstIndex(where: { $0.id == item.id }) else { continue }
+            document.items[index].order = order
+        }
+        return .success(())
+    }
+
     static func isReadable(_ document: TodoDocument) -> Bool {
         guard document.schema == TodoDocument.schema else { return false }
         let roots = document.projects.filter(\.isRoot)
@@ -293,6 +464,13 @@ enum TodoLibrary {
             }
         }
         return false
+    }
+
+    private static func assignProjectOrder(_ document: inout TodoDocument, ids: [UUID]) {
+        for (order, id) in ids.enumerated() {
+            guard let index = document.projects.firstIndex(where: { $0.id == id }) else { continue }
+            document.projects[index].order = order
+        }
     }
 
     /// Incomplete items at and after the insertion point move down one. A

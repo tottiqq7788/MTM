@@ -1098,6 +1098,8 @@ enum CLIDispatcher {
         case .blank: return .failure(id, .usage, "The name is empty.")
         case .root: return .failure(id, .usage, "The root project stays as it is.")
         case .unreadable: return failed(id, "To-dos could not be read.")
+        case .cycle: return .failure(id, .usage, "A project cannot move into itself.")
+        case .refused: return .failure(id, .usage, "That to-do cannot move there.")
         }
     }
 }

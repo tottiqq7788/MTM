@@ -9,6 +9,7 @@ struct TodoView: View {
     @ObservedObject private var service = TodoService.shared
     @ObservedObject private var l10n = L10n.shared
     @FocusState private var projectNameFocused: Bool
+    @State private var hoveredProjectID: UUID?
 
     private var text: TodoFeatureStrings { FeatureStrings.todos(l10n.language) }
 
@@ -32,7 +33,7 @@ struct TodoView: View {
                 }
             }
         }
-        .frame(minWidth: 560, minHeight: 360)
+        .frame(minWidth: TodoWindowMetrics.minimumWidth, minHeight: TodoWindowMetrics.minimumHeight)
         .background { HUDBackdrop(cornerRadius: 14, contrast: .high) }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
@@ -123,9 +124,21 @@ struct TodoView: View {
             .frame(height: 26)
             .background {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(service.selectedProjectID == project.id ? Color.accentColor.opacity(0.16) : Color.clear)
+                    .fill(projectFill(project))
             }
             .contentShape(Rectangle())
+            .onHover { hovering in
+                if hovering {
+                    hoveredProjectID = project.id
+                } else if hoveredProjectID == project.id {
+                    hoveredProjectID = nil
+                }
+            }
+            .overlay(TodoDropCatcher(mode: .project(project.id, isRoot: project.isRoot)))
+            .modifier(TodoRowDrag(enabled: !project.isRoot, provider: {
+                service.beginProjectDrag(project.id)
+                return NSItemProvider(object: project.id.uuidString as NSString)
+            }))
             .onTapGesture {
                 if NSEvent.modifierFlags.contains(.command) {
                     service.requestDeleteProject(project.id)
@@ -143,14 +156,57 @@ struct TodoView: View {
     }
 
     private var list: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(listedRows) { listed in
-                    row(listed.row)
+        VStack(spacing: 0) {
+            filterBar
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(listedRows) { listed in
+                        row(listed.row)
+                    }
                 }
+                .padding(.vertical, 8)
             }
-            .padding(.vertical, 8)
         }
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: 4) {
+            filterChip(.all, text.filterAll)
+            filterChip(.open, text.filterOpen)
+            filterChip(.done, text.filterDone)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func filterChip(_ filter: TodoListFilter, _ title: String) -> some View {
+        let selected = service.listFilter == filter
+        return Button {
+            service.setListFilter(filter)
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.primary : Color.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(selected ? Color.accentColor.opacity(0.16) : Color.clear)
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func projectFill(_ project: TodoProject) -> Color {
+        if service.selectedProjectID == project.id {
+            return Color.accentColor.opacity(0.16)
+        }
+        if hoveredProjectID == project.id {
+            return Color.primary.opacity(0.06)
+        }
+        return .clear
     }
 
     private var listedRows: [ListedTodoRow] {
@@ -209,6 +265,15 @@ struct TodoView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
+        .overlay {
+            if !item.isCompleted {
+                TodoDropCatcher(mode: .item(item.id))
+            }
+        }
+        .modifier(TodoRowDrag(enabled: !item.isCompleted, provider: {
+            service.beginItemDrag(item.id)
+            return NSItemProvider(object: item.id.uuidString as NSString)
+        }))
     }
 
     private func draftRow(_ draft: TodoDraft) -> some View {
@@ -315,7 +380,7 @@ private struct TodoLineEditor: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSScrollView()
+        let scroll = EditingScrollView()
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = false
         scroll.borderType = .noBorder
@@ -343,6 +408,18 @@ private struct TodoLineEditor: NSViewRepresentable {
         return scroll
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
+        guard let textView = nsView.documentView as? LineTextView else { return nil }
+        let width = proposal.width ?? nsView.bounds.width
+        let resolved = width > 1 ? width : 240
+        let height = textView.measuredHeight(fitting: resolved)
+        if let scroll = nsView as? EditingScrollView, scroll.measuredHeight != height {
+            scroll.measuredHeight = height
+            scroll.invalidateIntrinsicContentSize()
+        }
+        return CGSize(width: resolved, height: height)
+    }
+
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let textView = scroll.documentView as? LineTextView else { return }
         context.coordinator.parent = self
@@ -354,6 +431,13 @@ private struct TodoLineEditor: NSViewRepresentable {
             if !editing || text.isEmpty {
                 textView.string = text
             }
+        }
+        let width = scroll.bounds.width > 1 ? scroll.bounds.width : 240
+        let height = textView.measuredHeight(fitting: width)
+        textView.frame.size = NSSize(width: width, height: height)
+        if let editing = scroll as? EditingScrollView, editing.measuredHeight != height {
+            editing.measuredHeight = height
+            editing.invalidateIntrinsicContentSize()
         }
         if wantsFocus, !context.coordinator.didFocus {
             context.coordinator.didFocus = true
@@ -374,10 +458,29 @@ private struct TodoLineEditor: NSViewRepresentable {
     }
 }
 
+private final class EditingScrollView: NSScrollView {
+    var measuredHeight: CGFloat = 18
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: measuredHeight)
+    }
+}
+
 private final class LineTextView: NSTextView {
     var onSubmit: () -> Void = {}
     var onCommandClick: () -> Void = {}
     var placeholder = ""
+
+    func measuredHeight(fitting width: CGFloat) -> CGFloat {
+        guard let container = textContainer, let manager = layoutManager else { return 18 }
+        let inset = textContainerInset
+        let contentWidth = max(1, width - inset.width * 2 - container.lineFragmentPadding * 2)
+        container.containerSize = NSSize(width: contentWidth, height: .greatestFiniteMagnitude)
+        manager.ensureLayout(for: container)
+        let used = manager.usedRect(for: container)
+        let line = ceil((font ?? .systemFont(ofSize: 13)).boundingRectForFont.height)
+        return max(line, ceil(used.height)) + inset.height * 2
+    }
 
     override func keyDown(with event: NSEvent) {
         guard event.keyCode == UInt16(kVK_Return) else {
@@ -408,5 +511,175 @@ private final class LineTextView: NSTextView {
         ]
         placeholder.draw(at: NSPoint(x: textContainerInset.width + 5, y: textContainerInset.height),
                          withAttributes: attributes)
+    }
+}
+
+private struct TodoRowDrag: ViewModifier {
+    var enabled: Bool
+    var provider: () -> NSItemProvider
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onDrag(provider)
+        } else {
+            content
+        }
+    }
+}
+
+private enum TodoDropZone: Equatable {
+    case before
+    case after
+    case inside
+}
+
+private enum TodoDropMode: Equatable {
+    case project(UUID, isRoot: Bool)
+    case item(UUID)
+}
+
+/// Sits on a row and only takes the hit while a todo drag is in progress, so
+/// ordinary clicks still select, rename and edit.
+private struct TodoDropCatcher: NSViewRepresentable {
+    var mode: TodoDropMode
+
+    func makeNSView(context: Context) -> TodoDropView {
+        let view = TodoDropView()
+        view.mode = mode
+        return view
+    }
+
+    func updateNSView(_ view: TodoDropView, context: Context) {
+        view.mode = mode
+    }
+}
+
+private final class TodoDropView: NSView {
+    var mode: TodoDropMode = .item(UUID())
+    private var zone: TodoDropZone?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        registerForDraggedTypes([.string])
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        registerForDraggedTypes([.string])
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard bounds.contains(point), dragIsOurs else { return nil }
+        return self
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let zone else { return }
+        let accent = NSColor.controlAccentColor
+        switch zone {
+        case .before, .after:
+            accent.setFill()
+            let y: CGFloat = zone == .before ? bounds.maxY - 2 : 0
+            NSRect(x: 4, y: y, width: max(0, bounds.width - 8), height: 2).fill()
+        case .inside:
+            accent.setStroke()
+            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 3), xRadius: 6, yRadius: 6)
+            path.lineWidth = 1.5
+            path.stroke()
+        }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let point = convert(sender.draggingLocation, from: nil)
+        guard let next = proposedZone(at: point), accepts(next) else {
+            show(nil)
+            return []
+        }
+        show(next)
+        return .move
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { show(nil) }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        draggingUpdated(sender) != []
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let point = convert(sender.draggingLocation, from: nil)
+        let chosen = zone ?? proposedZone(at: point)
+        show(nil)
+        guard let chosen, accepts(chosen) else { return false }
+        let service = TodoService.shared
+        switch mode {
+        case .project(let targetID, _):
+            guard let dragging = service.draggedProjectID else { return false }
+            service.moveProject(dragging, to: projectDrop(chosen, targetID: targetID))
+        case .item(let targetID):
+            guard let dragging = service.draggedItemID, chosen != .inside else { return false }
+            let drop: TodoItemDrop = chosen == .before ? .before(targetID) : .after(targetID)
+            service.moveItem(dragging, to: drop)
+        }
+        return true
+    }
+
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) { show(nil) }
+
+    private var dragIsOurs: Bool {
+        switch mode {
+        case .project: return TodoService.shared.draggedProjectID != nil
+        case .item: return TodoService.shared.draggedItemID != nil
+        }
+    }
+
+    private func proposedZone(at point: NSPoint) -> TodoDropZone? {
+        let height = max(bounds.height, 1)
+        switch mode {
+        case .project(_, let isRoot):
+            if isRoot { return .inside }
+            if point.y > height * 0.75 { return .before }
+            if point.y < height * 0.25 { return .after }
+            return .inside
+        case .item:
+            return point.y >= height * 0.5 ? .before : .after
+        }
+    }
+
+    private func accepts(_ zone: TodoDropZone) -> Bool {
+        let service = TodoService.shared
+        switch mode {
+        case .project(let targetID, _):
+            guard let dragging = service.draggedProjectID, dragging != targetID else { return false }
+            var copy = service.document
+            if case .success = TodoLibrary.moveProject(&copy, id: dragging,
+                                                       to: projectDrop(zone, targetID: targetID)) {
+                return true
+            }
+            return false
+        case .item(let targetID):
+            guard zone != .inside,
+                  let draggingID = service.draggedItemID,
+                  let dragging = service.document.items.first(where: { $0.id == draggingID }),
+                  let target = service.document.items.first(where: { $0.id == targetID }) else { return false }
+            return !dragging.isCompleted && !target.isCompleted
+                && dragging.projectID == target.projectID && dragging.id != target.id
+        }
+    }
+
+    private func projectDrop(_ zone: TodoDropZone, targetID: UUID) -> TodoProjectDrop {
+        switch zone {
+        case .before: return .before(targetID)
+        case .after: return .after(targetID)
+        case .inside: return .inside(targetID)
+        }
+    }
+
+    private func show(_ zone: TodoDropZone?) {
+        guard zone != self.zone else { return }
+        self.zone = zone
+        needsDisplay = true
     }
 }

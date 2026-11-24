@@ -34,15 +34,20 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
     @Published var renameText = ""
     @Published var pendingDelete: TodoPendingDelete?
     @Published private(set) var closesOnClickOutside = true
+    @Published private(set) var listFilter: TodoListFilter = .open
     @Published private(set) var saveFailed = false
     @Published private(set) var loadFailed = false
     @Published private(set) var shortcutRegistrationFailed = false
+    private(set) var draggedProjectID: UUID?
+    private(set) var draggedItemID: UUID?
 
     private let hotkey = QuickToolHotkey(id: 84)
     private var panel: NSPanel?
     private var keyMonitor: Any?
     private var localClickMonitor: Any?
     private var outsideClickMonitor: Any?
+    private var dragEndMonitor: Any?
+    private var dragEndGlobalMonitor: Any?
     private var writesEnabled = false
     private var rememberFrames = false
     private var deletePrompt = TodoDeletePrompt()
@@ -51,6 +56,7 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
 
     private override init() {
         super.init()
+        listFilter = TodoListFilter.saved(UserDefaults.standard.string(forKey: DefaultsKey.todosListFilter))
         hotkey.onPress = { [weak self] in self?.toggle() }
     }
 
@@ -78,7 +84,9 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
         if !writesEnabled && !loadFailed { reload() }
         let panel = ensurePanel()
         if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
-            center(panel)
+            let frame = panel.frame
+            place(panel, saved: TodoWindowPlacement(x: frame.minX, y: frame.minY,
+                                                    width: frame.width, height: frame.height))
         }
         closesOnClickOutside = UserDefaults.standard.object(forKey: DefaultsKey.todosCloseOnClickOutside) as? Bool ?? true
         panel.orderFrontRegardless()
@@ -90,6 +98,7 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
     func hide() {
         commitRename()
         commitEditing()
+        clearDrag()
         rememberFrames = false
         panel?.orderOut(nil)
         removeMonitors()
@@ -110,7 +119,15 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
 
     var rows: [TodoRow] {
         guard let selectedProjectID else { return [] }
-        return TodoLibrary.rows(document, projectID: selectedProjectID, scope: .subtree, draft: draft)
+        let shownDraft = listFilter == .done ? nil : draft
+        return TodoLibrary.rows(document, projectID: selectedProjectID, scope: .subtree,
+                                filter: listFilter, draft: shownDraft)
+    }
+
+    func setListFilter(_ filter: TodoListFilter) {
+        guard filter != listFilter else { return }
+        listFilter = filter
+        UserDefaults.standard.set(filter.rawValue, forKey: DefaultsKey.todosListFilter)
     }
 
     func select(_ id: UUID) {
@@ -404,6 +421,58 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
         ensureDraft()
     }
 
+    func moveProject(_ id: UUID, to drop: TodoProjectDrop) {
+        commitRename()
+        commitEditing()
+        guard case .success = TodoLibrary.moveProject(&document, id: id, to: drop) else { return }
+        _ = persist()
+        ensureDraft()
+    }
+
+    func moveItem(_ id: UUID, to drop: TodoItemDrop) {
+        if editingItemID == id { commitEditing() }
+        guard case .success = TodoLibrary.moveItem(&document, id: id, to: drop) else { return }
+        _ = persist()
+    }
+
+    func beginProjectDrag(_ id: UUID) {
+        guard TodoLibrary.project(document, id: id)?.isRoot == false else { return }
+        draggedProjectID = id
+        draggedItemID = nil
+        watchDragEnd()
+    }
+
+    func beginItemDrag(_ id: UUID) {
+        guard let item = document.items.first(where: { $0.id == id }), !item.isCompleted else { return }
+        draggedItemID = id
+        draggedProjectID = nil
+        watchDragEnd()
+    }
+
+    func clearDrag() {
+        draggedProjectID = nil
+        draggedItemID = nil
+        if let dragEndMonitor { NSEvent.removeMonitor(dragEndMonitor) }
+        if let dragEndGlobalMonitor { NSEvent.removeMonitor(dragEndGlobalMonitor) }
+        dragEndMonitor = nil
+        dragEndGlobalMonitor = nil
+    }
+
+    private func watchDragEnd() {
+        guard dragEndMonitor == nil else { return }
+        let finish = { [weak self] in
+            DispatchQueue.main.async { self?.clearDrag() }
+        }
+        let ended: NSEvent.EventTypeMask = [.leftMouseUp, .rightMouseUp, .otherMouseUp]
+        dragEndMonitor = NSEvent.addLocalMonitorForEvents(matching: ended) { event in
+            finish()
+            return event
+        }
+        dragEndGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: ended) { _ in
+            finish()
+        }
+    }
+
     // MARK: - Panel
 
     private final class KeyableTodoPanel: OverlayPanel {
@@ -412,7 +481,9 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
 
     private func ensurePanel() -> NSPanel {
         if let panel { return panel }
-        let panel = KeyableTodoPanel(contentRect: NSRect(x: 0, y: 0, width: 760, height: 520),
+        let panel = KeyableTodoPanel(contentRect: NSRect(x: 0, y: 0,
+                                                         width: TodoWindowMetrics.defaultWidth,
+                                                         height: TodoWindowMetrics.defaultHeight),
                                      styleMask: [.borderless, .nonactivatingPanel, .resizable],
                                      backing: .buffered, defer: false)
         panel.title = "MTM"
@@ -424,46 +495,54 @@ final class TodoService: NSObject, ObservableObject, NSWindowDelegate {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentMinSize = NSSize(width: 560, height: 360)
-        panel.minSize = NSSize(width: 560, height: 360)
         panel.delegate = self
         let host = NSHostingController(rootView: TodoView())
         host.sizingOptions = []
         panel.contentViewController = host
-        if !restoreFrame(of: panel) {
-            panel.setContentSize(NSSize(width: 760, height: 520))
-            center(panel)
-        }
+        place(panel)
         self.panel = panel
         rememberFrames = true
         return panel
     }
 
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
-        NSSize(width: max(560, frameSize.width), height: max(360, frameSize.height))
+        let visible = sender.screen?.visibleFrame ?? NSScreen.pointerVisibleFrame
+        let floor = TodoWindowMetrics.resizeFloor(visibleWidth: visible.width, visibleHeight: visible.height)
+        return NSSize(width: max(floor.width, frameSize.width), height: max(floor.height, frameSize.height))
     }
 
     func windowDidMove(_ notification: Notification) { rememberFrame() }
     func windowDidResize(_ notification: Notification) { rememberFrame() }
 
-    private func center(_ panel: NSPanel) {
-        let size = panel.frame.size
-        let screen = NSScreen.pointerVisibleFrame
-        let x = screen.midX - size.width / 2
-        let y = screen.minY + (screen.height - size.height) * 0.58
-        panel.setFrame(NSRect(x: max(screen.minX + 16, min(x, screen.maxX - size.width - 16)),
-                              y: max(screen.minY + 16, min(y, screen.maxY - size.height - 16)),
-                              width: size.width, height: size.height),
-                       display: true, animate: false)
+    func windowDidChangeScreen(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        applyResizeFloor(to: window)
     }
 
-    private func restoreFrame(of panel: NSPanel) -> Bool {
-        guard let raw = UserDefaults.standard.string(forKey: DefaultsKey.todosWindowFrame) else { return false }
+    private func place(_ panel: NSPanel, saved: TodoWindowPlacement? = nil) {
+        let visible = NSScreen.pointerVisibleFrame
+        let placed = TodoWindowMetrics.placed(
+            saved: saved ?? savedPlacement(),
+            visibleX: visible.minX, visibleY: visible.minY,
+            visibleWidth: visible.width, visibleHeight: visible.height)
+        panel.setFrame(NSRect(x: placed.x, y: placed.y, width: placed.width, height: placed.height),
+                       display: false)
+        applyResizeFloor(to: panel, visible: visible)
+    }
+
+    private func savedPlacement() -> TodoWindowPlacement? {
+        guard let raw = UserDefaults.standard.string(forKey: DefaultsKey.todosWindowFrame) else { return nil }
         let parts = raw.split(separator: ",").compactMap { Double($0) }
-        guard parts.count == 4 else { return false }
-        let frame = NSRect(x: parts[0], y: parts[1], width: max(560, parts[2]), height: max(360, parts[3]))
-        panel.setFrame(frame, display: false)
-        return true
+        guard parts.count == 4 else { return nil }
+        return TodoWindowPlacement(x: parts[0], y: parts[1], width: parts[2], height: parts[3])
+    }
+
+    private func applyResizeFloor(to window: NSWindow, visible: NSRect? = nil) {
+        let screen = visible ?? window.screen?.visibleFrame ?? NSScreen.pointerVisibleFrame
+        let floor = TodoWindowMetrics.resizeFloor(visibleWidth: screen.width, visibleHeight: screen.height)
+        let size = NSSize(width: floor.width, height: floor.height)
+        window.contentMinSize = size
+        window.minSize = size
     }
 
     private func rememberFrame() {
