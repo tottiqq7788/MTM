@@ -9,7 +9,7 @@ import SwiftUI
 struct AgentChatView: View {
     @ObservedObject private var agent = AgentService.shared
     @ObservedObject private var l10n = L10n.shared
-    @AppStorage(DefaultsKey.agentModel) private var model = ""
+    @AppStorage(DefaultsKey.agentModels) private var catalogJSON = ""
     @State private var sidebarOpen = true
     @State private var query = ""
     @State private var openSteps: Set<UUID> = []
@@ -412,6 +412,61 @@ struct AgentChatView: View {
 
     // MARK: Composer
 
+    private var modelCatalog: AgentModelCatalog {
+        AgentModelCatalog.decoded(catalogJSON)
+    }
+
+    private var modelTitle: String {
+        modelCatalog.activeRecord?.label ?? strings.chooseModel
+    }
+
+    @ViewBuilder
+    private var modelControl: some View {
+        if modelCatalog.records.isEmpty {
+            Button { agent.openSettings() } label: {
+                modelChipText
+            }
+            .buttonStyle(AgentChipButton(compact: true))
+            .help(strings.settings)
+        } else {
+            Menu {
+                ForEach(modelCatalog.records) { record in
+                    Button {
+                        AgentModelStore.save(AgentModelStore.load().selecting(record.id))
+                    } label: {
+                        if modelCatalog.activeRecord?.id == record.id {
+                            Label(record.label, systemImage: "checkmark")
+                        } else {
+                            Text(record.label)
+                        }
+                    }
+                }
+            } label: {
+                modelChipText
+                    .font(.system(size: 12))
+                    .foregroundStyle(TodoChrome.ink)
+                    .padding(.horizontal, 10)
+                    .frame(height: 26)
+                    .background(Capsule().fill(TodoChrome.inputBackground))
+                    .overlay(Capsule().strokeBorder(TodoChrome.divider))
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(agent.running)
+            .help(strings.chooseModel)
+        }
+    }
+
+    private var modelChipText: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "cpu").font(.system(size: 11))
+            Text(modelTitle)
+                .lineLimit(1)
+                .frame(maxWidth: 240, alignment: .leading)
+        }
+    }
+
     private var canSend: Bool {
         !agent.running && !agent.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -431,15 +486,7 @@ struct AgentChatView: View {
                         return .handled
                     }
                 HStack(spacing: 8) {
-                    Button { agent.openSettings() } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "cpu").font(.system(size: 11))
-                            Text(model.isEmpty ? strings.chooseModel : model)
-                                .lineLimit(1)
-                        }
-                    }
-                    .buttonStyle(AgentChipButton(compact: true))
-                    .help(strings.settings)
+                    modelControl
                     Spacer()
                     Text(strings.inputHint)
                         .font(.system(size: 11))

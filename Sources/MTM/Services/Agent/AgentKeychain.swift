@@ -4,15 +4,16 @@
 import Foundation
 import Security
 
-/// One generic password. The API key never goes through UserDefaults.
+/// One generic password per saved alias. The secret never leaves the keychain.
 enum AgentKeychain {
-    static let account = "api-key"
+    /// The single account used before aliases existed. Migration reads it and then deletes it.
+    static let legacyAccount = "api-key"
 
     static func serviceName(bundleID: String) -> String {
         bundleID + ".agent"
     }
 
-    static func query(service: String) -> [String: Any] {
+    static func query(service: String, account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -21,18 +22,18 @@ enum AgentKeychain {
     }
 
     @discardableResult
-    static func save(_ secret: String, service: String = currentService) -> Bool {
+    static func save(_ secret: String, account: String, service: String = currentService) -> Bool {
         let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return false }
-        delete(service: service)
-        var attributes = query(service: service)
+        delete(account: account, service: service)
+        var attributes = query(service: service, account: account)
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
     }
 
-    static func load(service: String = currentService) -> String? {
-        var attributes = query(service: service)
+    static func load(account: String, service: String = currentService) -> String? {
+        var attributes = query(service: service, account: account)
         attributes[kSecReturnData as String] = true
         attributes[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -42,12 +43,10 @@ enum AgentKeychain {
     }
 
     @discardableResult
-    static func delete(service: String = currentService) -> Bool {
-        let status = SecItemDelete(query(service: service) as CFDictionary)
+    static func delete(account: String, service: String = currentService) -> Bool {
+        let status = SecItemDelete(query(service: service, account: account) as CFDictionary)
         return status == errSecSuccess || status == errSecItemNotFound
     }
-
-    static var hasSecret: Bool { load() != nil }
 
     private static var currentService: String {
         serviceName(bundleID: Bundle.main.bundleIdentifier ?? "com.mtm.app")

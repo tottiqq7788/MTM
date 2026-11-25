@@ -651,6 +651,9 @@ enum DefaultsKey {
     static let agentProvider = "agentProvider"
     static let agentRequireConfirmation = "agentRequireConfirmation"
     static let agentModel = "agentModel"
+    /// JSON catalog of saved models. It holds aliases and model names, never an API key.
+    static let agentModels = "agentModels"
+    static let agentModelsMigrated = "agentModelsMigrated"
     static let agentMaxToolCalls = "agentMaxToolCalls"
     static let agentConfirmationSeconds = "agentConfirmationSeconds"
     static let agentInstructions = "agentInstructions"
@@ -1821,6 +1824,8 @@ enum Defaults {
         DefaultsKey.agentProvider: AgentProvider.custom.rawValue,
         DefaultsKey.agentRequireConfirmation: true,
         DefaultsKey.agentModel: "",
+        DefaultsKey.agentModels: "",
+        DefaultsKey.agentModelsMigrated: false,
         DefaultsKey.agentMaxToolCalls: AgentLimits.defaultMaxToolCalls,
         DefaultsKey.agentConfirmationSeconds: AgentLimits.defaultConfirmationSeconds,
         DefaultsKey.agentInstructions: "",

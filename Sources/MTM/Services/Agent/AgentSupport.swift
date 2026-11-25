@@ -124,6 +124,14 @@ enum AgentProvider: String, CaseIterable, Identifiable {
         case hans, hant, latin
     }
 
+    static func script(for language: AppLanguage) -> Script {
+        switch language {
+        case .zhHans: return .hans
+        case .zhTW, .zhHK: return .hant
+        default: return .latin
+        }
+    }
+
     var id: String { rawValue }
 
     /// `nil` only for custom. Every other address is fixed.

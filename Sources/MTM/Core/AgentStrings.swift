@@ -77,6 +77,15 @@ struct AgentFeatureStrings {
     let pin: String
     let unpin: String
     let stepsFormat: String
+    let availableModels: String
+    let addModel: String
+    let alias: String
+    let saveModel: String
+    let cancel: String
+    let defaultModel: String
+    let deleteModel: String
+    let aliasTaken: String
+    let emptyModels: String
 }
 
 extension FeatureStrings {
@@ -174,7 +183,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Show or hide the sidebar",
         pin: "Keep on top",
         unpin: "Stop keeping on top",
-        stepsFormat: "Ran %d commands")
+        stepsFormat: "Ran %d commands",
+        availableModels: "Available models",
+        addModel: "Add",
+        alias: "Alias",
+        saveModel: "Save",
+        cancel: "Cancel",
+        defaultModel: "Default",
+        deleteModel: "Delete",
+        aliasTaken: "That alias is already used.",
+        emptyModels: "No saved models yet.")
 
     static let zhHans = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -249,7 +267,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "显示或隐藏边栏",
         pin: "置顶",
         unpin: "取消置顶",
-        stepsFormat: "执行了 %d 个命令")
+        stepsFormat: "执行了 %d 个命令",
+        availableModels: "可用模型",
+        addModel: "新增",
+        alias: "别名",
+        saveModel: "保存",
+        cancel: "取消",
+        defaultModel: "默认",
+        deleteModel: "删除",
+        aliasTaken: "这个别名已经用过。",
+        emptyModels: "还没有可用模型。")
 
     static let zhHant = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -324,7 +351,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "顯示或隱藏側邊欄",
         pin: "置頂",
         unpin: "取消置頂",
-        stepsFormat: "執行了 %d 個命令")
+        stepsFormat: "執行了 %d 個命令",
+        availableModels: "可用模型",
+        addModel: "新增",
+        alias: "別名",
+        saveModel: "儲存",
+        cancel: "取消",
+        defaultModel: "預設",
+        deleteModel: "刪除",
+        aliasTaken: "這個別名已經用過。",
+        emptyModels: "還沒有可用模型。")
 
     static let ja = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -399,7 +435,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "サイドバーの表示を切り替え",
         pin: "最前面に固定",
         unpin: "最前面の固定を解除",
-        stepsFormat: "%d 件のコマンドを実行")
+        stepsFormat: "%d 件のコマンドを実行",
+        availableModels: "利用できるモデル",
+        addModel: "追加",
+        alias: "別名",
+        saveModel: "保存",
+        cancel: "キャンセル",
+        defaultModel: "既定",
+        deleteModel: "削除",
+        aliasTaken: "この別名はすでに使われています。",
+        emptyModels: "保存されたモデルはまだありません。")
 
     static let ko = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -474,7 +519,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "사이드바 보기 전환",
         pin: "항상 위에 두기",
         unpin: "항상 위에 두지 않기",
-        stepsFormat: "명령 %d개 실행")
+        stepsFormat: "명령 %d개 실행",
+        availableModels: "사용 가능한 모델",
+        addModel: "추가",
+        alias: "별칭",
+        saveModel: "저장",
+        cancel: "취소",
+        defaultModel: "기본",
+        deleteModel: "삭제",
+        aliasTaken: "이 별칭은 이미 사용 중입니다.",
+        emptyModels: "저장된 모델이 없습니다.")
 
     static let de = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -549,7 +603,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Seitenleiste ein- oder ausblenden",
         pin: "Immer oben",
         unpin: "Nicht mehr immer oben",
-        stepsFormat: "%d Befehle ausgeführt")
+        stepsFormat: "%d Befehle ausgeführt",
+        availableModels: "Verfügbare Modelle",
+        addModel: "Hinzufügen",
+        alias: "Alias",
+        saveModel: "Sichern",
+        cancel: "Abbrechen",
+        defaultModel: "Standard",
+        deleteModel: "Löschen",
+        aliasTaken: "Dieser Alias wird bereits verwendet.",
+        emptyModels: "Noch keine Modelle gespeichert.")
 
     static let fr = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -624,7 +687,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Afficher ou masquer la barre latérale",
         pin: "Garder au-dessus",
         unpin: "Ne plus garder au-dessus",
-        stepsFormat: "%d commandes exécutées")
+        stepsFormat: "%d commandes exécutées",
+        availableModels: "Modèles disponibles",
+        addModel: "Ajouter",
+        alias: "Alias",
+        saveModel: "Enregistrer",
+        cancel: "Annuler",
+        defaultModel: "Par défaut",
+        deleteModel: "Supprimer",
+        aliasTaken: "Cet alias est déjà utilisé.",
+        emptyModels: "Aucun modèle enregistré.")
 
     static let es = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -699,7 +771,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Mostrar u ocultar la barra lateral",
         pin: "Mantener encima",
         unpin: "Dejar de mantener encima",
-        stepsFormat: "%d comandos ejecutados")
+        stepsFormat: "%d comandos ejecutados",
+        availableModels: "Modelos disponibles",
+        addModel: "Añadir",
+        alias: "Alias",
+        saveModel: "Guardar",
+        cancel: "Cancelar",
+        defaultModel: "Predeterminado",
+        deleteModel: "Eliminar",
+        aliasTaken: "Ese alias ya está en uso.",
+        emptyModels: "Aún no hay modelos guardados.")
 
     static let it = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -774,7 +855,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Mostra o nascondi la barra laterale",
         pin: "Tieni in primo piano",
         unpin: "Non tenere in primo piano",
-        stepsFormat: "%d comandi eseguiti")
+        stepsFormat: "%d comandi eseguiti",
+        availableModels: "Modelli disponibili",
+        addModel: "Aggiungi",
+        alias: "Alias",
+        saveModel: "Salva",
+        cancel: "Annulla",
+        defaultModel: "Predefinito",
+        deleteModel: "Elimina",
+        aliasTaken: "Questo alias è già in uso.",
+        emptyModels: "Nessun modello salvato.")
 
     static let ptBR = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -849,7 +939,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Mostrar ou ocultar a barra lateral",
         pin: "Manter por cima",
         unpin: "Deixar de manter por cima",
-        stepsFormat: "%d comandos executados")
+        stepsFormat: "%d comandos executados",
+        availableModels: "Modelos disponíveis",
+        addModel: "Adicionar",
+        alias: "Apelido",
+        saveModel: "Salvar",
+        cancel: "Cancelar",
+        defaultModel: "Padrão",
+        deleteModel: "Excluir",
+        aliasTaken: "Esse apelido já está em uso.",
+        emptyModels: "Nenhum modelo salvo ainda.")
 
     static let ru = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -924,7 +1023,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Показать или скрыть боковую панель",
         pin: "Поверх остальных",
         unpin: "Не поверх остальных",
-        stepsFormat: "Выполнено команд: %d")
+        stepsFormat: "Выполнено команд: %d",
+        availableModels: "Доступные модели",
+        addModel: "Добавить",
+        alias: "Псевдоним",
+        saveModel: "Сохранить",
+        cancel: "Отмена",
+        defaultModel: "По умолчанию",
+        deleteModel: "Удалить",
+        aliasTaken: "Этот псевдоним уже используется.",
+        emptyModels: "Сохраненных моделей пока нет.")
 
     static let uk = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -999,7 +1107,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Показати або сховати бічну панель",
         pin: "Поверх інших",
         unpin: "Не поверх інших",
-        stepsFormat: "Виконано команд: %d")
+        stepsFormat: "Виконано команд: %d",
+        availableModels: "Доступні моделі",
+        addModel: "Додати",
+        alias: "Псевдонім",
+        saveModel: "Зберегти",
+        cancel: "Скасувати",
+        defaultModel: "Типово",
+        deleteModel: "Видалити",
+        aliasTaken: "Цей псевдонім уже використовується.",
+        emptyModels: "Збережених моделей ще немає.")
 
     static let tr = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -1074,7 +1191,16 @@ extension AgentFeatureStrings {
         toggleSidebar: "Kenar çubuğunu göster veya gizle",
         pin: "Üstte tut",
         unpin: "Üstte tutmayı bırak",
-        stepsFormat: "%d komut çalıştırıldı")
+        stepsFormat: "%d komut çalıştırıldı",
+        availableModels: "Kullanılabilir modeller",
+        addModel: "Ekle",
+        alias: "Takma ad",
+        saveModel: "Kaydet",
+        cancel: "Vazgeç",
+        defaultModel: "Varsayılan",
+        deleteModel: "Sil",
+        aliasTaken: "Bu takma ad zaten kullanılıyor.",
+        emptyModels: "Henüz kayıtlı model yok.")
 
     static let sk = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -1149,5 +1275,14 @@ extension AgentFeatureStrings {
         toggleSidebar: "Zobraziť alebo skryť bočný panel",
         pin: "Držať navrchu",
         unpin: "Už nedržať navrchu",
-        stepsFormat: "Spustené príkazy: %d")
+        stepsFormat: "Spustené príkazy: %d",
+        availableModels: "Dostupné modely",
+        addModel: "Pridať",
+        alias: "Alias",
+        saveModel: "Uložiť",
+        cancel: "Zrušiť",
+        defaultModel: "Predvolené",
+        deleteModel: "Odstrániť",
+        aliasTaken: "Tento alias sa už používa.",
+        emptyModels: "Zatiaľ nie sú uložené žiadne modely.")
 }

@@ -13,6 +13,7 @@ enum AgentFeatureTests {
         history(suite)
         keychain(suite)
         catalog(suite)
+        savedModels(suite)
         connection(suite)
     }
 
@@ -311,16 +312,20 @@ enum AgentFeatureTests {
     }
 
     private static func keychain(_ suite: TestSuite) {
-        let query = AgentKeychain.query(service: AgentKeychain.serviceName(bundleID: "com.mtm.app"))
+        let account = AgentModelCatalog.keychainAccount(
+            for: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
+        let query = AgentKeychain.query(service: AgentKeychain.serviceName(bundleID: "com.mtm.app"),
+                                        account: account)
         suite.expect(query[kSecClass as String] as? String == kSecClassGenericPassword as String
-                     && query[kSecAttrAccount as String] as? String == AgentKeychain.account
-                     && query[kSecAttrService as String] as? String == "com.mtm.app.agent",
-                     "the API key is one keychain item")
+                     && query[kSecAttrAccount as String] as? String == account
+                     && query[kSecAttrService as String] as? String == "com.mtm.app.agent"
+                     && AgentKeychain.legacyAccount == "api-key",
+                     "each saved alias is its own keychain item, and the old account remains for migration")
         let source = (try? String(contentsOfFile: "Sources/MTM/Services/Agent/AgentKeychain.swift",
                                   encoding: .utf8)) ?? ""
         suite.expect(!source.contains("UserDefaults.standard"),
                      "the keychain store does not read or write UserDefaults")
-        suite.expect(!SettingsBackupSupport.exportKeys().contains(AgentKeychain.account)
+        suite.expect(!SettingsBackupSupport.exportKeys().contains(AgentKeychain.legacyAccount)
                      && !SettingsBackupSupport.exportKeys().contains { $0.localizedCaseInsensitiveContains("apikey") },
                      "settings backup does not include the API key")
         let body = String(data: AgentSupport.requestBody(model: "demo", messages: [.user("hello")]),
@@ -328,6 +333,127 @@ enum AgentFeatureTests {
         suite.expect(body.contains("\"mtm\"") && !body.contains("sk-test-secret")
                      && AgentSupport.authorizationHeader(apiKey: "sk-test-secret") == "Bearer sk-test-secret",
                      "the API key is a header, not part of the request body")
+    }
+
+    private static func savedModels(_ suite: TestSuite) {
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.agentModels] as? String == ""
+                     && Defaults.registeredDefaults[DefaultsKey.agentModelsMigrated] as? Bool == false,
+                     "a new install has no saved models and migrates the old one only once")
+        suite.expect(AgentModelCatalog.label(alias: "工作", modelID: "deepseek-chat") == "工作-deepseek-chat",
+                     "a saved model is shown as alias-model")
+        let deepseekID = UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!
+        guard case .success(let added) = AgentModelCatalog.empty.adding(
+            alias: " 工作 ", provider: "deepseek", customURL: "https://evil.example/v1",
+            modelIDs: ["b", "a", "b", " "], credentialID: deepseekID) else {
+            suite.expect(false, "a tested list becomes one row per model name")
+            return
+        }
+        let rows = added.catalog.records
+        suite.expect(rows.map(\.modelID) == ["b", "a"],
+                     "one save keeps every distinct model name, in the order returned")
+        suite.expect(rows.allSatisfy {
+            $0.credentialID == deepseekID && $0.customURL.isEmpty
+                && $0.provider == AgentProvider.deepseek.rawValue && $0.alias == "工作"
+        }, "the rows share one alias and drop a named provider's typed address")
+        suite.expect(added.keychainAccount == "credential." + deepseekID.uuidString
+                     && rows.map(\.label) == ["工作-b", "工作-a"],
+                     "the rows share one keychain account and use alias-model labels")
+        suite.expect(added.catalog.defaultID == rows.first?.id
+                     && added.catalog.selectedID == added.catalog.defaultID,
+                     "the first save becomes the default and the conversation's choice")
+        let stored = added.catalog.encoded()
+        suite.expect(!stored.contains("sk-test-secret") && !stored.localizedCaseInsensitiveContains("apikey")
+                     && AgentModelCatalog.decoded(stored) == added.catalog,
+                     "the saved catalog has no API key and reads back unchanged")
+        if case .failure(.aliasTaken) = added.catalog.adding(
+            alias: "工作", provider: "openai", customURL: "", modelIDs: ["gpt-4o"]) {
+            suite.expect(true, "a repeated alias is refused")
+        } else {
+            suite.expect(false, "a repeated alias is refused")
+        }
+        if case .failure(.emptyAlias) = AgentModelCatalog.empty.adding(
+            alias: " ", provider: "custom", customURL: "https://example.com/v1", modelIDs: ["m"]) {
+            suite.expect(true, "a blank alias is refused")
+        } else {
+            suite.expect(false, "a blank alias is refused")
+        }
+        if case .failure(.noModels) = AgentModelCatalog.empty.adding(
+            alias: "local", provider: "custom", customURL: "http://127.0.0.1:9/v1", modelIDs: [" ", ""]) {
+            suite.expect(true, "a test with no model names is refused")
+        } else {
+            suite.expect(false, "a test with no model names is refused")
+        }
+        let otherID = UUID(uuidString: "00000000-0000-0000-0000-0000000000BB")!
+        guard case .success(let second) = added.catalog.adding(
+            alias: "个人", provider: "openai", customURL: "https://evil.example/v1",
+            modelIDs: ["gpt-4o"], credentialID: otherID) else {
+            suite.expect(false, "another alias can use the same kind of provider")
+            return
+        }
+        let other = second.catalog.records.first { $0.credentialID == otherID }
+        suite.expect(second.catalog.defaultID == added.catalog.defaultID
+                     && second.catalog.selectedID == added.catalog.selectedID,
+                     "adding another alias keeps the existing default and choice")
+        suite.expect(other?.customURL.isEmpty == true && other?.provider == AgentProvider.openai.rawValue,
+                     "a second named provider also ignores a typed address")
+        guard let other else {
+            suite.expect(false, "the second alias has a row")
+            return
+        }
+        let preferred = second.catalog.makingDefault(other.id)
+        suite.expect(preferred.defaultID == other.id && preferred.selectedID == second.catalog.selectedID,
+                     "marking a default does not change the conversation's choice")
+        let chosen = second.catalog.selecting(other.id)
+        suite.expect(chosen.selectedID == other.id && chosen.defaultID == second.catalog.defaultID,
+                     "the conversation can choose a model without changing the default")
+        suite.expect(chosen.startingNewSession().selectedID == chosen.defaultID,
+                     "a new conversation returns to the default")
+        guard let firstDeepseek = second.catalog.records.first(where: { $0.credentialID == deepseekID }) else {
+            suite.expect(false, "the first alias still has its models")
+            return
+        }
+        let partial = second.catalog.removing(firstDeepseek.id)
+        suite.expect(partial.keychainAccount == nil
+                     && partial.catalog.records.contains { $0.credentialID == deepseekID },
+                     "deleting one model leaves the shared key in place")
+        guard let lastDeepseek = partial.catalog.records.first(where: { $0.credentialID == deepseekID }) else {
+            suite.expect(false, "one model of the first alias remains")
+            return
+        }
+        let finished = partial.catalog.removing(lastDeepseek.id)
+        suite.expect(finished.keychainAccount == AgentModelCatalog.keychainAccount(for: deepseekID)
+                     && !finished.catalog.records.contains { $0.credentialID == deepseekID },
+                     "deleting the last model of an alias names the keychain item to delete")
+        let removedChoice = chosen.removing(other.id)
+        suite.expect(removedChoice.catalog.selectedID == chosen.defaultID
+                     && removedChoice.keychainAccount == AgentModelCatalog.keychainAccount(for: otherID),
+                     "deleting the conversation's model falls back to the default and removes that alias's key")
+        suite.expect(AgentModelCatalog.migratingLegacy(
+            provider: "deepseek", model: "  ", customURL: "", alias: "DeepSeek") == nil,
+                     "an old install with no model name does not invent a row")
+        let legacyID = UUID(uuidString: "00000000-0000-0000-0000-0000000000CC")!
+        let legacy = AgentModelCatalog.migratingLegacy(
+            provider: "nope", model: " local-model ", customURL: "http://127.0.0.1:9/v1",
+            alias: "自定义", credentialID: legacyID)
+        let legacyRow = legacy?.catalog.records.first
+        suite.expect(legacy?.legacyAccount == "api-key"
+                     && legacy?.keychainAccount == AgentModelCatalog.keychainAccount(for: legacyID)
+                     && legacy?.catalog.records.count == 1,
+                     "the old single model becomes one row and points at the old keychain account")
+        suite.expect(legacyRow?.provider == AgentProvider.custom.rawValue
+                     && legacyRow?.customURL == "http://127.0.0.1:9/v1"
+                     && legacyRow?.modelID == "local-model"
+                     && legacyRow?.alias == "自定义",
+                     "an unknown provider migrates as custom and keeps the typed address")
+        suite.expect(legacy?.catalog.defaultID == legacyRow?.id
+                     && legacy?.catalog.selectedID == legacy?.catalog.defaultID,
+                     "the migrated row is the default and the conversation's choice")
+        let named = AgentModelCatalog.migratingLegacy(
+            provider: "deepseek", model: "deepseek-chat", customURL: "https://evil.example/v1",
+            alias: "DeepSeek", credentialID: deepseekID)
+        suite.expect(named?.catalog.records.first?.provider == AgentProvider.deepseek.rawValue
+                     && named?.catalog.records.first?.customURL.isEmpty == true,
+                     "migrating a named provider ignores the old typed address")
     }
 
     private static func catalog(_ suite: TestSuite) {

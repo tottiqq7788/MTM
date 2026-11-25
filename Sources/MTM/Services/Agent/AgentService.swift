@@ -36,7 +36,7 @@ struct AgentPendingConfirm: Equatable {
 
 /// The session window. It is an ordinary window, like Settings. Created when
 /// the feature is installed, and asked once on uninstall whether to delete
-/// sessions and the keychain item.
+/// sessions and every saved API key.
 final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = AgentService()
     private static var alive = false
@@ -70,6 +70,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func syncWithPreferences() {
+        AgentModelStore.migrateSavedModelIfNeeded()
         let available = AppFeature.agent.isAvailable
         guard available else {
             hotkey.unregister()
@@ -132,6 +133,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     func newSession() {
         guard !running else { return }
         persist()
+        AgentModelStore.save(AgentModelStore.load().startingNewSession())
         sessionID = UUID()
         transcript = []
         turns = []
@@ -173,21 +175,25 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !running else { return }
         let strings = FeatureStrings.agent(L10n.shared.language)
-        let endpoint = AgentProvider.resolvedEndpoint(
-            provider: UserDefaults.standard.string(forKey: DefaultsKey.agentProvider),
-            customURL: UserDefaults.standard.string(forKey: DefaultsKey.agentBaseURL) ?? "")
+        let catalog = AgentModelStore.load()
+        guard let record = catalog.activeRecord else {
+            turns.append(AgentChatTurn(user: text, steps: [], answer: strings.modelRequired))
+            draft = ""
+            return
+        }
+        let endpoint = AgentProvider.resolvedEndpoint(provider: record.provider, customURL: record.customURL)
         guard let url = AgentSupport.chatURL(from: endpoint) else {
             turns.append(AgentChatTurn(user: text, steps: [], answer: strings.endpointRejected))
             draft = ""
             return
         }
-        let modelName = (UserDefaults.standard.string(forKey: DefaultsKey.agentModel) ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let modelName = record.modelID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !modelName.isEmpty else {
             turns.append(AgentChatTurn(user: text, steps: [], answer: strings.modelRequired))
             draft = ""
             return
         }
+        let keyAccount = AgentModelCatalog.keychainAccount(for: record.credentialID)
         draft = ""
         running = true
         cancelled = false
@@ -206,7 +212,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
             guard let self else { return }
             let catalogJSON = self.runTool(["capabilities"], confirm: false, executable: executable, bundleID: bundleID)
             let catalog = AgentSupport.parseCatalog(catalogJSON)
-            let key = AgentKeychain.load() ?? ""
+            let key = AgentKeychain.load(account: keyAccount) ?? ""
             let result = AgentLoop.run(
                 history: history,
                 userText: text,
@@ -366,7 +372,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         if let container = PrivateFileStore.containerURL {
             AgentHistoryStore.clear(container: container)
         }
-        AgentKeychain.delete()
+        AgentModelStore.erase()
         transcript = []
         turns = []
         summaries = []
