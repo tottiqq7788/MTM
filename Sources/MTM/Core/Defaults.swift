@@ -1826,7 +1826,7 @@ enum Defaults {
         DefaultsKey.agentInstructions: "",
         DefaultsKey.agentHistoryEnabled: true,
         DefaultsKey.agentHistoryRetentionDays: 30,
-        DefaultsKey.agentWindowPinned: true,
+        DefaultsKey.agentWindowPinned: false,
         DefaultsKey.todosCloseOnClickOutside: true,
         DefaultsKey.todosListFilter: "open",
         DefaultsKey.commandBarShortcutEnabled: false,

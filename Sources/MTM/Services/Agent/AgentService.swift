@@ -34,8 +34,9 @@ struct AgentPendingConfirm: Equatable {
     var remaining: Int
 }
 
-/// The floating session. Created when the feature is installed, and asked
-/// once on uninstall whether to delete sessions and the keychain item.
+/// The session window. It is an ordinary window, like Settings. Created when
+/// the feature is installed, and asked once on uninstall whether to delete
+/// sessions and the keychain item.
 final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = AgentService()
     private static var alive = false
@@ -52,11 +53,12 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     private let hotkey = QuickToolHotkey(id: 85)
     private let client = AgentModelClient()
     private let confirmLock = NSLock()
-    private var panel: NSPanel?
+    private var window: NSWindow?
+    private var keepsAppRegular = false
     private var engaged = false
     private var cancelled = false
     @Published private(set) var sessionID = UUID()
-    @Published private(set) var pinned = true
+    @Published private(set) var pinned = false
     private var transcript: [AgentWireMessage] = []
     private var confirmFinish: ((AgentConfirmChoice) -> Void)?
     private var countdown: Timer?
@@ -92,20 +94,27 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         guard AppFeature.agent.isAvailable,
               UserDefaults.standard.bool(forKey: DefaultsKey.agentEnabled) else { return }
         syncWithPreferences()
-        let created = panel == nil
-        let panel = ensurePanel()
-        if created { place(panel) }
-        panel.orderFrontRegardless()
-        panel.makeKeyAndOrderFront(nil)
+        let created = window == nil
+        let window = ensureWindow()
+        if created { place(window) }
+        if !keepsAppRegular {
+            keepsAppRegular = true
+            WindowActivationPolicy.retain()
+        }
+        applyPin()
         NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
     }
 
     func hide() {
-        panel?.orderOut(nil)
+        window?.orderOut(nil)
+        guard keepsAppRegular else { return }
+        keepsAppRegular = false
+        WindowActivationPolicy.release()
     }
 
     func toggle() {
-        if panel?.isVisible == true, panel?.isKeyWindow == true { hide() } else { show() }
+        if window?.isVisible == true, window?.isKeyWindow == true { hide() } else { show() }
     }
 
     func openSettings() {
@@ -117,7 +126,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     func togglePin() {
         pinned.toggle()
         UserDefaults.standard.set(pinned, forKey: DefaultsKey.agentWindowPinned)
-        panel?.level = pinned ? .floating : .normal
+        applyPin()
     }
 
     func newSession() {
@@ -363,36 +372,47 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         summaries = []
     }
 
-    private func ensurePanel() -> NSPanel {
-        if let panel { return panel }
-        let panel = AgentPanel(contentRect: NSRect(x: 0, y: 0,
+    private func ensureWindow() -> NSWindow {
+        if let window { return window }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
                                                    width: AgentWindowMetrics.defaultWidth,
                                                    height: AgentWindowMetrics.defaultHeight),
-                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                               backing: .buffered, defer: false)
-        panel.title = FeatureStrings.agent(L10n.shared.language).pageTitle
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        panel.isMovableByWindowBackground = false
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        panel.isFloatingPanel = true
-        panel.becomesKeyOnlyIfNeeded = false
-        pinned = UserDefaults.standard.object(forKey: DefaultsKey.agentWindowPinned) as? Bool ?? true
-        panel.level = pinned ? .floating : .normal
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.minSize = NSSize(width: AgentWindowMetrics.minimumWidth, height: AgentWindowMetrics.minimumHeight)
-        panel.delegate = self
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        window.title = FeatureStrings.agent(L10n.shared.language).pageTitle
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = false
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.hidesOnDeactivate = false
+        pinned = UserDefaults.standard.object(forKey: DefaultsKey.agentWindowPinned) as? Bool ?? false
+        window.minSize = NSSize(width: AgentWindowMetrics.minimumWidth, height: AgentWindowMetrics.minimumHeight)
+        window.delegate = self
         let host = NSHostingController(rootView: AgentChatView())
         host.sizingOptions = []
-        panel.contentViewController = host
-        self.panel = panel
-        return panel
+        window.contentViewController = host
+        self.window = window
+        applyPin()
+        return window
+    }
+
+    /// Pin is the only reason this window leaves the normal level. An ordinary
+    /// window stays on its Space and can be covered.
+    private func applyPin() {
+        guard let window else { return }
+        if pinned {
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        } else {
+            window.level = .normal
+            window.collectionBehavior = [.managed, .participatesInCycle]
+        }
     }
 
     /// Opens at the default size on the screen under the pointer, shrunk to fit
     /// a small display. The frame is not remembered.
-    private func place(_ panel: NSPanel) {
+    private func place(_ panel: NSWindow) {
         let visible = NSScreen.pointerVisibleFrame
         let margin = AgentWindowMetrics.screenMargin
         let width = min(AgentWindowMetrics.defaultWidth, max(1, visible.width - margin * 2))
@@ -474,7 +494,3 @@ private final class AgentChoiceBox: @unchecked Sendable {
     var choice: AgentConfirmChoice = .timeout
 }
 
-private final class AgentPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
-}
