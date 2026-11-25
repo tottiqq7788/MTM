@@ -7,7 +7,9 @@ struct AgentSettings: View {
     @ObservedObject private var l10n = L10n.shared
     @ObservedObject private var agent = AgentService.shared
     @AppStorage(DefaultsKey.agentEnabled) private var enabled = false
+    @AppStorage(DefaultsKey.agentProvider) private var provider = AgentProvider.custom.rawValue
     @AppStorage(DefaultsKey.agentBaseURL) private var baseURL = ""
+    @AppStorage(DefaultsKey.agentRequireConfirmation) private var requireConfirmation = true
     @AppStorage(DefaultsKey.agentModel) private var model = ""
     @AppStorage(DefaultsKey.agentMaxToolCalls) private var maxCalls = AgentLimits.defaultMaxToolCalls
     @AppStorage(DefaultsKey.agentConfirmationSeconds) private var confirmationSeconds = AgentLimits.defaultConfirmationSeconds
@@ -33,25 +35,46 @@ struct AgentSettings: View {
                     .onChange(of: enabled) { _, _ in agent.syncWithPreferences() }
             }
             Section {
-                TextField(strings.baseURL, text: $baseURL)
-                    .textFieldStyle(.roundedBorder)
-                HStack {
-                    if revealKey {
-                        TextField(strings.apiKey, text: $keyDraft)
-                    } else {
-                        SecureField(strings.apiKey, text: $keyDraft)
+                Picker(strings.provider, selection: $provider) {
+                    ForEach(AgentProvider.allCases) { item in
+                        Text(item.title(script: providerScript,
+                                        custom: strings.providerCustom,
+                                        local: strings.providerLocal))
+                            .tag(item.rawValue)
                     }
-                    Button(revealKey ? strings.hideKey : strings.showKey) {
-                        if !revealKey, keyDraft.isEmpty, let stored = AgentKeychain.load() {
-                            keyDraft = stored
+                }
+                if let fixed = selectedProvider.fixedEndpoint {
+                    TextField(strings.baseURL, text: .constant(fixed))
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(true)
+                } else {
+                    TextField(strings.baseURL, text: $baseURL)
+                        .textFieldStyle(.roundedBorder)
+                }
+                LabeledContent(strings.apiKey) {
+                    HStack(spacing: 8) {
+                        Group {
+                            if revealKey {
+                                TextField("", text: $keyDraft)
+                            } else {
+                                SecureField("", text: $keyDraft)
+                            }
                         }
-                        revealKey.toggle()
-                    }
-                    Button(strings.clearKey) {
-                        AgentKeychain.delete()
-                        keyDraft = ""
-                        hasKey = false
-                        revealKey = false
+                        .textFieldStyle(.roundedBorder)
+                        Button(revealKey ? strings.hideKey : strings.showKey) {
+                            if !revealKey, keyDraft.isEmpty, let stored = AgentKeychain.load() {
+                                keyDraft = stored
+                            }
+                            revealKey.toggle()
+                        }
+                        .fixedSize()
+                        Button(strings.clearKey) {
+                            AgentKeychain.delete()
+                            keyDraft = ""
+                            hasKey = false
+                            revealKey = false
+                        }
+                        .fixedSize()
                     }
                 }
                 Text(strings.keychainNote)
@@ -72,13 +95,20 @@ struct AgentSettings: View {
                 Text(strings.modelName)
             }
             Section {
+                Toggle(strings.requireConfirmation, isOn: $requireConfirmation)
+                if requireConfirmation {
+                    Stepper(value: $confirmationSeconds,
+                            in: AgentLimits.minConfirmationSeconds...AgentLimits.maxConfirmationSeconds,
+                            step: 5) {
+                        Text("\(strings.confirmWait) \(confirmationSeconds)")
+                    }
+                } else {
+                    Text(strings.directExecutionNote)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
                 Stepper(value: $maxCalls, in: AgentLimits.minToolCalls...AgentLimits.maxToolCalls) {
                     Text("\(strings.maxCalls): \(maxCalls)")
-                }
-                Stepper(value: $confirmationSeconds,
-                        in: AgentLimits.minConfirmationSeconds...AgentLimits.maxConfirmationSeconds,
-                        step: 5) {
-                    Text("\(strings.confirmWait) \(confirmationSeconds)")
                 }
                 TextField(strings.instructions, text: $instructions, axis: .vertical)
                     .lineLimit(2...5)
@@ -122,6 +152,9 @@ struct AgentSettings: View {
         }
         .formStyle(.grouped)
         .onAppear {
+            if AgentProvider(rawValue: provider) == nil {
+                provider = AgentProvider.custom.rawValue
+            }
             hasKey = AgentKeychain.hasSecret
             refreshUsage()
         }
@@ -131,6 +164,22 @@ struct AgentSettings: View {
 
     private var sessionKilobytes: Int {
         sessionBytes == 0 ? 0 : max(1, (sessionBytes + 1023) / 1024)
+    }
+
+    private var selectedProvider: AgentProvider {
+        AgentProvider.sanitized(provider)
+    }
+
+    private var providerScript: AgentProvider.Script {
+        switch l10n.language {
+        case .zhHans: return .hans
+        case .zhTW, .zhHK: return .hant
+        default: return .latin
+        }
+    }
+
+    private var activeEndpoint: String {
+        AgentProvider.resolvedEndpoint(provider: provider, customURL: baseURL)
     }
 
     private func commitKey() {
@@ -143,7 +192,7 @@ struct AgentSettings: View {
         commitKey()
         let key = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? (AgentKeychain.load() ?? "") : keyDraft
-        guard let url = AgentSupport.chatURL(from: baseURL) else {
+        guard let url = AgentSupport.chatURL(from: activeEndpoint) else {
             testResult = strings.endpointRejected
             return
         }

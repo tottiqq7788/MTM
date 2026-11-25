@@ -648,6 +648,8 @@ enum DefaultsKey {
     static let agentShortcutEnabled = "agentShortcutEnabled"
     static let agentShortcut = "agentShortcut"
     static let agentBaseURL = "agentBaseURL"
+    static let agentProvider = "agentProvider"
+    static let agentRequireConfirmation = "agentRequireConfirmation"
     static let agentModel = "agentModel"
     static let agentMaxToolCalls = "agentMaxToolCalls"
     static let agentConfirmationSeconds = "agentConfirmationSeconds"
@@ -1815,6 +1817,8 @@ enum Defaults {
         DefaultsKey.agentShortcutEnabled: true,
         DefaultsKey.agentShortcut: GlobalShortcut.agentDefault.storageValue,
         DefaultsKey.agentBaseURL: "",
+        DefaultsKey.agentProvider: AgentProvider.custom.rawValue,
+        DefaultsKey.agentRequireConfirmation: true,
         DefaultsKey.agentModel: "",
         DefaultsKey.agentMaxToolCalls: AgentLimits.defaultMaxToolCalls,
         DefaultsKey.agentConfirmationSeconds: AgentLimits.defaultConfirmationSeconds,

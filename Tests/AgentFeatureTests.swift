@@ -7,6 +7,7 @@ import Security
 enum AgentFeatureTests {
     static func run(_ suite: TestSuite) {
         arguments(suite)
+        providers(suite)
         confirmation(suite)
         limits(suite)
         history(suite)
@@ -80,6 +81,30 @@ enum AgentFeatureTests {
                      "the agent shortcut follows the feature switch and its own shortcut switch")
     }
 
+    private static func providers(_ suite: TestSuite) {
+        let deepseek = AgentProvider.resolvedEndpoint(provider: "deepseek", customURL: "https://evil.example/v1")
+        suite.expect(deepseek == "https://api.deepseek.com/v1"
+                     && AgentProvider.deepseek.fixedEndpoint == deepseek,
+                     "a named provider keeps its own address and ignores a typed one")
+        suite.expect(AgentProvider.resolvedEndpoint(provider: "custom", customURL: "https://example.com/v1")
+                     == "https://example.com/v1"
+                     && AgentProvider.resolvedEndpoint(provider: "nope", customURL: "http://127.0.0.1:9/v1")
+                     == "http://127.0.0.1:9/v1",
+                     "custom and an unknown provider use the typed address")
+        suite.expect(AgentProvider.allCases.filter { $0 != .custom }.allSatisfy { $0.fixedEndpoint != nil }
+                     && AgentProvider.custom.fixedEndpoint == nil,
+                     "only custom has no fixed address")
+        let local = AgentSupport.chatURL(from: AgentProvider.ollama.fixedEndpoint ?? "")
+        suite.expect(local?.host == "127.0.0.1" && local?.scheme == "http",
+                     "the local provider stays on this Mac")
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.agentProvider] as? String == AgentProvider.custom.rawValue
+                     && Defaults.registeredDefaults[DefaultsKey.agentRequireConfirmation] as? Bool == true,
+                     "a new install asks for confirmation and does not pick a provider")
+        let quiet = AgentSupport.systemPrompt(catalogPrompt: "catalog", instructions: "", asksConfirmation: false)
+        suite.expect(!quiet.contains("the app asks the person") && quiet.contains("turned confirmation off"),
+                     "turning confirmation off tells the model the app will run the command")
+    }
+
     private static func confirmation(_ suite: TestSuite) {
         let needs = AgentSupport.failureJSON(id: "trash.empty", code: "needs_confirmation",
                                              message: "Repeat this command with --yes.")
@@ -146,6 +171,31 @@ enum AgentFeatureTests {
         suite.expect(calls.count == 1
                      && timedOut.messages.contains { $0.content?.contains("confirmation_timeout") == true },
                      "a timeout is a tool result, not a second execution")
+
+        calls.removeAll()
+        var asked = 0
+        let direct = AgentLoop.run(
+            history: [],
+            userText: "Empty the Trash.",
+            catalogPrompt: "trash.empty",
+            instructions: "",
+            allowed: ["trash.empty"],
+            summaries: [:],
+            maxToolCalls: 5,
+            requireConfirmation: false,
+            model: script(steps: ["trash.empty"], answer: "Emptied."),
+            tool: { _, confirm in
+                calls.append((confirm, []))
+                return confirm ? "{\"id\":\"trash.empty\",\"ok\":true}" : needs
+            },
+            confirm: { _, _, _ in
+                asked += 1
+                return .decline
+            },
+            isCancelled: { false })
+        suite.expect(asked == 0 && calls.count == 2 && calls[0].confirm == false && calls[1].confirm == true
+                     && direct.reply == "Emptied.",
+                     "with confirmation off, the loop adds --yes itself and does not ask")
 
         var rejectedCalls = 0
         let rejected = AgentLoop.run(

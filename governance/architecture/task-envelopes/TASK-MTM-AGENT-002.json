@@ -1,0 +1,42 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-AGENT-002",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-AGENT-002",
+  "allowed_scope": [
+    "设置页增加常见厂商。选定后使用该厂商的固定地址，地址不能改",
+    "只有自定义厂商才允许填写地址",
+    "增加确认开关。默认开着，需要确认的命令仍要用户本次允许后才补 --yes",
+    "关掉确认后，由循环在命令返回需要确认时补 --yes，不再弹出确认卡片",
+    "隐私说明写明关掉确认后，无法撤销的命令也会直接执行"
+  ],
+  "l0_impact": "modify_existing",
+  "l0_rule_ids": ["L0-MTM-006"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004",
+    "L0-MTM-005",
+    "确认开关的默认值是开",
+    "模型不能自己传入 --yes、--socket 或 --bundle-id",
+    "API Key 只存钥匙串"
+  ],
+  "must_reject": [
+    "模型自行传入 --yes、--socket 或 --bundle-id",
+    "确认开关开着时，没有用户本次允许就执行需要确认的命令",
+    "把常见厂商的固定地址改成可编辑",
+    "把 API Key 写进 UserDefaults 或设置备份",
+    "卸载和清理删除改成可以无界面完成"
+  ],
+  "required_evidence": ["static", "unit"],
+  "stop_conditions": [
+    "若需要让 Agent 直接调用某个功能服务，而不是通过 mtm，停止",
+    "若需要让模型自己传入 --yes，停止",
+    "若需要把确认开关的默认值改成关，停止",
+    "若需要把 API Key 放到钥匙串以外的地方，停止",
+    "若需要在用户发送消息以外的时机联网，停止"
+  ],
+  "notes": "与 WP-MTM-AGENT-002 同一次实现。用户这次的要求就是对修改 L0-MTM-006 的批准。"
+}

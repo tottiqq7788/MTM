@@ -130,7 +130,7 @@ Reorder or hide panel sections, choose a compact layout, and export settings to 
 - **Quit apps.** See every open app in one list and quit them one by one, all at once or all but the one in front.
 - **Radial menu.** Open a customizable wheel of apps, files, shortcuts and tools around the pointer, with profiles and submenus.
 - **Scratchpad.** Keep autosaved notes in tabs, with Markdown preview and export, in a floating window or Dynamic Island.
-- **Agent.** Ask in a window, from a shortcut or the menu bar. It operates MTM only through the bundled `mtm` command, and a command that needs confirmation runs only after you allow it.
+- **Agent.** Ask in a window, from a shortcut or the menu bar. It operates MTM only through the bundled `mtm` command. A command that needs confirmation asks you first, unless you turn that ask off.
 - **Cleaning Mode.** Lock keyboard input while cleaning, with a black screen or a small visible indicator.
 
 ### Capture and create

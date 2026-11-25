@@ -128,7 +128,10 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !running else { return }
         let strings = FeatureStrings.agent(L10n.shared.language)
-        guard let url = AgentSupport.chatURL(from: UserDefaults.standard.string(forKey: DefaultsKey.agentBaseURL) ?? "") else {
+        let endpoint = AgentProvider.resolvedEndpoint(
+            provider: UserDefaults.standard.string(forKey: DefaultsKey.agentProvider),
+            customURL: UserDefaults.standard.string(forKey: DefaultsKey.agentBaseURL) ?? "")
+        guard let url = AgentSupport.chatURL(from: endpoint) else {
             turns.append(AgentChatTurn(user: text, steps: [], answer: strings.endpointRejected))
             draft = ""
             return
@@ -151,6 +154,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
             UserDefaults.standard.integer(forKey: DefaultsKey.agentMaxToolCalls))
         let wait = AgentSupport.sanitizedConfirmationSeconds(
             UserDefaults.standard.integer(forKey: DefaultsKey.agentConfirmationSeconds))
+        let requireConfirmation = UserDefaults.standard.object(forKey: DefaultsKey.agentRequireConfirmation) as? Bool ?? true
         let bundleID = Bundle.main.bundleIdentifier ?? "com.mtm.app"
         let executable = AgentMTMTool.executableURL()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -166,6 +170,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
                 allowed: catalog.ids,
                 summaries: catalog.summaries,
                 maxToolCalls: maxCalls,
+                requireConfirmation: requireConfirmation,
                 model: { messages in
                     self.client.complete(url: url, model: modelName, apiKey: key, messages: messages)
                 },

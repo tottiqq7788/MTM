@@ -106,6 +106,83 @@ enum AgentLimits {
     static let selfCommand = "open.agent"
 }
 
+/// A named provider has one address. Custom is the only choice whose address
+/// comes from what the person typed.
+enum AgentProvider: String, CaseIterable, Identifiable {
+    case deepseek
+    case dashscope
+    case moonshot
+    case zhipu
+    case siliconflow
+    case openai
+    case openrouter
+    case groq
+    case ollama
+    case custom
+
+    enum Script {
+        case hans, hant, latin
+    }
+
+    var id: String { rawValue }
+
+    /// `nil` only for custom. Every other address is fixed.
+    var fixedEndpoint: String? {
+        switch self {
+        case .deepseek: return "https://api.deepseek.com/v1"
+        case .dashscope: return "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        case .moonshot: return "https://api.moonshot.cn/v1"
+        case .zhipu: return "https://open.bigmodel.cn/api/paas/v4"
+        case .siliconflow: return "https://api.siliconflow.cn/v1"
+        case .openai: return "https://api.openai.com/v1"
+        case .openrouter: return "https://openrouter.ai/api/v1"
+        case .groq: return "https://api.groq.com/openai/v1"
+        case .ollama: return "http://127.0.0.1:11434/v1"
+        case .custom: return nil
+        }
+    }
+
+    static func sanitized(_ raw: String?) -> AgentProvider {
+        guard let raw, let provider = AgentProvider(rawValue: raw) else { return .custom }
+        return provider
+    }
+
+    /// Named providers ignore `customURL`. An unknown id is treated as custom.
+    static func resolvedEndpoint(provider raw: String?, customURL: String) -> String {
+        sanitized(raw).fixedEndpoint ?? customURL
+    }
+
+    func title(script: Script, custom: String, local: String) -> String {
+        switch self {
+        case .custom: return custom
+        case .ollama: return local
+        case .deepseek: return "DeepSeek"
+        case .dashscope:
+            switch script {
+            case .hans: return "通义千问"
+            case .hant: return "通義千問"
+            case .latin: return "Qwen"
+            }
+        case .moonshot: return "Kimi"
+        case .zhipu:
+            switch script {
+            case .hans: return "智谱"
+            case .hant: return "智譜"
+            case .latin: return "Zhipu"
+            }
+        case .siliconflow:
+            switch script {
+            case .hans: return "硅基流动"
+            case .hant: return "矽基流動"
+            case .latin: return "SiliconFlow"
+            }
+        case .openai: return "OpenAI"
+        case .openrouter: return "OpenRouter"
+        case .groq: return "Groq"
+        }
+    }
+}
+
 /// Pure rules shared by the session loop, the tool and the tests.
 enum AgentSupport {
     static func sanitizedMaxToolCalls(_ value: Int) -> Int {
@@ -239,13 +316,16 @@ enum AgentSupport {
         return (ids, summaries, prompt)
     }
 
-    static func systemPrompt(catalogPrompt: String, instructions: String) -> String {
+    static func systemPrompt(catalogPrompt: String, instructions: String, asksConfirmation: Bool = true) -> String {
+        let confirmation = asksConfirmation
+            ? "You cannot pass --yes, --socket or --bundle-id. If a command needs confirmation, the app asks the person."
+            : "You cannot pass --yes, --socket or --bundle-id. The person turned confirmation off, so a command that asks for it will be run by the app."
         var parts = [
             "You are the agent inside MTM, a menu-bar app on this Mac.",
             "You can act only by calling the tool named mtm. One call runs one MTM command.",
             "Pass command and args. Argument values are text, numbers, booleans or lists of text.",
             "Never invent a command. Use only the catalog below.",
-            "You cannot pass --yes, --socket or --bundle-id. If a command needs confirmation, the app asks the person.",
+            confirmation,
             "A declined or timed-out confirmation comes back as the tool result. Do not pretend the command ran.",
             "Do not claim success unless the tool result has ok set to true.",
             catalogPrompt,

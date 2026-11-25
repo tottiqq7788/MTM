@@ -17,7 +17,9 @@ struct AgentLoopResult: Equatable {
 }
 
 /// One user message, then tool calls, until the model answers, the cap is hit,
-/// or the person stops the run. Confirmation never adds `--yes` by itself.
+/// or the person stops the run. With confirmation on, `--yes` is added only
+/// after the person allows that call. With it off, the loop adds `--yes`
+/// itself once the command asks for confirmation. The model never supplies it.
 enum AgentLoop {
     static func run(history: [AgentWireMessage],
                     userText: String,
@@ -26,6 +28,7 @@ enum AgentLoop {
                     allowed: Set<String>,
                     summaries: [String: String],
                     maxToolCalls: Int,
+                    requireConfirmation: Bool = true,
                     model: ([AgentWireMessage]) -> AgentModelOutcome,
                     tool: (_ arguments: [String], _ confirm: Bool) -> String,
                     confirm: (_ command: String, _ argsLine: String, _ summary: String) -> AgentConfirmChoice,
@@ -35,7 +38,8 @@ enum AgentLoop {
         var transcript = history
         transcript.append(.user(userText))
         var working = [AgentWireMessage.system(AgentSupport.systemPrompt(
-            catalogPrompt: catalogPrompt, instructions: instructions))] + transcript
+            catalogPrompt: catalogPrompt, instructions: instructions,
+            asksConfirmation: requireConfirmation))] + transcript
         var used = 0
 
         while true {
@@ -79,6 +83,7 @@ enum AgentLoop {
                     }
                     used += 1
                     let outcome = execute(call, allowed: allowed, summaries: summaries,
+                                          requireConfirmation: requireConfirmation,
                                           tool: tool, confirm: confirm, isCancelled: isCancelled, onEvent: onEvent)
                     if outcome.stopped {
                         return finish(transcript, reply: "", stopped: true, onEvent: onEvent)
@@ -99,6 +104,7 @@ enum AgentLoop {
     private static func execute(_ call: AgentWireCall,
                                 allowed: Set<String>,
                                 summaries: [String: String],
+                                requireConfirmation: Bool,
                                 tool: (_ arguments: [String], _ confirm: Bool) -> String,
                                 confirm: (_ command: String, _ argsLine: String, _ summary: String) -> AgentConfirmChoice,
                                 isCancelled: () -> Bool,
@@ -113,7 +119,10 @@ enum AgentLoop {
             let summary = AgentSupport.summary(for: command, summaries: summaries)
             var detail = tool(arguments, false)
             var outcome = AgentSupport.succeeded(detail) ? "success" : "failed"
-            if AgentSupport.needsConfirmation(detail) {
+            if AgentSupport.needsConfirmation(detail), !requireConfirmation {
+                detail = tool(arguments, true)
+                outcome = AgentSupport.succeeded(detail) ? "confirmed" : "failed"
+            } else if AgentSupport.needsConfirmation(detail) {
                 onEvent?(.waiting(command: command, args: args, summary: summary))
                 if isCancelled() { return Execution(detail: detail, stopped: true) }
                 switch confirm(command, args, summary) {
