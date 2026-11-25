@@ -24,6 +24,9 @@ struct AgentSettings: View {
     @State private var hasKey = false
     @State private var testing = false
     @State private var testResult = ""
+    @State private var testToken = 0
+    @State private var testedKey = ""
+    @State private var availableModels: [String] = []
     @State private var sessionCount = 0
     @State private var sessionBytes = 0
 
@@ -80,15 +83,24 @@ struct AgentSettings: View {
                 Text(strings.keychainNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField(strings.modelName, text: $model)
-                    .textFieldStyle(.roundedBorder)
                 HStack {
                     Button(strings.testConnection) { test(strings) }
-                        .disabled(testing)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!canTest)
                     if !testResult.isEmpty {
                         Text(testResult)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                }
+                if !availableModels.isEmpty {
+                    Picker(strings.modelName, selection: $model) {
+                        if model.isEmpty || !availableModels.contains(model) {
+                            Text(strings.chooseModel).tag("")
+                        }
+                        ForEach(availableModels, id: \.self) { id in
+                            Text(id).tag(id)
+                        }
                     }
                 }
             } header: {
@@ -158,6 +170,13 @@ struct AgentSettings: View {
             hasKey = AgentKeychain.hasSecret
             refreshUsage()
         }
+        .onChange(of: provider) { _, _ in invalidateModelChoices() }
+        .onChange(of: baseURL) { _, _ in invalidateModelChoices() }
+        .onChange(of: keyDraft) { _, newValue in
+            if newValue.trimmingCharacters(in: .whitespacesAndNewlines) != testedKey {
+                invalidateModelChoices()
+            }
+        }
         .onSubmit { commitKey() }
         .onDisappear { commitKey() }
     }
@@ -182,35 +201,66 @@ struct AgentSettings: View {
         AgentProvider.resolvedEndpoint(provider: provider, customURL: baseURL)
     }
 
+    private var hasUsableKey: Bool {
+        !keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasKey
+    }
+
+    private var endpointIsLocal: Bool {
+        guard let host = AgentSupport.modelsURL(from: activeEndpoint)?.host?.lowercased() else { return false }
+        return host == "localhost" || host == "127.0.0.1" || host == "::1"
+    }
+
+    /// A remote provider needs a key. A model name is not part of this check.
+    private var canTest: Bool {
+        guard !testing, AgentSupport.modelsURL(from: activeEndpoint) != nil else { return false }
+        return hasUsableKey || endpointIsLocal
+    }
+
     private func commitKey() {
         let trimmed = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         hasKey = AgentKeychain.save(trimmed)
     }
 
+    private func invalidateModelChoices() {
+        testToken += 1
+        testing = false
+        availableModels = []
+        testResult = ""
+    }
+
     private func test(_ strings: AgentFeatureStrings) {
         commitKey()
         let key = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? (AgentKeychain.load() ?? "") : keyDraft
-        guard let url = AgentSupport.chatURL(from: activeEndpoint) else {
+        guard let url = AgentSupport.modelsURL(from: activeEndpoint) else {
             testResult = strings.endpointRejected
             return
         }
-        let name = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else {
-            testResult = strings.modelRequired
-            return
-        }
+        testToken += 1
+        let token = testToken
+        let chosen = model
         testing = true
         testResult = ""
+        availableModels = []
         let client = AgentModelClient()
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = client.testConnection(url: url, model: name, apiKey: key)
+            let result = client.listModels(url: url, apiKey: key)
             DispatchQueue.main.async {
+                guard token == testToken else { return }
                 testing = false
                 switch result {
-                case .success: testResult = strings.connected
-                case .failure(let error): testResult = strings.connectionFailed + " " + error.message
+                case .success(let ids):
+                    guard !ids.isEmpty else {
+                        testResult = strings.noModels
+                        return
+                    }
+                    testedKey = key
+                    availableModels = ids
+                    if !ids.contains(chosen) { model = "" }
+                    testResult = strings.connected
+                case .failure(let error):
+                    testResult = strings.connectionFailed + " " + error.message
                 }
             }
         }

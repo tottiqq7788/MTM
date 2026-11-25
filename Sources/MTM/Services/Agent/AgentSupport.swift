@@ -200,9 +200,53 @@ enum AgentSupport {
     /// `https` anywhere, or `http` only on this Mac. Anything else is refused
     /// before a socket is opened.
     static func chatURL(from base: String) -> URL? {
+        guard let raw = validatedBase(base) else { return nil }
+        if raw.hasSuffix("/chat/completions") { return URL(string: raw) }
+        return URL(string: raw + "/chat/completions")
+    }
+
+    /// The model list for the same accepted address. A pasted chat path is
+    /// turned into the list path instead of being called with a model name.
+    static func modelsURL(from base: String) -> URL? {
+        guard let raw = validatedBase(base) else { return nil }
+        if raw.hasSuffix("/models") { return URL(string: raw) }
+        return URL(string: raw + "/models")
+    }
+
+    static func modelIDs(from data: Data) -> [String] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
+        let rows: [Any]
+        if let object = json as? [String: Any], let listed = object["data"] as? [Any] {
+            rows = listed
+        } else if let listed = json as? [Any] {
+            rows = listed
+        } else {
+            return []
+        }
+        var seen = Set<String>()
+        var ids: [String] = []
+        for row in rows {
+            let id: String?
+            if let object = row as? [String: Any] {
+                id = object["id"] as? String
+            } else {
+                id = row as? String
+            }
+            guard let name = id?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { continue }
+            if seen.insert(name).inserted { ids.append(name) }
+        }
+        return ids.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private static func validatedBase(_ base: String) -> String? {
         var raw = base.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return nil }
         while raw.hasSuffix("/") { raw.removeLast() }
+        let chatSuffix = "/chat/completions"
+        if raw.hasSuffix(chatSuffix) {
+            raw.removeLast(chatSuffix.count)
+            while raw.hasSuffix("/") { raw.removeLast() }
+        }
         guard let url = URL(string: raw),
               let scheme = url.scheme?.lowercased(),
               let host = url.host?.lowercased(),
@@ -214,8 +258,7 @@ enum AgentSupport {
         } else if scheme != "https" {
             return nil
         }
-        if url.path.hasSuffix("/chat/completions") { return url }
-        return URL(string: raw + "/chat/completions")
+        return raw
     }
 
     static func plan(command: String, args: [String: AgentJSONValue], allowed: Set<String>) -> AgentPlan {

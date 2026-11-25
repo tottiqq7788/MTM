@@ -340,6 +340,16 @@ enum AgentFeatureTests {
                      && AgentSupport.chatURL(from: "http://user:pass@127.0.0.1") == nil
                      && AgentSupport.chatURL(from: "") == nil,
                      "only https, and http on this Mac, can be an agent endpoint")
+        let listed = """
+        {"data":[{"id":"deepseek-reasoner"},{"id":"deepseek-chat"},{"id":" deepseek-chat "}]}
+        """.data(using: .utf8) ?? Data()
+        suite.expect(AgentSupport.modelsURL(from: "https://api.deepseek.com/v1")?.absoluteString
+                     == "https://api.deepseek.com/v1/models"
+                     && AgentSupport.modelsURL(from: "https://api.deepseek.com/v1/chat/completions")?.absoluteString
+                     == "https://api.deepseek.com/v1/models"
+                     && AgentSupport.modelsURL(from: "http://example.com") == nil
+                     && AgentSupport.modelIDs(from: listed) == ["deepseek-chat", "deepseek-reasoner"],
+                     "the connection test reads the model list and does not need a model name")
     }
 
     private static func connection(_ suite: TestSuite) {

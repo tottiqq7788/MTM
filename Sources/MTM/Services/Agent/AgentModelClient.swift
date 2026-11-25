@@ -3,8 +3,9 @@
 
 import Foundation
 
-/// One OpenAI-compatible chat completion. Cookies are not stored. The call
-/// exists only while a message is being sent or the connection is being tested.
+/// One OpenAI-compatible chat completion, or a model list for the settings
+/// test. Cookies are not stored. The call exists only while a message is
+/// being sent or the person is testing the connection.
 final class AgentModelClient {
     private let session: URLSession
     private let lock = NSLock()
@@ -41,32 +42,26 @@ final class AgentModelClient {
         }
     }
 
-    func testConnection(url: URL, model: String, apiKey: String) -> Result<Void, AgentReplyError> {
-        let probe = AgentWireMessage.user("Reply with ok.")
-        var body = AgentSupport.requestBody(model: model, messages: [probe])
-        if var object = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
-            object["max_tokens"] = 16
-            body = (try? JSONSerialization.data(withJSONObject: object)) ?? body
-        }
-        switch send(url: url, apiKey: apiKey, body: body) {
+    /// Lists models. The settings test uses this so a model name is not required first.
+    func listModels(url: URL, apiKey: String) -> Result<[String], AgentReplyError> {
+        switch send(url: url, method: "GET", apiKey: apiKey, body: nil) {
         case .failure(let error):
             return .failure(error)
         case .success(let data):
-            switch AgentSupport.parseModelReply(data) {
-            case .failure(let error): return .failure(error)
-            case .success: return .success(())
-            }
+            return .success(AgentSupport.modelIDs(from: data))
         }
     }
 
-    private func send(url: URL, apiKey: String, body: Data) -> Result<Data, AgentReplyError> {
+    private func send(url: URL, method: String = "POST", apiKey: String, body: Data?) -> Result<Data, AgentReplyError> {
         var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpMethod = method
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
         if let authorization = AgentSupport.authorizationHeader(apiKey: apiKey) {
             request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = body
         let box = ResultBox()
         let semaphore = DispatchSemaphore(value: 0)
         let task = session.dataTask(with: request) { data, response, error in
