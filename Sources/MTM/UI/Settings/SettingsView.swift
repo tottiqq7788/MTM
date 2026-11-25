@@ -103,6 +103,18 @@ struct SettingsView: View {
         return directoryCache.items
     }
 
+    /// The row the user just clicked. The list writes this during its own
+    /// view update, so the router cannot publish until that update ends.
+    /// The detail reads the pick directly; waiting for the router leaves the
+    /// previous page up for a frame, and the split view then animates the
+    /// catch-up.
+    private var activeDestination: FeatureSettingsDestination {
+        if let sidebarPick, let item = sidebarItems.first(where: { $0.id == sidebarPick }) {
+            return item.destination
+        }
+        return router.destination
+    }
+
     private var sidebarSelection: Binding<SettingsSidebarItem.ID?> {
         Binding(
             get: {
@@ -165,8 +177,9 @@ struct SettingsView: View {
             // when asked for an unconstrained ideal size, breaking the chain.
             GeometryReader { geometry in
                 detail
-                    .settingsSectionFocus(for: router.page)
+                    .settingsSectionFocus(for: activeDestination.page)
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                    .animation(nil, value: activeDestination)
             }
         }
         .navigationSplitViewStyle(.balanced)
@@ -350,8 +363,9 @@ struct SettingsView: View {
     private var normalSidebarRows: some View {
         let sections = sidebarSections
         let items = directoryCache.items
-        let selectedID = SettingsSidebarSupport.selection(for: router.destination, in: items,
-                                                          preferredID: router.sidebarFeature.map { .feature($0) })
+        let selectedID = sidebarPick ?? SettingsSidebarSupport.selection(
+            for: router.destination, in: items,
+            preferredID: router.sidebarFeature.map { .feature($0) })
         ForEach(sections) { section in
             Section {
                 if !collapsedSectionIDs.contains(section.id) {
@@ -585,12 +599,12 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var detail: some View {
-        switch router.page {
+        switch activeDestination.page {
         case .general:
-            if let anchor = router.destination.sectionAnchor,
+            if let anchor = activeDestination.sectionAnchor,
                [.panelConfiguration, .mixer, .soundOutputSwitcher,
                 .audioPriority, .musicBlocking].contains(anchor),
-               sidebarItems.contains(where: { $0.destination == router.destination }) {
+               sidebarItems.contains(where: { $0.destination == activeDestination }) {
                 GeneralToolSettings(anchor: anchor)
             } else {
                 GeneralSettings()
@@ -602,7 +616,7 @@ struct SettingsView: View {
         case .radialMenu: RadialMenuSettings()
         case .commandBar: CommandBarSettings()
         case .agent: AgentSettings()
-        case .energy: EnergySettings(focus: router.destination.sectionAnchor)
+        case .energy: EnergySettings(focus: activeDestination.sectionAnchor)
         case .monitor: MonitorSettings()
         case .mouse: MouseSettings()
         case .switcher: SwitcherSettings()
