@@ -656,6 +656,7 @@ enum DefaultsKey {
     static let agentInstructions = "agentInstructions"
     static let agentHistoryEnabled = "agentHistoryEnabled"
     static let agentHistoryRetentionDays = "agentHistoryRetentionDays"
+    static let agentWindowPinned = "agentWindowPinned"
     static let todosCloseOnClickOutside = "todosCloseOnClickOutside"
     static let todosWindowFrame = "todosWindowFrame"
     /// "all", "open", or "done". The window opens on the incomplete list.
@@ -1825,6 +1826,7 @@ enum Defaults {
         DefaultsKey.agentInstructions: "",
         DefaultsKey.agentHistoryEnabled: true,
         DefaultsKey.agentHistoryRetentionDays: 30,
+        DefaultsKey.agentWindowPinned: true,
         DefaultsKey.todosCloseOnClickOutside: true,
         DefaultsKey.todosListFilter: "open",
         DefaultsKey.commandBarShortcutEnabled: false,

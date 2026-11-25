@@ -117,7 +117,7 @@ struct TodoView: View {
             Button { service.togglePin() } label: {
                 Image(systemName: service.closesOnClickOutside ? "pin" : "pin.fill")
             }
-            .buttonStyle(TodoIconButton(size: 32, tint: service.closesOnClickOutside ? TodoChrome.muted : brand))
+            .buttonStyle(TodoIconButton(size: 32, tint: service.closesOnClickOutside ? TodoChrome.muted : TodoChrome.today))
             .help(service.closesOnClickOutside ? text.pinKeepOpen : text.pinCloseOnClickOutside)
             Button { service.hide() } label: { Image(systemName: "xmark") }
                 .buttonStyle(TodoIconButton(size: 32))

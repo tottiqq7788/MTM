@@ -56,6 +56,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     private var engaged = false
     private var cancelled = false
     @Published private(set) var sessionID = UUID()
+    @Published private(set) var pinned = true
     private var transcript: [AgentWireMessage] = []
     private var confirmFinish: ((AgentConfirmChoice) -> Void)?
     private var countdown: Timer?
@@ -110,6 +111,13 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     func openSettings() {
         SettingsRouter.shared.request(FeatureSettingsDestination(.agent))
         appDelegate()?.openSettingsWindow()
+    }
+
+    /// Pinned keeps the window above ordinary windows. Unpinned lets them cover it.
+    func togglePin() {
+        pinned.toggle()
+        UserDefaults.standard.set(pinned, forKey: DefaultsKey.agentWindowPinned)
+        panel?.level = pinned ? .floating : .normal
     }
 
     func newSession() {
@@ -370,7 +378,8 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = false
-        panel.level = .floating
+        pinned = UserDefaults.standard.object(forKey: DefaultsKey.agentWindowPinned) as? Bool ?? true
+        panel.level = pinned ? .floating : .normal
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.minSize = NSSize(width: AgentWindowMetrics.minimumWidth, height: AgentWindowMetrics.minimumHeight)
         panel.delegate = self

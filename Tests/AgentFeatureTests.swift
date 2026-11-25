@@ -98,8 +98,9 @@ enum AgentFeatureTests {
         suite.expect(local?.host == "127.0.0.1" && local?.scheme == "http",
                      "the local provider stays on this Mac")
         suite.expect(Defaults.registeredDefaults[DefaultsKey.agentProvider] as? String == AgentProvider.custom.rawValue
-                     && Defaults.registeredDefaults[DefaultsKey.agentRequireConfirmation] as? Bool == true,
-                     "a new install asks for confirmation and does not pick a provider")
+                     && Defaults.registeredDefaults[DefaultsKey.agentRequireConfirmation] as? Bool == true
+                     && Defaults.registeredDefaults[DefaultsKey.agentWindowPinned] as? Bool == true,
+                     "a new install asks for confirmation, stays on top, and does not pick a provider")
         let quiet = AgentSupport.systemPrompt(catalogPrompt: "catalog", instructions: "", asksConfirmation: false)
         suite.expect(!quiet.contains("the app asks the person") && quiet.contains("turned confirmation off"),
                      "turning confirmation off tells the model the app will run the command")

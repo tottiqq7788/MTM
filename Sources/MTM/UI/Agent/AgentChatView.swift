@@ -46,13 +46,10 @@ struct AgentChatView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                sidebarToggle
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 52)
-            .background(TodoDragHandle())
+            Color.clear
+                .frame(height: 52)
+                .frame(maxWidth: .infinity)
+                .background(TodoDragHandle())
 
             Button { agent.newSession(); inputFocused = true } label: {
                 Label(strings.newSession, systemImage: "square.and.pencil")
@@ -100,26 +97,6 @@ struct AgentChatView: View {
                 .padding(.bottom, 12)
             }
 
-            TodoChrome.separator.frame(height: TodoChrome.line)
-            Hovering { hovering in
-                Button { agent.openSettings() } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 14))
-                            .frame(width: 20)
-                        Text(strings.settings)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(hovering ? TodoChrome.inkStrong : TodoChrome.navText)
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(hovering ? TodoChrome.hover : .clear))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(8)
         }
         .background(TodoChrome.canvas)
     }
@@ -170,8 +147,8 @@ struct AgentChatView: View {
 
     private var header: some View {
         HStack(spacing: 4) {
+            sidebarToggle
             if !sidebarOpen {
-                sidebarToggle
                 Button { agent.newSession(); inputFocused = true } label: { Image(systemName: "square.and.pencil") }
                     .buttonStyle(TodoIconButton(size: 30))
                     .disabled(agent.running)
@@ -181,13 +158,21 @@ struct AgentChatView: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(TodoChrome.inkStrong)
                 .lineLimit(1)
-                .padding(.leading, sidebarOpen ? 20 : 8)
+                .padding(.leading, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .overlay(TodoDragHandle())
+            Button { agent.togglePin() } label: {
+                Image(systemName: agent.pinned ? "pin.fill" : "pin")
+            }
+            .buttonStyle(TodoIconButton(size: 32, tint: agent.pinned ? TodoChrome.today : TodoChrome.muted))
+            .help(agent.pinned ? strings.unpin : strings.pin)
+            Button { agent.openSettings() } label: { Image(systemName: "gearshape") }
+                .buttonStyle(TodoIconButton(size: 32))
+                .help(strings.settings)
         }
-        .padding(.leading, sidebarOpen ? 0 : 78)
-        .padding(.trailing, 12)
+        .padding(.leading, sidebarOpen ? 8 : 78)
+        .padding(.trailing, 8)
         .frame(height: 52)
     }
 

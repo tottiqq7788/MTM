@@ -74,6 +74,8 @@ struct AgentFeatureStrings {
     let inputHint: String
     let copy: String
     let toggleSidebar: String
+    let pin: String
+    let unpin: String
     let stepsFormat: String
 }
 
@@ -170,6 +172,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter to send, Shift+Enter for a new line",
         copy: "Copy",
         toggleSidebar: "Show or hide the sidebar",
+        pin: "Keep on top",
+        unpin: "Stop keeping on top",
         stepsFormat: "Ran %d commands")
 
     static let zhHans = AgentFeatureStrings(
@@ -243,6 +247,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter 发送，Shift+Enter 换行",
         copy: "复制",
         toggleSidebar: "显示或隐藏边栏",
+        pin: "置顶",
+        unpin: "取消置顶",
         stepsFormat: "执行了 %d 个命令")
 
     static let zhHant = AgentFeatureStrings(
@@ -316,6 +322,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter 傳送，Shift+Enter 換行",
         copy: "拷貝",
         toggleSidebar: "顯示或隱藏側邊欄",
+        pin: "置頂",
+        unpin: "取消置頂",
         stepsFormat: "執行了 %d 個命令")
 
     static let ja = AgentFeatureStrings(
@@ -389,6 +397,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter で送信、Shift+Enter で改行",
         copy: "コピー",
         toggleSidebar: "サイドバーの表示を切り替え",
+        pin: "最前面に固定",
+        unpin: "最前面の固定を解除",
         stepsFormat: "%d 件のコマンドを実行")
 
     static let ko = AgentFeatureStrings(
@@ -462,6 +472,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter로 보내기, Shift+Enter로 줄바꿈",
         copy: "복사",
         toggleSidebar: "사이드바 보기 전환",
+        pin: "항상 위에 두기",
+        unpin: "항상 위에 두지 않기",
         stepsFormat: "명령 %d개 실행")
 
     static let de = AgentFeatureStrings(
@@ -535,6 +547,8 @@ extension AgentFeatureStrings {
         inputHint: "Eingabe zum Senden, Umschalt+Eingabe für neue Zeile",
         copy: "Kopieren",
         toggleSidebar: "Seitenleiste ein- oder ausblenden",
+        pin: "Immer oben",
+        unpin: "Nicht mehr immer oben",
         stepsFormat: "%d Befehle ausgeführt")
 
     static let fr = AgentFeatureStrings(
@@ -608,6 +622,8 @@ extension AgentFeatureStrings {
         inputHint: "Entrée pour envoyer, Maj+Entrée pour aller à la ligne",
         copy: "Copier",
         toggleSidebar: "Afficher ou masquer la barre latérale",
+        pin: "Garder au-dessus",
+        unpin: "Ne plus garder au-dessus",
         stepsFormat: "%d commandes exécutées")
 
     static let es = AgentFeatureStrings(
@@ -681,6 +697,8 @@ extension AgentFeatureStrings {
         inputHint: "Intro para enviar, Mayús+Intro para nueva línea",
         copy: "Copiar",
         toggleSidebar: "Mostrar u ocultar la barra lateral",
+        pin: "Mantener encima",
+        unpin: "Dejar de mantener encima",
         stepsFormat: "%d comandos ejecutados")
 
     static let it = AgentFeatureStrings(
@@ -754,6 +772,8 @@ extension AgentFeatureStrings {
         inputHint: "Invio per inviare, Maiusc+Invio per andare a capo",
         copy: "Copia",
         toggleSidebar: "Mostra o nascondi la barra laterale",
+        pin: "Tieni in primo piano",
+        unpin: "Non tenere in primo piano",
         stepsFormat: "%d comandi eseguiti")
 
     static let ptBR = AgentFeatureStrings(
@@ -827,6 +847,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter para enviar, Shift+Enter para nova linha",
         copy: "Copiar",
         toggleSidebar: "Mostrar ou ocultar a barra lateral",
+        pin: "Manter por cima",
+        unpin: "Deixar de manter por cima",
         stepsFormat: "%d comandos executados")
 
     static let ru = AgentFeatureStrings(
@@ -900,6 +922,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter, чтобы отправить, Shift+Enter для новой строки",
         copy: "Скопировать",
         toggleSidebar: "Показать или скрыть боковую панель",
+        pin: "Поверх остальных",
+        unpin: "Не поверх остальных",
         stepsFormat: "Выполнено команд: %d")
 
     static let uk = AgentFeatureStrings(
@@ -973,6 +997,8 @@ extension AgentFeatureStrings {
         inputHint: "Enter, щоб надіслати, Shift+Enter для нового рядка",
         copy: "Скопіювати",
         toggleSidebar: "Показати або сховати бічну панель",
+        pin: "Поверх інших",
+        unpin: "Не поверх інших",
         stepsFormat: "Виконано команд: %d")
 
     static let tr = AgentFeatureStrings(
@@ -1046,6 +1072,8 @@ extension AgentFeatureStrings {
         inputHint: "Göndermek için Enter, yeni satır için Shift+Enter",
         copy: "Kopyala",
         toggleSidebar: "Kenar çubuğunu göster veya gizle",
+        pin: "Üstte tut",
+        unpin: "Üstte tutmayı bırak",
         stepsFormat: "%d komut çalıştırıldı")
 
     static let sk = AgentFeatureStrings(
@@ -1119,5 +1147,7 @@ extension AgentFeatureStrings {
         inputHint: "Enter odošle, Shift+Enter pridá riadok",
         copy: "Kopírovať",
         toggleSidebar: "Zobraziť alebo skryť bočný panel",
+        pin: "Držať navrchu",
+        unpin: "Už nedržať navrchu",
         stepsFormat: "Spustené príkazy: %d")
 }
