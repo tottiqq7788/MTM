@@ -14,8 +14,6 @@ struct NotchNotice: Equatable {
     var level: Double? = nil
     var notification: NotchNotificationContent? = nil
     var notificationID: UUID? = nil
-    /// The agent an AI notice is about, which tints its mark.
-    var agent: AgentProvider? = nil
     /// With the companion on, it takes the symbol's place in the notice and
     /// plays this, so the notice itself is its reaction.
     var mascot: NotchMascotReaction? = nil
@@ -377,12 +375,8 @@ final class NotchService: ObservableObject {
     /// Whether Keep Awake held the Mac up when the companion last looked,
     /// nil before it first did.
     private var mascotSawKeepAwake: Bool?
-    /// Whether an AI agent was at work when the companion last looked, nil
-    /// before it first did, and when it last handed the island to one.
-    private var mascotSawAgents: Bool?
     /// The calendar countdown the island showed when the companion last looked.
     private var mascotSawCountdown: NotchCalendarCountdown?
-    private var lastMascotAgentStart: CFTimeInterval = -.infinity
     /// The companion is out in the Command Bar's drop, and the island rests without it.
     @Published private(set) var mascotInBar = false
     /// The companion stands in the window's own layer while it steps into a
@@ -540,10 +534,6 @@ final class NotchService: ObservableObject {
         return NotchSupport.showsMusicActivity(isPlaying: held || playback?.isPlaying == true)
     }
 
-    var hasAgentActivity: Bool {
-        NotchAgentSupport.showsLiveActivity() && !AgentUsageService.shared.snapshot.live.isEmpty
-    }
-
     var hasCalendarActivity: Bool {
         let calendar = NotchCalendarService.shared
         guard let countdown = calendar.countdown,
@@ -564,7 +554,7 @@ final class NotchService: ObservableObject {
 
     var compactActivities: [NotchCompactActivity] {
         NotchSupport.compactActivities(timer: hasTimerActivity, watch: hasWatchActivity, downloads: hasDownloadActivity,
-                                      agents: hasAgentActivity, calendar: hasCalendarActivity,
+                                      calendar: hasCalendarActivity,
                                       music: hasMusicActivity, keepAwake: hasKeepAwakeActivity)
     }
 
@@ -629,7 +619,7 @@ final class NotchService: ObservableObject {
     func compactCompanions(of primary: NotchCompactActivity) -> [NotchCompactActivity] {
         NotchSupport.compactCompanions(of: primary, timer: hasTimerActivity,
                                        running: NotchTimerService.shared.session.isRunning,
-                                       downloads: hasDownloadActivity, agents: hasAgentActivity,
+                                       downloads: hasDownloadActivity,
                                        calendar: hasCalendarActivity, music: hasMusicActivity)
     }
 
@@ -684,7 +674,6 @@ final class NotchService: ObservableObject {
         case .downloads:
             let name = NotchDownloadService.shared.items.first { $0.active && !$0.completed }?.name
             return geometry.compactDownloadGeometry(wing: NotchDownloadSupport.compactWing(for: name, in: geometry))
-        case .agents: return geometry.compactAgentGeometry(wing: agentStripWing(in: geometry))
         case .watch: return geometry.compactWatchGeometry(wing: watchStripWing(in: geometry))
         case .calendar:
             return geometry.compactCalendarGeometry(wing: calendarStripWing(for: companion, in: geometry),
@@ -759,7 +748,7 @@ final class NotchService: ObservableObject {
         let size = NotchTimerSupport.stripTextSize(height: height)
         let text = NotchTimerSupport.compactText(for: timer.session, at: timer.now,
                                                  locale: Locale(identifier: L10n.shared.language.rawValue))
-        let reading = (NotchAgentSupport.readingShape(text) as NSString).size(withAttributes: [
+        let reading = (NotchSupport.readingShape(text) as NSString).size(withAttributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
         ]).width.rounded(.up) + provisional.compactActivityEdgeInset(boxHeight: size * 0.72, radius: 0)
         return max(reading, companionMarkWidth(companion, in: provisional)) + NotchTimerSupport.stripCameraGap
@@ -773,11 +762,6 @@ final class NotchService: ObservableObject {
         switch companion {
         case .music:
             return provisional.compactMusicArtworkSide + provisional.compactMusicArtworkInset
-        case .agents:
-            let working = Set(AgentUsageService.shared.snapshot.live.map(\.provider)).count
-            let side = NotchTimerSupport.stripAgentMarkSize(height: height, working: working)
-            return CGFloat(max(1, working)) * (side * 1.45 + 1) + CGFloat(max(0, working - 1))
-                + provisional.compactActivityEdgeInset(boxHeight: side + 4, radius: (side + 4) / 2)
         case .calendar:
             return provisional.compactActivityEdgeInset(boxHeight: 9, radius: 0) + calendarClockWidth
         default:
@@ -798,29 +782,6 @@ final class NotchService: ObservableObject {
             + (calendarClockShape as NSString).size(withAttributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
             ]).width.rounded(.up)
-    }
-
-    /// The wider of the two sides, the reading or the working agents' marks,
-    /// with the clearance from the silhouette's curve that the strip keeps
-    /// and air beside the camera.
-    private func agentStripWing(in geometry: NotchGeometry) -> CGFloat {
-        let provisional = geometry.compactAgentGeometry(wing: NotchAgentSupport.stripWingRange.lowerBound)
-        let size = NotchAgentSupport.stripTextSize(height: provisional.compactActivityContentHeight)
-        let shape = NotchAgentSupport.readingShape(NotchAgentSupport.stripReading(
-            AgentUsageService.shared.snapshot, readout: NotchAgentSupport.readout(),
-            display: NotchAgentSupport.limitDisplay(), focus: NotchAgentSupport.limitFocus(), now: Date()))
-        let width = (shape as NSString).size(withAttributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
-        ]).width
-        let reading = width.rounded(.up) + provisional.compactActivityEdgeInset(boxHeight: size * 0.72, radius: 0)
-        // The marks on the other side, drawn as the strip draws them: two
-        // working agents share a smaller size, each in a frame wider than it.
-        let working = Set(AgentUsageService.shared.snapshot.live.map(\.provider)).count
-        let mark = CGFloat(working > 1 ? 11 : 14)
-        let frame = mark * 1.45 + 1
-        let marks = CGFloat(max(1, working)) * frame + CGFloat(max(0, working - 1))
-            + provisional.compactActivityEdgeInset(boxHeight: mark + 4, radius: (mark + 4) / 2)
-        return max(reading, marks) + NotchAgentSupport.stripCameraGap
     }
 
     var musicShowsVolume: Bool { NotchSupport.showsMusicVolume() }
@@ -889,29 +850,9 @@ final class NotchService: ObservableObject {
                                      toolCount: toolCount, capturePreviewHeight: capturePreviewHeight,
                                      timerHasSession: NotchTimerService.shared.session.hasSession,
                                      timerMode: NotchTimerService.shared.session.hasSession
-                                        ? NotchTimerService.shared.session.mode : NotchTimerSupport.savedMode(),
-                                     agentsHeight: module == .agents && !detail && !panel
-                                        ? agentsContentHeight(width: geometry.contentWidth) : nil)
+                                        ? NotchTimerService.shared.session.mode : NotchTimerSupport.savedMode())
     }
 
-    /// The AI page is as tall as the cards it shows; nil while the logs are
-    /// first read, when the page fills the island with its progress.
-    private func agentsContentHeight(width: CGFloat) -> CGFloat? {
-        let usage = AgentUsageService.shared.snapshot
-        let enabled = NotchAgentSupport.providers()
-        // Added Codex accounts have cards before, or without, any log.
-        let accounts = NotchAgentSupport.showsCodexAccounts() ? CodexProfileLimitsService.shared.states.map(\.id) : []
-        let claudeProfile = AgentUsageService.shared.claudeProfile
-        let claudeAccount = claudeProfile.isDefault ? nil : claudeProfile.id
-        guard usage.loaded || !accounts.isEmpty else { return nil }
-        let providers = enabled.filter { usage.seen.contains($0) || ($0 == .codex && !accounts.isEmpty)
-            || ($0 == .claude && claudeAccount != nil) }
-        guard !providers.isEmpty else { return 0 }
-        return NotchAgentSupport.contentHeight(NotchAgentSupport.rows(
-            NotchAgentSupport.tiles(cards: NotchAgentSupport.cards(), providers: providers, codexAccounts: accounts,
-                                    claudeAccount: claudeAccount),
-            width: width))
-    }
     var expandedGeometry: NotchGeometry {
         var result = geometry
         // Capture editing has a full toolbar whose actions must stay reachable.
@@ -1069,7 +1010,6 @@ final class NotchService: ObservableObject {
         let layout = NotchCapsuleLayout.self
         let language = L10n.shared.language
         let download = NotchDownloadService.shared.items.first { $0.active && !$0.completed }
-        let working = Set(AgentUsageService.shared.snapshot.live.map(\.provider)).count
         switch activity {
         case .music:
             let live = NotchMusicService.shared.playback
@@ -1082,21 +1022,16 @@ final class NotchService: ObservableObject {
             let timer = NotchTimerService.shared
             return layout.timerSurface(reading: NotchTimerSupport.compactText(for: timer.session, at: timer.now,
                                                                               locale: Locale(identifier: language.rawValue)),
-                                       companion: companion, workingAgents: working,
+                                       companion: companion,
                                        downloadPercent: download?.fraction != nil, geometry: geometry, language: language,
                                        calendarLeadTime: NotchCalendarService.shared.countdownLeadTime)
         case .downloads:
             return layout.downloadSurface(name: download?.name ?? FeatureStrings.notchFiles(language).downloadsTitle,
                                           hasProgress: download?.fraction != nil, geometry: geometry, language: language)
-        case .agents:
-            let reading = NotchAgentSupport.stripReading(AgentUsageService.shared.snapshot, readout: NotchAgentSupport.readout(),
-                                                         display: NotchAgentSupport.limitDisplay(),
-                                                         focus: NotchAgentSupport.limitFocus(), now: Date())
-            return layout.agentSurface(reading: reading, working: working, geometry: geometry)
         case .calendar:
             guard let countdown = NotchCalendarService.shared.countdown else { return geometry.restingSize(showsContent: false) }
             if let companion {
-                return layout.calendarPairSurface(companion: companion, workingAgents: working,
+                return layout.calendarPairSurface(companion: companion,
                                                   downloadPercent: download?.fraction != nil, geometry: geometry,
                                                   language: language, calendarLeadTime: NotchCalendarService.shared.countdownLeadTime)
             }
@@ -1171,9 +1106,6 @@ final class NotchService: ObservableObject {
         // feature must still cancel it before presentation resumes.
         NotchFileToolsService.shared.syncWithPreferences()
         if !NotchFileToolsService.shared.offersMediaDrop { endFileDrop() }
-        // Paused while the island is away, the section still stops at once
-        // when it is turned off.
-        if !NotchAgentSupport.isEnabled() { AgentUsageService.shared.stop() }
         guard !suspended else {
             if session.canRunTimer { NotchTimerService.shared.syncWithPreferences() }
             else { NotchTimerService.shared.suspend() }
@@ -1189,7 +1121,6 @@ final class NotchService: ObservableObject {
         NotchCalendarService.shared.syncWithPreferences()
         NotchNotificationService.shared.syncWithPreferences()
         NotchAudioLevelService.shared.syncWithPreferences()
-        AgentUsageService.shared.syncWithPreferences()
         followsPointer = displayPreference == .pointer || displayPreference == .all
         showsOnAllDisplays = displayPreference == .all
         updateFullscreenDisplays()
@@ -1279,7 +1210,6 @@ final class NotchService: ObservableObject {
         if shortcutRegistrationFailed { shortcutRegistrationFailed = false }
         NotchLyricsService.shared.stop()
         NotchFileToolsService.shared.stop()
-        AgentUsageService.shared.stop()
         guard running else { return }
         running = false
         NotchTimerService.shared.stop()
@@ -1344,7 +1274,6 @@ final class NotchService: ObservableObject {
         NotchDownloadService.shared.stop()
         NotchCalendarService.shared.stop()
         NotchNotificationService.shared.stop()
-        AgentUsageService.shared.pause()
         settingsSignature = ""
         expanded = false
         peeking = false
@@ -2394,7 +2323,7 @@ final class NotchService: ObservableObject {
         }
         open(selectedNotice.event == .download ? .downloads : selectedNotice.event == .timer ? .timer
              : selectedNotice.event == .accessory ? .system : selectedNotice.event == .systemNotification ? .notifications
-             : selectedNotice.event == .clipboard ? .clipboard : selectedNotice.event == .agents ? .agents
+             : selectedNotice.event == .clipboard ? .clipboard
              : selectedNotice.event == .track ? .music : selectedNotice.event == .microphone ? .mixer
              : selectedNotice.event == .watch ? .watch : .controls)
         // The notice grows into the page it led to, and stays gone after it closes.
@@ -2675,7 +2604,6 @@ final class NotchService: ObservableObject {
         // measuring it can refresh again.
         defer { if releasedMusicStrip { syncMenuSpaceMonitoring() } }
         syncMascotKeepAwake()
-        syncMascotAgents()
         activitySelection.reconcile(available: compactActivities)
         if fullscreenCompact {
             finishMusicDeparture()
@@ -4228,31 +4156,6 @@ final class NotchService: ObservableObject {
             }
             NotchDownloadService.shared.onFailure = { [weak self] in self?.reactMascot(.confused) }
         }
-        if modules.contains(.agents) {
-            // Only what changes the island's size or strip: a turn starting or
-            // ending, the first read landing, which agents have cards, and
-            // which are working, since each one's mark widens the strip.
-            AgentUsageService.shared.$snapshot
-                .map { ($0.loaded, $0.live.isEmpty, $0.seen, Set($0.live.map(\.provider))) }
-                .removeDuplicates(by: ==)
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in
-                    self?.syncMenuSpaceMonitoring()
-                    self?.objectWillChange.send()
-                    self?.refreshPresentation()
-                }.store(in: &subscriptions)
-            // An added or removed Codex account adds or removes a card.
-            CodexProfileLimitsService.shared.$states
-                .map { $0.map(\.id) }
-                .removeDuplicates()
-                .dropFirst()
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in
-                    guard let self, self.selected == .agents else { return }
-                    self.objectWillChange.send()
-                    self.refreshPresentation()
-                }.store(in: &subscriptions)
-        }
         if modules.contains(.calendar) {
             NotchCalendarService.shared.$countdown.removeDuplicates()
                 .receive(on: DispatchQueue.main)
@@ -4279,11 +4182,6 @@ final class NotchService: ObservableObject {
                     self?.objectWillChange.send()
                     self?.refreshPresentation()
                 }.store(in: &subscriptions)
-        }
-        if NotchSupport.routes(.agents) {
-            AgentUsageService.shared.events.receive(on: DispatchQueue.main)
-                .sink { [weak self] in self?.showAgentEvent($0) }
-                .store(in: &subscriptions)
         }
         stopPower()
         if NotchSupport.routes(.volume) {
@@ -4321,41 +4219,6 @@ final class NotchService: ObservableObject {
         }
         // The companion loves being plugged in, so it listens for the charger too.
         if NotchSupport.routes(.battery) || idleContent == .battery || NotchMascotSupport.isEnabled() { startPower() }
-    }
-
-    private func showAgentEvent(_ event: AgentUsageEvent) {
-        let text = FeatureStrings.notchAgents(L10n.shared.language)
-        let locale = L10n.shared.language.formattingLocale()
-        func window(_ window: AgentLimitWindow) -> String {
-            switch window.kind {
-            case .session: return text.session
-            case .weekly: return window.scope.map { "\(text.weekly) · \($0)" } ?? text.weekly
-            case .other: return window.minutes.map { AgentFormat.duration(TimeInterval($0) * 60, locale: locale, units: 1) }
-                ?? text.readoutLimit
-            }
-        }
-        switch event {
-        case .finished(let provider, let duration, let cost, _, _):
-            show(NotchNotice(event: .agents, title: text.finished(provider.displayName),
-                             detail: [AgentFormat.duration(duration, locale: locale), cost > 0 ? AgentFormat.cost(cost) : ""]
-                                .filter { !$0.isEmpty }.joined(separator: " · "),
-                             symbol: provider.symbol, agent: provider))
-            // After the notice, the companion cheers the finished task.
-            reactMascot(.celebrate)
-        case .limitWarning(let provider, let limit):
-            show(NotchNotice(event: .agents, title: "\(provider.displayName) · \(window(limit))",
-                             detail: NotchAgentSupport.limitShare(limit, display: NotchAgentSupport.limitDisplay(),
-                                                                  text: text),
-                             symbol: "exclamationmark.triangle.fill", agent: provider))
-        case .limitReset(let provider, let limit):
-            // Work can go on: the companion is glad of it.
-            show(NotchNotice(event: .agents, title: "\(provider.displayName) · \(window(limit))",
-                             detail: text.limitRenewed, symbol: "arrow.clockwise", agent: provider, mascot: .celebrate))
-            reactMascot(.celebrate)
-        case .budgetReached(let spent, _):
-            show(NotchNotice(event: .agents, title: text.budgetTitle, detail: AgentFormat.cost(spent),
-                             symbol: "dollarsign.circle.fill"))
-        }
     }
 
     /// Shows the output's current level. False when there is no level to show.
@@ -5086,25 +4949,6 @@ extension NotchService {
         guard let saw, saw != active, NotchMascotSupport.isEnabled() else { return }
         objectWillChange.send()
         reactMascot(active ? .perk : .yawn)
-    }
-
-    /// An AI agent getting to work where the companion rests: it stays in its
-    /// wing with a ready face as the agent's strip takes its place, then
-    /// goes behind the camera and leaves the agent's mark there. Checked as
-    /// the island refreshes, before that strip is drawn, at most once in a
-    /// while.
-    fileprivate func syncMascotAgents() {
-        // Agents already at work when the app opens are no news: their logs
-        // are read after the island first shows.
-        guard AgentUsageService.shared.snapshot.loaded else { return }
-        let working = hasAgentActivity
-        let saw = mascotSawAgents
-        mascotSawAgents = working
-        guard saw == false, working, mascotRestedInView, NotchMascotSupport.reacts() else { return }
-        let now = CACurrentMediaTime()
-        guard now - lastMascotAgentStart > NotchMascotSupport.agentStartInterval else { return }
-        lastMascotAgentStart = now
-        reactMascot(.ready, patience: 1)
     }
 
     /// The event the island counted down to begins: the companion bounces,

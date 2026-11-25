@@ -114,7 +114,7 @@ enum NotchMascotVisitFrequency: String, CaseIterable, Identifiable {
 
 /// A short reaction to something the island saw happen.
 enum NotchMascotReaction: String, CaseIterable {
-    /// Something finished well: an agent's task, a download, a file dropped in.
+    /// Something finished well: a download, or a file dropped in.
     case celebrate
     /// Plugged in to charge, or petted.
     case love
@@ -163,7 +163,7 @@ enum NotchMascotReaction: String, CaseIterable {
 /// What the Settings preview can act out: a visit, and the moments the
 /// island reacts to, each with the reaction it brings.
 enum NotchMascotMoment: String, CaseIterable, Identifiable {
-    case visit, timerStarted, timeIsUp, music, agents, eventStarts, downloadFinished, downloadFailed, screenshot,
+    case visit, timerStarted, timeIsUp, music, eventStarts, downloadFinished, downloadFailed, screenshot,
          micMuted, keepAwake, charging, lowBattery, unlocked
 
     var id: String { rawValue }
@@ -175,7 +175,6 @@ enum NotchMascotMoment: String, CaseIterable, Identifiable {
         case .timerStarted: return .ready
         case .timeIsUp: return .surprised
         case .music: return .groove
-        case .agents: return .ready
         case .eventStarts: return .bounce
         case .downloadFinished: return .celebrate
         case .downloadFailed: return .confused
@@ -188,19 +187,12 @@ enum NotchMascotMoment: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What it plays once the first reaction is over, for a moment told in
-    /// two beats: an AI agent getting to work, then done.
-    var followUp: NotchMascotReaction? {
-        self == .agents ? .celebrate : nil
-    }
-
     var symbol: String {
         switch self {
         case .visit: return "figure.walk"
         case .timerStarted: return "timer"
         case .timeIsUp: return "alarm"
         case .music: return "music.note"
-        case .agents: return "sparkles"
         case .eventStarts: return "calendar"
         case .downloadFinished: return "arrow.down.circle"
         case .downloadFailed: return "exclamationmark.triangle"
@@ -1168,9 +1160,6 @@ enum NotchMascotSupport {
     /// It waits this long after the music starts, until the song's strip has
     /// settled, before it comes out over it.
     static let grooveDelay: TimeInterval = 1.2
-    /// An AI agent getting to work where it rests has it hand the island over
-    /// with a ready face at most this often, since agents start many turns.
-    static let agentStartInterval: TimeInterval = 600
 
     /// Hiding when idle, it goes into the island this long after it last did
     /// anything, before it would doze off where it rests, even late at night.

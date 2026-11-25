@@ -1400,11 +1400,6 @@ def main():
           + declaration("Sources/MTM/Services/Audio/PreciseVolumeRollerService.swift", "    func syncWithPreferences()")
           + "}\n}\n")
     write("NotchNotice.swift", "import AppKit\n" + declaration(notch, "struct NotchNotice:"))
-    agent_view = "Sources/MTM/UI/Notch/NotchAgentsView.swift"
-    write("NotchAgentLimitReading.swift", "import SwiftUI\nextension NotchAgentLimitReadingTests {\n"
-          + declaration(agent_view, "private struct NotchAgentLimitReading:").replace("private struct", "struct", 1)
-          + declaration(agent_view, "private struct NotchAgentInlineLabel:")
-          + "}\n")
     recorder = "Sources/MTM/Services/Recorder/RecorderEditorController.swift"
     write("RecorderZoomAiming.swift", "import Foundation\nimport Combine\n"
           + "extension RecorderZoomAimingTests {\nfinal class Model: State {\n"
@@ -1479,8 +1474,7 @@ def main():
     music_case, next_case, _ = cases.partition("        case .timer:")
     if not separator or not next_case or not music_case.startswith("        case .music:\n"):
         raise ValueError("Expected the music branch first in capsuleStripSize")
-    for line in ["        let download = NotchDownloadService.shared.items.first { $0.active && !$0.completed }\n",
-                 "        let working = Set(AgentUsageService.shared.snapshot.live.map(\\.provider)).count\n"]:
+    for line in ["        let download = NotchDownloadService.shared.items.first { $0.active && !$0.completed }\n"]:
         if line not in prefix:
             raise ValueError("Expected the non-music activity readings in capsuleStripSize")
         prefix = prefix.replace(line, "")
@@ -1832,31 +1826,7 @@ def main():
           + declaration("Sources/MTM/UI/Settings/NotchSettings.swift",
                         '                    SettingsChoiceRow(symbol: "rectangle.compress.vertical"')
           + "}\n"
-          + "}\nstruct Limits: View {\nlet language: AppLanguage\n"
-          + "@State var limitDisplay = NotchAgentLimitDisplay.remaining.rawValue\n"
-          + "var text: NotchAgentStrings { FeatureStrings.notchAgents(language) }\n"
-          + "var body: some View {\n"
-          + declaration("Sources/MTM/UI/Settings/NotchAgentsSettings.swift",
-                        "            SettingsChoiceRow(symbol: NotchAgentCard.limits.symbol")
-          + "}\n}\n"
-          # The AI agents card's menu rows, each with the indent it has there.
-          + "".join(f"struct {name}: View {{\nlet language: AppLanguage\n"
-                    + "@State var readout = NotchAgentReadout.elapsed.rawValue\n"
-                    + "@State var finishMinimum = NotchAgentSupport.defaultFinishMinimum\n"
-                    + "@State var limitThreshold = NotchAgentSupport.defaultLimitThreshold\n"
-                    + "@State var dailyBudget = 0.0\n"
-                    + "@State var limitFocus = NotchAgentLimitFocus.mostUsed.rawValue\n"
-                    + "var text: NotchAgentStrings { FeatureStrings.notchAgents(language) }\n"
-                    + "var locale: Locale { language.formattingLocale() }\n"
-                    + "var body: some View {\nGroup {\n"
-                    + declaration("Sources/MTM/UI/Settings/NotchAgentsSettings.swift", prefix)
-                    + "}\n" + (".padding(.leading, settingsRowTextInset)\n" if indented else "") + "}\n}\n"
-                    for name, prefix, indented in [
-                        ("Readout", '                SettingsMenuRow(symbol: "camera.metering.center.weighted"', True),
-                        ("FinishAfter", '                SettingsMenuRow(symbol: "timer"', True),
-                        ("LimitAt", '                SettingsMenuRow(symbol: "gauge.with.dots.needle.67percent"', True),
-                        ("Budget", '            SettingsMenuRow(symbol: "dollarsign.circle"', False),
-                        ("LimitFocus", '            SettingsMenuRow(symbol: "rectangle.topthird.inset.filled"', False)])
+          + "}\n"
           + "}\n")
     # The clipboard page's size, keys, pointer and highlight handling, on a page that only keeps their state.
     clipboard_view = "Sources/MTM/UI/Notch/NotchClipboardView.swift"
@@ -2746,51 +2716,10 @@ def main():
           + declaration(dock, "    func endWindowDrag(")
           + "}\n")
 
-    write("AgentUsageEventDelivery.swift", "import Foundation\n"
-          + "extension AgentUsageEventDeliveryTests {\nfinal class Host: Fixture {\n"
-          + declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift",
-                        "    private func report(").replace("private func", "func", 1)
-          + "}\n}\n")
-
     write("ScrollingTitleMotion.swift", "import Foundation\n"
           + "extension ScrollingTitleMotionTests {\nfinal class Host: Fixture {\n"
           + declaration("Sources/MTM/UI/Switcher/ScrollingTitle.swift",
                         "    private var shouldScroll:").replace("private var", "var", 1)
-          + "}\n}\n")
-
-    write("AgentUsageArchiveSave.swift", "import Foundation\n"
-          + "extension AgentUsageArchiveSaveTests {\nfinal class Host: Fixture {\n"
-          + declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift",
-                        "    private func saveProgress(").replace("private func", "func", 1)
-          + "}\n}\n")
-
-    write("AgentUsageArchiveSettle.swift", "import Foundation\n"
-          + "extension AgentUsageArchiveSettleTests {\nfinal class Host: Fixture {\n"
-          + declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift",
-                        "    private func settleArchive(").replace("private func", "func", 1)
-          + "}\n}\n")
-
-    write("AgentUsageRead.swift", "import Foundation\n"
-          + "extension AgentUsageReadTests {\nfinal class Host: Fixture {\n"
-          + "".join(declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift", prefix)
-                    .replace("private func", "func", 1)
-                    .replace("func read(", "@discardableResult func read(", 1)
-                    for prefix in ["    private func start(", "    private func read(", "    private func filesChanged("])
-          + "}\n}\n")
-
-    write("AgentClaudeServerService.swift", "import Foundation\n"
-          + "extension AgentClaudeServerTests {\nfinal class Host: Fixture {\n"
-          + "".join(declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift", prefix)
-                    .replace("private func", "func", 1)
-                    for prefix in ["    private func readClaudePlan(", "    private func readClaudeApp(", "    private func checkLimits(",
-                                   "    private func reportRenewals(", "    private func claudeLimitsDue(",
-                                   "    private func noteClaudeCheck(", "    private func networkChanged("])
-          + "}\n}\n")
-
-    write("AgentUsagePolling.swift", "import Foundation\n"
-          + "extension AgentUsagePollingTests {\nfinal class Host: Fixture {\n"
-          + declaration("Sources/MTM/Services/AgentUsage/AgentUsageService.swift",
-                        "    private func syncPolling(").replace("private func", "func", 1)
           + "}\n}\n")
 
     recorder = "Sources/MTM/Services/Recorder/RecorderEditorController.swift"

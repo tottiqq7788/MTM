@@ -73,8 +73,6 @@ struct NotchCapsuleNoticeView: View {
 
     private var tint: Color {
         switch notice.event {
-        // A warning reads as one in any agent's color; other AI notices wear it.
-        case .agents: return notice.symbol.hasPrefix("exclamationmark") ? .orange : notice.agent?.tint ?? .white
         case .timer: return .orange
         default: return .white
         }
@@ -139,16 +137,12 @@ struct NotchCapsuleNoticeView: View {
 
     @ViewBuilder private var mark: some View {
         // With the companion on, it stands in for the symbol and reacts, unless
-        // its reactions are off. A
-        // notice about the agent itself wears its mark; warnings and renewals
-        // keep a symbol that says what happened.
+        // its reactions are off.
         if NotchMascotSupport.isEnabled(), let reaction = notice.mascot {
             let side = min(CapsuleLayout.symbolWidth, CapsuleLayout.artworkSide(geometry))
             NotchMascotView(look: NotchMascotSupport.look(), mood: NotchService.shared.mascotRestingMood,
                             size: side, reaction: NotchMascotSupport.reacts() ? reaction : nil)
                 .frame(width: CapsuleLayout.symbolWidth, height: side)
-        } else if notice.event == .agents, let agent = notice.agent, notice.symbol == agent.symbol {
-            NotchAgentMark(provider: agent, size: CapsuleLayout.symbolSize).frame(width: CapsuleLayout.symbolWidth)
         } else if notice.event == .track {
             NotchCapsuleTrackArtwork(side: min(CapsuleLayout.symbolWidth, CapsuleLayout.artworkSide(geometry)))
                 .frame(width: CapsuleLayout.symbolWidth)
@@ -224,9 +218,6 @@ struct NotchCapsuleRestingView: View {
                         Text("\(percent)%").font(Font(CapsuleLayout.smallFont as CTFont)).lineLimit(1)
                             .foregroundStyle(tint)
                     }
-                case .agents:
-                    NotchAgentRestingWing(leading: true)
-                    NotchAgentRestingWing(leading: false)
                 case .music:
                     if let artwork = music.artwork {
                         NotchMusicCover(artwork: artwork, side: CapsuleLayout.artworkSide(geometry),
@@ -376,32 +367,19 @@ struct NotchCapsuleTimerStrip: View {
             .modifier(NotchRollingDigits(value: text, countsDown: !timer.session.countsUp, everySecond: false))
             // A reading that gains or loses a character, like 10m becoming
             // 9m, resizes the capsule; the service measures the same reading.
-            .onChange(of: NotchAgentSupport.readingShape(text)) { _, _ in
+            .onChange(of: NotchSupport.readingShape(text)) { _, _ in
                 DispatchQueue.main.async { service.refreshPresentation() }
             }
     }
 }
 
-/// The working agents' marks, side by side, each in a frame wider than it.
-private struct NotchCapsuleAgentMarks: View {
-    let providers: [AgentProvider]
-
-    var body: some View {
-        HStack(spacing: 1) {
-            ForEach(providers) { NotchAgentGlyph(provider: $0, size: CapsuleLayout.agentMarkSize(working: providers.count)) }
-        }
-    }
-}
-
 /// What shares the capsule with a timer or an event: a download's arrow and
-/// percentage, the working agents, the playing track's cover, or the next
-/// event's dot and countdown.
+/// percentage, the playing track's cover, or the next event's dot and countdown.
 private struct NotchCapsuleCompanionMark: View {
     let companion: NotchCompactActivity
     let geometry: NotchGeometry
     @ObservedObject private var downloads = NotchDownloadService.shared
     @ObservedObject private var music = NotchMusicService.shared
-    @ObservedObject private var usage = AgentUsageService.shared
     @ObservedObject private var calendar = NotchCalendarService.shared
     @ObservedObject private var l10n = L10n.shared
 
@@ -416,10 +394,6 @@ private struct NotchCapsuleCompanionMark: View {
                         .frame(width: CapsuleLayout.downloadPercentWidth(l10n.language), alignment: .trailing)
                 }
             }
-        case .agents:
-            NotchCapsuleAgentMarks(providers: AgentProvider.allCases.filter { provider in
-                usage.snapshot.live.contains { $0.provider == provider }
-            })
         case .music:
             let side = CapsuleLayout.artworkSide(geometry)
             NotchMusicCover(artwork: music.artwork, side: side, radius: side / 2, source: music.playback?.track)
@@ -432,61 +406,6 @@ private struct NotchCapsuleCompanionMark: View {
         case .timer, .keepAwake, .watch:
             EmptyView()
         }
-    }
-}
-
-/// A working agent: its mark and the reading the person chose.
-struct NotchCapsuleAgentStrip: View {
-    @ObservedObject var service: NotchService
-    let size: CGSize
-    /// Another display's capsule, when the island shows on every display.
-    var displayGeometry: NotchGeometry? = nil
-    @ObservedObject private var usage = AgentUsageService.shared
-    @ObservedObject private var l10n = L10n.shared
-    @AppStorage(DefaultsKey.notchAgentsReadout) private var readout = NotchAgentReadout.elapsed.rawValue
-    @AppStorage(DefaultsKey.notchAgentsLimitDisplay) private var display = NotchAgentLimitDisplay.remaining.rawValue
-    @AppStorage(DefaultsKey.notchAgentsLimitFocus) private var focus = NotchAgentLimitFocus.mostUsed.rawValue
-
-    private func working(_ live: [AgentLiveSession]) -> [AgentProvider] {
-        AgentProvider.allCases.filter { provider in live.contains { $0.provider == provider } }
-    }
-
-    var body: some View {
-        // The last agent stopping empties the list before the strip has left.
-        NotchStripHold(usage.snapshot.live, shows: !usage.snapshot.live.isEmpty) { row(live: $0) }
-    }
-
-    @ViewBuilder private func row(live: [AgentLiveSession]) -> some View {
-        let working = working(live)
-        NotchCapsuleRow(size: size, geometry: displayGeometry ?? service.geometry) {
-            HStack(spacing: CapsuleLayout.spacing) {
-                NotchCapsuleAgentMarks(providers: working)
-                NotchAgentReadoutTimeline(readout: NotchAgentReadout(rawValue: readout) ?? .elapsed) { date in
-                    let text = reading(at: date, live: live)
-                    Text(text)
-                        .font(Font(CapsuleLayout.readingFont as CTFont))
-                        .foregroundStyle(working.first?.tint ?? .white)
-                        .lineLimit(1).fixedSize()
-                        // A reading that gains a digit, like an hour passing,
-                        // widens the capsule; the service measures the same.
-                        .onChange(of: NotchAgentSupport.readingShape(text)) { _, _ in
-                            DispatchQueue.main.async { service.refreshPresentation() }
-                        }
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(working.map(\.displayName).joined(separator: ", "))
-        .accessibilityValue(reading(at: Date(), live: live))
-        .accessibilityHint(FeatureStrings.notch(l10n.language).open)
-    }
-
-    private func reading(at now: Date, live: [AgentLiveSession]) -> String {
-        var snapshot = usage.snapshot
-        snapshot.live = live
-        return NotchAgentSupport.stripReading(snapshot, readout: NotchAgentReadout(rawValue: readout) ?? .elapsed,
-                                              display: NotchAgentLimitDisplay(rawValue: display) ?? .remaining,
-                                              focus: NotchAgentLimitFocus(rawValue: focus) ?? .mostUsed, now: now)
     }
 }
 
@@ -699,7 +618,7 @@ struct NotchCapsuleKeepAwakeStrip: View {
                         .lineLimit(1).fixedSize()
                         // A reading that gains or loses a character, like 10m
                         // becoming 9m, resizes the capsule; the service measures the same.
-                        .onChange(of: NotchAgentSupport.readingShape(text)) { _, _ in
+                        .onChange(of: NotchSupport.readingShape(text)) { _, _ in
                             DispatchQueue.main.async { service.refreshPresentation() }
                         }
                 } else {

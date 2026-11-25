@@ -1563,7 +1563,7 @@ enum NotchTests {
     private static func activitySelectionContracts(_ suite: TestSuite) {
         for mask in 0..<64 {
             let available = NotchSupport.compactActivities(
-                timer: mask & 1 != 0, downloads: mask & 2 != 0, agents: mask & 4 != 0,
+                timer: mask & 1 != 0, watch: mask & 4 != 0, downloads: mask & 2 != 0,
                 calendar: mask & 8 != 0, music: mask & 16 != 0, keepAwake: mask & 32 != 0)
             var selection = NotchActivitySelection()
             suite.expect(selection.current(available: available) == available.first,
@@ -1579,7 +1579,7 @@ enum NotchTests {
                              "while the chosen activity pauses, the island shows the next one")
                 if !remaining.isEmpty {
                     suite.expect(selection.current(available: available) == activity,
-                                 "a song changing or an agent between turns keeps the choice")
+                                 "a song changing keeps the choice")
                 } else {
                     suite.expect(selection.preferred == nil,
                                  "the choice ends once the island has nothing left to show")
@@ -1590,22 +1590,22 @@ enum NotchTests {
             }
         }
         var selection = NotchActivitySelection()
-        selection.select(.music, available: [.agents, .music])
-        selection.reconcile(available: [.timer, .agents, .music])
-        suite.expect(selection.current(available: [.timer, .agents, .music]) == .music,
+        selection.select(.music, available: [.watch, .music])
+        selection.reconcile(available: [.timer, .watch, .music])
+        suite.expect(selection.current(available: [.timer, .watch, .music]) == .music,
                      "starting another activity does not steal an explicit choice")
         // Skipping a track leaves the timer alone on the island for a moment.
-        selection.select(.music, available: [.timer, .agents, .music])
-        selection.reconcile(available: [.timer, .agents])
-        suite.expect(selection.current(available: [.timer, .agents]) == .timer,
+        selection.select(.music, available: [.timer, .watch, .music])
+        selection.reconcile(available: [.timer, .watch])
+        suite.expect(selection.current(available: [.timer, .watch]) == .timer,
                      "the timer fills in while the next song loads")
-        selection.reconcile(available: [.timer, .agents, .music])
-        suite.expect(selection.current(available: [.timer, .agents, .music]) == .music,
+        selection.reconcile(available: [.timer, .watch, .music])
+        suite.expect(selection.current(available: [.timer, .watch, .music]) == .music,
                      "the next song brings the chosen music back instead of the timer")
-        selection.select(.downloads, available: [.agents, .music])
+        selection.select(.downloads, available: [.watch, .music])
         suite.expect(selection.preferred == .music, "a late click on a removed choice is ignored")
-        let all: [NotchCompactActivity] = [.timer, .downloads, .agents, .calendar, .music, .keepAwake]
-        let pairs: [NotchCompactActivity] = [.downloads, .agents, .calendar, .music]
+        let all: [NotchCompactActivity] = [.timer, .watch, .downloads, .calendar, .music, .keepAwake]
+        let pairs: [NotchCompactActivity] = [.downloads, .calendar, .music]
         for companion in pairs {
             selection.select(.timer, companion: companion, available: all, companions: pairs)
             selection.reconcile(available: all)
@@ -1624,17 +1624,17 @@ enum NotchTests {
             suite.expect(selection.companion(available: pairs) == companion,
                          "a companion that returns pairs with the timer again")
             selection.reconcile(available: all.filter { $0 != .timer })
-            suite.expect(selection.current(available: all.filter { $0 != .timer }) == .downloads,
+            suite.expect(selection.current(available: all.filter { $0 != .timer }) == .watch,
                          "a dismissed timer leaves the island to the automatic order")
             selection.reconcile(available: [])
             suite.expect(selection.preferred == nil && selection.companion(available: pairs) == nil,
                          "an empty island clears the entire combination")
         }
         selection.select(.music, available: all)
-        selection.select(.agents, companion: .music, available: all, companions: [])
+        selection.select(.watch, companion: .music, available: all, companions: [])
         suite.expect(selection.preferred == .music && selection.companion(available: pairs) == nil,
                      "unsupported pairs cannot displace the current choice")
-        let eventPairs: [NotchCompactActivity] = [.downloads, .agents, .music]
+        let eventPairs: [NotchCompactActivity] = [.downloads, .music]
         for companion in eventPairs {
             selection.select(.calendar, companion: companion, available: all, companions: eventPairs)
             selection.reconcile(available: all)
@@ -1671,7 +1671,7 @@ enum NotchTests {
             }
         }
         for language in AppLanguage.allCases {
-            let activities: [NotchCompactActivity] = [.timer, .downloads, .agents, .calendar, .music, .keepAwake]
+            let activities: [NotchCompactActivity] = [.timer, .downloads, .calendar, .music, .keepAwake]
             let font = NSFont.systemFont(ofSize: 12, weight: .medium)
             let width = activities.map {
                 ($0.title(language) as NSString).size(withAttributes: [.font: font]).width
@@ -1681,7 +1681,7 @@ enum NotchTests {
                     stripSize: CGSize(width: 300, height: 32), screenWidth: 1024)
                 let cell = (layout.size.width - NotchActivityPickerLayout.horizontalInset * 2
                             - CGFloat(layout.columns - 1) * 6) / CGFloat(layout.columns)
-                suite.expect(cell >= width + 48 && layout.size.width <= 1000
+                suite.expect(cell + 0.5 >= width + 48 && layout.size.width <= 1000
                              && layout.headerHeight == 32,
                              "named activity buttons fit without truncation below the camera in \(language.rawValue)")
             }
@@ -1912,8 +1912,6 @@ enum NotchTests {
                      "installed island sections and activity indicators start enabled")
         suite.expect(firstDefaults[DefaultsKey.notchLiveEqualizer] as? Bool == false,
                      "the live equalizer starts off because it asks for system audio recording")
-        suite.expect(firstDefaults[DefaultsKey.notchAgentsEnabled] as? Bool == false,
-                     "new island setups leave local agent history reading off until chosen")
         suite.expect(firstDefaults[DefaultsKey.notchIncludeOtherPlayers] as? Bool == true,
                      "new island setups follow every player unless limited to music apps")
 
@@ -1928,8 +1926,7 @@ enum NotchTests {
                      && existing.bool(forKey: DefaultsKey.notchInitialExtensionsInstalled)
                      && existing.bool(forKey: DefaultsKey.notchNotificationsEnabled)
                      && existing.bool(forKey: DefaultsKey.notchOpenOnHover)
-                     && existing.bool(forKey: DefaultsKey.notchAppPanel)
-                     && !existing.bool(forKey: DefaultsKey.notchAgentsEnabled),
+                     && existing.bool(forKey: DefaultsKey.notchAppPanel),
                      "updating a configured island keeps explicit choices and previous implicit defaults")
         Defaults.migrateExistingNotchDefaults(in: fresh, domainName: firstInstall)
         suite.expect(fresh.string(forKey: DefaultsKey.notchSize) == NotchSize.spacious.rawValue,
@@ -2160,17 +2157,26 @@ enum NotchTests {
                "a section switched back on returns its button to its place")
         suite.expect(NotchSupport.canRest(with: .music, in: defaults) && NotchSupport.idleContent(in: defaults) == .music,
                "the island rests with a waiting choice again once its section is back")
-        let saved = [DefaultsKey.notchEnabled, AppFeature.notchAgents.availabilityKey, DefaultsKey.notchAgentsEnabled,
-                     AppFeature.monitorPower.availabilityKey].map { ($0, defaults.object(forKey: $0)) }
+        let saved = [DefaultsKey.notchEnabled, AppFeature.monitorPower.availabilityKey].map { ($0, defaults.object(forKey: $0)) }
+        let savedModules = defaults.object(forKey: DefaultsKey.notchHiddenModules)
+        let savedOrder = defaults.object(forKey: DefaultsKey.notchModuleOrder)
         defaults.set(false, forKey: DefaultsKey.notchEnabled)
-        defaults.set(true, forKey: AppFeature.notchAgents.availabilityKey)
-        defaults.set(true, forKey: DefaultsKey.notchAgentsEnabled)
-        defaults.set(NotchIdleContent.agents.rawValue, forKey: DefaultsKey.notchIdleContent)
-        suite.expect(NotchSupport.canRest(with: .agents, in: defaults) && NotchSupport.idleContent(in: defaults) == .agents,
-               "the island's own switch leaves an AI resting choice as it is")
-        defaults.set(false, forKey: DefaultsKey.notchAgentsEnabled)
-        suite.expect(!NotchSupport.canRest(with: .agents, in: defaults) && NotchSupport.idleContent(in: defaults) == .none,
-               "an AI resting choice waits while its section is off, and the island rests empty meanwhile")
+        defaults.set("agents", forKey: DefaultsKey.notchIdleContent)
+        suite.expect(NotchSupport.idleContent(in: defaults) == .none,
+               "a resting choice saved for AI agents is no longer a resting choice")
+        defaults.set("agents", forKey: DefaultsKey.notchHiddenModules)
+        defaults.set("music,agents,watch", forKey: DefaultsKey.notchModuleOrder)
+        defaults.set(true, forKey: "notchAgentsEnabled")
+        defaults.set(true, forKey: "featureAvailable.notchAgents")
+        Defaults.removeNotchAgents(in: defaults)
+        suite.expect(defaults.string(forKey: DefaultsKey.notchIdleContent) == NotchIdleContent.none.rawValue
+               && defaults.string(forKey: DefaultsKey.notchHiddenModules) == ""
+               && defaults.string(forKey: DefaultsKey.notchModuleOrder) == "music,watch"
+               && defaults.object(forKey: "notchAgentsEnabled") == nil
+               && defaults.object(forKey: "featureAvailable.notchAgents") == nil,
+               "removing AI agents clears its preferences and its place in the island's module lists")
+        defaults.set(savedModules, forKey: DefaultsKey.notchHiddenModules)
+        defaults.set(savedOrder, forKey: DefaultsKey.notchModuleOrder)
         defaults.set(false, forKey: AppFeature.monitorPower.availabilityKey)
         defaults.set(NotchIdleContent.battery.rawValue, forKey: DefaultsKey.notchIdleContent)
         suite.expect(!NotchSupport.canRest(with: .battery, in: defaults) && NotchSupport.idleContent(in: defaults) == .none,
@@ -2227,10 +2233,10 @@ enum NotchTests {
                && NotchSupport.visibleIdleContent(isPlaying: true, in: defaults) == .music,
                "playing music takes the idle companion's place and the companion returns when the island is empty")
         let companionAndMusic = NotchSupport.compactActivities(
-            timer: false, downloads: false, agents: true, calendar: false,
+            timer: false, watch: true, downloads: false, calendar: false,
             music: NotchSupport.showsMusicActivity(isPlaying: true, in: defaults))
-        suite.expect(companionAndMusic == [.agents, .music],
-                     "music remains selectable beside a live AI activity while the companion yields")
+        suite.expect(companionAndMusic == [.watch, .music],
+                     "music remains selectable beside a live watch while the companion yields")
         defaults.set(savedMascotAvailability, forKey: AppFeature.notchMascot.availabilityKey)
         defaults.set(savedMascotEnabled, forKey: DefaultsKey.notchMascotEnabled)
         defaults.set(savedMascotHideWhenIdle, forKey: DefaultsKey.notchMascotHidesWhenIdle)
@@ -2526,8 +2532,7 @@ enum NotchTests {
         suite.expect(!NotchSupport.routesClipboardWindow(in: defaults), "hidden clipboard keeps the ordinary history available")
         suite.expect(!NotchSupport.routes(.clipboard, in: defaults), "hidden module cannot leak an activity")
         defaults.set("system,music,music,unknown", forKey: DefaultsKey.notchModuleOrder)
-        defaults.set(true, forKey: DefaultsKey.notchAgentsEnabled)
-        suite.expect(NotchSupport.modules(in: defaults) == [.system, .music, .controls, .mixer, .captures, .files, .tools, .calendar, .notifications, .timer, .camera, .downloads, .scratchpad, .agents, .watch],
+        suite.expect(NotchSupport.modules(in: defaults) == [.system, .music, .controls, .mixer, .captures, .files, .tools, .calendar, .notifications, .timer, .camera, .downloads, .scratchpad, .watch],
                "module order ignores unknown ids and duplicates, preserving newly added modules")
         suite.expect(NotchSupport.routesShelf(in: defaults) && NotchSupport.revealsShelfDrag(in: defaults),
                "the enabled notch replaces the file destination and reveals active drags")

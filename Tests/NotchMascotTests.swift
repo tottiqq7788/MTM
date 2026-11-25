@@ -560,14 +560,11 @@ enum NotchMascotTests {
                      && zip(lap.lift, bigLap.lift).allSatisfy { abs($0 * 1.5 - $1) < 0.001 }
                      && lap.keyTimes == bigLap.keyTimes,
                      "a visit in the preview walks the same way as in the island, only bigger")
-        let beats = NotchMascotMoment.allCases.dropFirst().map { [$0.reaction, $0.followUp].compactMap { $0?.rawValue } }
+        let beats = NotchMascotMoment.allCases.dropFirst().map { [$0.reaction].compactMap { $0?.rawValue } }
         suite.expect(NotchMascotMoment.allCases.first == .visit && NotchMascotMoment.visit.reaction == nil
                      && NotchMascotMoment.allCases.dropFirst().allSatisfy { $0.reaction != nil }
                      && Set(beats).count == beats.count,
                      "the preview acts out a visit and moments that each play something of their own")
-        suite.expect(NotchMascotMoment.agents.reaction == .ready && NotchMascotMoment.agents.followUp == .celebrate
-                     && NotchMascotMoment.allCases.filter { $0.followUp != nil } == [.agents],
-                     "an AI agent's moment gets to work, then celebrates, and only it plays two beats")
         suite.expect(Set(NotchMascotMoment.allCases.compactMap(\.reaction)) == Set(NotchMascotReaction.allCases)
                      && NotchMascotMoment.eventStarts.reaction == .bounce && NotchMascotMoment.lowBattery.reaction == .yawn,
                      "every reaction has a moment to try, an event beginning bounces and a low battery yawns")
@@ -679,19 +676,19 @@ enum NotchMascotTests {
     private static func activityTrackContracts(_ suite: TestSuite) {
         let roomy = NotchGeometry(screen: CGRect(x: 0, y: 0, width: 1512, height: 982), safeAreaTop: 32,
                                   cameraWidth: 185, layout: .spacious, compactSideRoom: 300)
-        let agents = roomy.compactAgentGeometry(wing: 57.2)
-        let wing = agents.compactActivityWingWidth
-        let left = NotchMascotSupport.track(overActivity: agents, size: agents.compactActivitySize)
-        let right = NotchMascotSupport.track(overActivity: agents, size: agents.compactActivitySize, side: .right)
+        let watched = roomy.compactWatchGeometry(wing: 57.2)
+        let wing = watched.compactActivityWingWidth
+        let left = NotchMascotSupport.track(overActivity: watched, size: watched.compactActivitySize)
+        let right = NotchMascotSupport.track(overActivity: watched, size: watched.compactActivitySize, side: .right)
         suite.expect(left.map {
-            $0.width == agents.compactActivitySize.width && $0.hidden == wing...(wing + 185)
+            $0.width == watched.compactActivitySize.width && $0.hidden == wing...(wing + 185)
                 && $0.rest - $0.size / 2 >= 4 && $0.rest + $0.size / 2 <= wing - 4
         } == true, "over an activity's strip it comes out whole in the wing on its side of the camera")
         suite.expect(right.map { $0.mirrored && abs($0.rest - ($0.width - (left?.rest ?? 0))) < 0.01 } == true,
                      "on the right it comes out in the right wing")
         var crowded = roomy
         crowded.compactSideRoom = 30
-        let cutout = crowded.compactAgentGeometry(wing: 57)
+        let cutout = crowded.compactWatchGeometry(wing: 57)
         suite.expect(NotchMascotSupport.track(overActivity: cutout, size: cutout.compactActivitySize) == nil,
                      "a strip that keeps to the cutout has no wing for it, so it stays behind the camera")
         let capsule = NotchGeometry(screen: CGRect(x: 0, y: 0, width: 1920, height: 1080), safeAreaTop: 0,

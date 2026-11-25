@@ -23,8 +23,6 @@ enum NotchGestureTests {
                "the resting island and expanded header keep their vertical gestures")
         suite.expect(NotchSupport.compactActivity(timer: true, downloads: true, music: true) == .timer
                && NotchSupport.compactActivity(timer: false, downloads: true, music: true) == .downloads
-               && NotchSupport.compactActivity(timer: false, downloads: false, agents: true,
-                                               calendar: true, music: true) == .agents
                && NotchSupport.compactActivity(timer: false, downloads: false,
                                                calendar: true, music: true) == .calendar
                && NotchSupport.compactActivity(timer: false, downloads: false, music: true) == .music

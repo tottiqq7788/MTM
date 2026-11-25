@@ -63,6 +63,18 @@ enum NotchCalendarSupport {
     static let countdownLeadPresets = [15, 30, 60, 120]
     static let countdownLeadRange = 5...240
 
+    /// A lead such as "5 min" or "1 hr", in the app's language.
+    static func leadLabel(_ seconds: TimeInterval, locale: Locale) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .short
+        formatter.maximumUnitCount = 2
+        formatter.allowedUnits = seconds >= 86_400 ? [.day, .hour] : seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        var calendar = Calendar.current
+        calendar.locale = locale
+        formatter.calendar = calendar
+        return formatter.string(from: max(0, seconds.isFinite ? seconds : 0)) ?? ""
+    }
+
     static func countdownLeadMinutes(_ minutes: Int) -> Int {
         min(countdownLeadRange.upperBound, max(countdownLeadRange.lowerBound, minutes))
     }

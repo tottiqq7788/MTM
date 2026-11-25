@@ -4,8 +4,8 @@
 import SwiftUI
 
 /// The clock keeps the right of the camera. The left shows the timer's mark,
-/// or its explicitly chosen companion: a download, working agents, the next
-/// event's clock or the music playing, each opening its own page. The wings
+/// or its explicitly chosen companion: a download, the next event's clock or
+/// the music playing, each opening its own page. The wings
 /// are as wide as the wider side needs, and both sit at the ends, where the
 /// island shows.
 struct NotchTimerStrip: View {
@@ -17,7 +17,6 @@ struct NotchTimerStrip: View {
     // The companion's label reads these.
     @ObservedObject private var downloads = NotchDownloadService.shared
     @ObservedObject private var music = NotchMusicService.shared
-    @ObservedObject private var usage = AgentUsageService.shared
     @ObservedObject private var calendar = NotchCalendarService.shared
     @ObservedObject private var l10n = L10n.shared
 
@@ -91,7 +90,7 @@ struct NotchTimerStrip: View {
                         // A reading that gains or loses a character, like
                         // 10m becoming 9m, resizes the wings; the service
                         // measures the same reading.
-                        .onChange(of: NotchAgentSupport.readingShape(text)) { _, _ in
+                        .onChange(of: NotchSupport.readingShape(text)) { _, _ in
                             DispatchQueue.main.async { service.refreshPresentation() }
                         }
                 }
@@ -107,25 +106,19 @@ struct NotchTimerStrip: View {
 }
 
 /// What shares a strip with a timer or an event, drawn at the strip's left
-/// end: a download's progress, the working agents' marks, the event's dot
-/// and clock or the playing track's cover.
+/// end: a download's progress, the event's dot and clock or the playing
+/// track's cover.
 struct NotchCompanionMark: View {
     let companion: NotchCompactActivity
     let geometry: NotchGeometry
     @ObservedObject private var downloads = NotchDownloadService.shared
     @ObservedObject private var music = NotchMusicService.shared
-    @ObservedObject private var usage = AgentUsageService.shared
     @ObservedObject private var calendar = NotchCalendarService.shared
 
     var body: some View {
         switch companion {
         case .downloads:
             downloadIndicator
-        case .agents:
-            let working = Self.working
-            HStack(spacing: 1) {
-                ForEach(working) { NotchAgentGlyph(provider: $0, size: Self.agentMarkSize(working.count, geometry)) }
-            }
         case .calendar:
             if let countdown = calendar.countdown {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -154,22 +147,10 @@ struct NotchCompanionMark: View {
         .clipped()
     }
 
-    private static var working: [AgentProvider] {
-        let live = AgentUsageService.shared.snapshot.live
-        return AgentProvider.allCases.filter { provider in live.contains { $0.provider == provider } }
-    }
-
-    private static func agentMarkSize(_ working: Int, _ geometry: NotchGeometry) -> CGFloat {
-        NotchTimerSupport.stripAgentMarkSize(height: geometry.compactActivityContentHeight, working: working)
-    }
-
     /// The mark's distance from the strip's end, as far from the curve as
     /// from the strip's top and bottom.
     static func inset(_ companion: NotchCompactActivity, geometry: NotchGeometry) -> CGFloat {
         switch companion {
-        case .agents:
-            let side = agentMarkSize(working.count, geometry)
-            return geometry.compactActivityEdgeInset(boxHeight: side + 4, radius: (side + 4) / 2)
         case .music:
             return geometry.compactMusicArtworkInset
         case .calendar:
@@ -184,8 +165,6 @@ struct NotchCompanionMark: View {
         switch companion {
         case .downloads:
             return FeatureStrings.notchFiles(language).downloadsTitle
-        case .agents:
-            return working.map(\.displayName).joined(separator: ", ")
         case .calendar:
             let text = FeatureStrings.notchCalendar(language)
             guard let countdown = NotchCalendarService.shared.countdown else { return text.title }

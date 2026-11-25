@@ -212,8 +212,8 @@ enum NotchHoverTests {
         for physical in [false, true] {
             for reduced in [false, true] {
                 let picker = fixture(physical: physical)
-                picker.compactActivity = .agents
-                picker.compactActivities = [.agents, .music]
+                picker.compactActivity = .downloads
+                picker.compactActivities = [.downloads, .music]
                 NSWorkspace.shared.accessibilityDisplayShouldReduceMotion = reduced
                 picker.hover(true)
                 suite.expect(picker.showsCompactActivityPicker && picker.hoverWork == nil,
@@ -697,11 +697,11 @@ enum NotchHoverTests {
             // A second activity that starts during a hover opening shows the
             // picker instead, which still needs the pointer followed out.
             let joined = fixture()
-            joined.compactActivity = .agents
-            joined.compactActivities = [.agents]
+            joined.compactActivity = .downloads
+            joined.compactActivities = [.downloads]
             NSEvent.mouseLocation = CGPoint(x: top.midX, y: top.maxY - 1)
             joined.hover(true)
-            joined.compactActivities = [.agents, .music]
+            joined.compactActivities = [.downloads, .music]
             DispatchQueue.main.advance(1)
             suite.expect(joined.openings == 0 && joined.showsCompactActivityPicker
                          && NSEvent.global.count == 1 && NSEvent.local.count == 1,

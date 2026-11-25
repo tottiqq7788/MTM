@@ -302,32 +302,8 @@ if (( TEST )); then
         Sources/MTM/Core/NotchCalendarStrings.swift
         Sources/MTM/Core/NotchNotificationStrings.swift
         Sources/MTM/Core/NotchGestureStrings.swift
-        Sources/MTM/Core/NotchAgentStrings.swift
-        Sources/MTM/Core/CodexAccountStrings.swift
-        Sources/MTM/Core/ClaudeAccountStrings.swift
-        Sources/MTM/Services/Notch/NotchAgentSupport.swift
         Sources/MTM/Core/NotchLockScreenStrings.swift
         Sources/MTM/Services/Notch/NotchLockScreenSupport.swift
-        Sources/MTM/Services/AgentUsage/AgentUsageModels.swift
-        Sources/MTM/Services/AgentUsage/AgentPricing.swift
-        Sources/MTM/Services/AgentUsage/AgentLogObject.swift
-        Sources/MTM/Services/AgentUsage/AgentLogParser.swift
-        Sources/MTM/Services/AgentUsage/Harness/AgentHarnessReader.swift
-        Sources/MTM/Services/AgentUsage/Harness/ClaudeReader.swift
-        Sources/MTM/Services/AgentUsage/Harness/CodexReader.swift
-        Sources/MTM/Services/AgentUsage/Harness/OpenCodeReader.swift
-        Sources/MTM/Services/AgentUsage/Harness/CopilotReader.swift
-        Sources/MTM/Services/AgentUsage/AgentUsageSummary.swift
-        Sources/MTM/Services/AgentUsage/AgentUsageStore.swift
-        Sources/MTM/Services/AgentUsage/AgentUsageArchive.swift
-        Sources/MTM/Services/AgentUsage/AgentClaudeAppUsage.swift
-        Sources/MTM/Services/AgentUsage/AgentCLIConversation.swift
-        Sources/MTM/Services/AgentUsage/AgentClaudeServer.swift
-        Sources/MTM/Services/AgentUsage/ClaudeAccountProfile.swift
-        Sources/MTM/Services/AgentUsage/AgentCodexServer.swift
-        Sources/MTM/Services/AgentUsage/CodexAccountLimits.swift
-        Sources/MTM/Services/AgentUsage/CodexProfileLimitsService.swift
-        Sources/MTM/Services/AgentUsage/AgentOpenCodeReader.swift
         Sources/MTM/Services/Notch/NotchGestureSupport.swift
         Sources/MTM/Services/Notch/NotchSectionPaging.swift
         Sources/MTM/Services/Notch/NotchSliderEditing.swift
@@ -343,7 +319,7 @@ if (( TEST )); then
         Sources/MTM/Services/Notch/NotchBrowserArtworkSupport.swift
         Sources/MTM/UI/Notch/NotchEqualizerBars.swift
         Sources/MTM/UI/Notch/NotchScrollEdgeFade.swift
-        Sources/MTM/UI/Notch/NotchAgentAnimationView.swift
+        Sources/MTM/UI/Notch/NotchSteppedArtworkView.swift
         Sources/MTM/UI/WindowVisibilityReader.swift
         Sources/MTM/Services/Notch/NotchMusicAutomationSupport.swift
         Sources/MTM/Services/Notch/NotchMusicAutomation.swift
@@ -733,7 +709,6 @@ cp "build/$FAN_HELPER_ID" "$STAGE/Contents/Library/LaunchServices/$FAN_HELPER_ID
 mkdir -p "$STAGE/Contents/Frameworks"
 cp "build/$NOW_PLAYING_ADAPTER" "$STAGE/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
 cp Resources/now-playing.pl "$STAGE/Contents/Resources/now-playing.pl"
-cp Resources/agent-prices.json "$STAGE/Contents/Resources/agent-prices.json"
 cp Resources/com.mtm.app.fan-control.plist \
     "$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"

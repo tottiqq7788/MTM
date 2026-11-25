@@ -1,0 +1,39 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-AGENTS-REMOVE-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-AGENTS-REMOVE-001",
+  "allowed_scope": [
+    "灵动岛扩展 notchAgents：用量读取、岛内页面、设置、账号选择、文案和随包价格表",
+    "只服务于该扩展的偏好键、启动迁移、本应用用量缓存和价格缓存",
+    "功能目录、运行时、岛模块、吉祥物时刻、锁屏活动条和设置搜索中指向该扩展的分支",
+    "被计时器、防休眠和手表借用的条宽测量，先挪出智能体文件再删该文件",
+    "README 与 docs/PRIVACY.md 中描述该扩展的段落",
+    "构建脚本、测试源码生成和只覆盖该扩展的测试"
+  ],
+  "l0_impact": "none",
+  "l0_rule_ids": ["L0-MTM-001"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004",
+    "L0-MTM-005",
+    "闭合岛条宽仍按数字等宽测量",
+    "手表条保持原来的单标记尺寸",
+    "不读取、不改写用户自己的会话日志"
+  ],
+  "must_reject": [
+    "留下会拉起 claude 或 codex、或会消耗 Codex 重置额度的代码路径",
+    "删除计时器、防休眠或手表仍在用的测量后用临时副本顶替",
+    "把该扩展写成新的 L0",
+    "删除用户主目录里的 Claude、Codex、OpenCode 或 Copilot 数据"
+  ],
+  "required_evidence": ["static", "unit"],
+  "stop_conditions": [
+    "若删除需要改动待办、CLI 合同、触控轻点或产品名，停止并重新准入",
+    "若发现其他功能把智能体用量当成输入，停止并重新准入"
+  ],
+  "notes": "用户于 2026-11-25 批准删除计划。冻结基线仍是 752660e；工作树在 994cf24，本次只删未登记的灵动岛智能体，不扩展到其他功能，也不新批 L0。L0-MTM-001 只要求产品名和版权保持不变。"
+}

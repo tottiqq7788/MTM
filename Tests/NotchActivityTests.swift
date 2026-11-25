@@ -735,19 +735,19 @@ enum NotchActivityTests {
     private static func compactTimerContracts(_ suite: TestSuite) {
         func companions(of primary: NotchCompactActivity, timer: Bool = true, running: Bool = true,
                         calendar: Bool = true) -> [NotchCompactActivity] {
-            NotchSupport.compactCompanions(of: primary, timer: timer, running: running, downloads: true, agents: true,
+            NotchSupport.compactCompanions(of: primary, timer: timer, running: running, downloads: true,
                                            calendar: calendar, music: true)
         }
-        suite.expect(companions(of: .timer) == [.downloads, .agents, .calendar, .music],
+        suite.expect(companions(of: .timer) == [.downloads, .calendar, .music],
                      "a running timer offers every supported pair instead of silently choosing one")
         suite.expect(companions(of: .timer, running: false) == [.downloads],
-                     "a paused or finished timer keeps its status mark beside agents, an event or music")
+                     "a paused or finished timer keeps its status mark beside a download")
         suite.expect(companions(of: .timer, timer: false).isEmpty && companions(of: .calendar, calendar: false).isEmpty,
                      "an activity that is not showing offers no pair")
-        suite.expect(companions(of: .calendar, running: false) == [.downloads, .agents, .music],
-                     "an event's clock keeps its side beside a download, agents or music, whatever the timer does")
-        suite.expect([NotchCompactActivity.downloads, .agents, .music].allSatisfy { companions(of: $0).isEmpty },
-                     "downloads, agents and music need both wings and cannot lead a pair")
+        suite.expect(companions(of: .calendar, running: false) == [.downloads, .music],
+                     "an event's clock keeps its side beside a download or music, whatever the timer does")
+        suite.expect([NotchCompactActivity.downloads, .music].allSatisfy { companions(of: $0).isEmpty },
+                     "downloads and music need both wings and cannot lead a pair")
         suite.expect(NotchActivityCombination(primary: .calendar, companion: .music).title(.enUS) == "Music + Calendar"
                      && NotchActivityCombination(primary: .timer, companion: .calendar).title(.enUS) == "Calendar + Timer",
                      "a pair is named in the order the island shows it, the companion left of the camera first")
@@ -1034,7 +1034,7 @@ enum NotchActivityTests {
                "hiding the countdown leaves the timer enabled for session controls and completion")
         let visible = NotchSupport.compactActivities(
             timer: NotchTimerSupport.showsActivity(session, in: defaults),
-            downloads: false, agents: false, calendar: false, music: true)
+            downloads: false, calendar: false, music: true)
         var selection = NotchActivitySelection()
         selection.select(.timer, available: [.timer, .music])
         suite.expect(visible == [.music] && selection.current(available: visible) == .music,
@@ -1048,7 +1048,7 @@ enum NotchActivityTests {
                "a hidden Pomodoro still completes and offers its next phase")
         suite.expect(NotchSupport.compactActivities(
             timer: NotchTimerSupport.showsActivity(session, in: defaults),
-            downloads: false, agents: false, calendar: false, music: true) == [.timer, .music],
+            downloads: false, calendar: false, music: true) == [.timer, .music],
                "a finished timer shows in the closed island while its countdown is hidden")
         session.startNext(at: 25 * 60)
         suite.expect(!NotchTimerSupport.showsActivity(session, in: defaults), "the next phase counts down hidden again")

@@ -410,22 +410,9 @@ private struct NotchMascotStageCard: View {
         } else {
             length = startVisit(.lap, greeting: .wink)
         }
-        guard let followUp = moment.followUp else {
-            let work = DispatchWorkItem { playing = nil }
-            playingWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + length, execute: work)
-            return
-        }
-        // The second beat, then the caption goes once it is over too.
-        let work = DispatchWorkItem {
-            guard playing == moment else { return }
-            react(followUp)
-            let done = DispatchWorkItem { playing = nil }
-            playingWork = done
-            DispatchQueue.main.asyncAfter(deadline: .now() + followUp.length + 0.15, execute: done)
-        }
+        let work = DispatchWorkItem { playing = nil }
         playingWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + length + 0.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + length, execute: work)
     }
 
     private func react(_ reaction: NotchMascotReaction) {

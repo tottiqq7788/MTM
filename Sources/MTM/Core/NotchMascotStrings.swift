@@ -108,7 +108,6 @@ struct NotchMascotStrings {
         case .timerStarted: return timerStarted
         case .timeIsUp: return FeatureStrings.notchActivities(language).finished
         case .music: return FeatureStrings.radialMenu(language).mediaNowPlaying
-        case .agents: return FeatureStrings.notchAgents(language).title
         case .eventStarts: return FeatureStrings.notchCalendar(language).ongoing
         case .downloadFinished: return FeatureStrings.notchFiles(language).completed
         case .downloadFailed: return downloadFailed

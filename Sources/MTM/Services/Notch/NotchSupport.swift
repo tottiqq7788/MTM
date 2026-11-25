@@ -7,7 +7,7 @@ import Foundation
 import CoreGraphics
 
 enum NotchModule: String, CaseIterable, Identifiable {
-    case controls, mixer, music, clipboard, captures, files, system, tools, calendar, notifications, timer, camera, downloads, scratchpad, agents, watch
+    case controls, mixer, music, clipboard, captures, files, system, tools, calendar, notifications, timer, camera, downloads, scratchpad, watch
     var id: String { rawValue }
 
     var symbol: String {
@@ -29,7 +29,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
         // The quick panel's own mark; the grid belongs to the sections button.
         case .tools: return AppFeature.quickLauncher.symbolName
         case .scratchpad: return "note.text"
-        case .agents: return "sparkles"
         case .watch: return "eye"
         }
     }
@@ -51,7 +50,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
         case .camera: return "w"
         case .downloads: return "d"
         case .scratchpad: return "p"
-        case .agents: return "g"
         case .watch: return "o"
         }
     }
@@ -74,7 +72,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
                 || AppFeature.colorPicker.isAvailable(in: defaults)
         case .files: return AppFeature.shelf.isAvailable(in: defaults)
         case .scratchpad: return AppFeature.scratchpad.isAvailable(in: defaults)
-        case .agents: return AppFeature.notchAgents.isAvailable(in: defaults)
         case .watch: return AppFeature.notchWatch.isAvailable(in: defaults)
         case .system:
             return [.monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork,
@@ -709,7 +706,7 @@ struct NotchControlsLayout: Equatable {
 }
 
 enum NotchIdleContent: String, CaseIterable {
-    case none, battery, music, agents
+    case none, battery, music
 }
 
 /// How urgently the charge is shown: amber for the early warning, red when low.
@@ -824,7 +821,7 @@ enum NotchMusicStripLayout {
 }
 
 enum NotchCompactActivity: String, Identifiable {
-    case timer, watch, downloads, agents, calendar, music, keepAwake
+    case timer, watch, downloads, calendar, music, keepAwake
 
     var id: String { rawValue }
 
@@ -833,7 +830,6 @@ enum NotchCompactActivity: String, Identifiable {
         case .timer: return FeatureStrings.notchActivities(language).timer
         case .watch: return FeatureStrings.notchWatch(language).title
         case .downloads: return FeatureStrings.notchFiles(language).downloadsTitle
-        case .agents: return FeatureStrings.notchAgents(language).title
         case .calendar: return FeatureStrings.notchCalendar(language).title
         case .music: return FeatureStrings.notch(language).music
         case .keepAwake: return Strings.localized(language).keepAwakeTitle
@@ -846,7 +842,6 @@ enum NotchCompactActivity: String, Identifiable {
         case .timer: return .timer
         case .watch: return .watch
         case .downloads: return .downloads
-        case .agents: return .agents
         case .calendar: return .calendar
         case .music: return .music
         case .keepAwake: return .controls
@@ -905,8 +900,8 @@ final class NotchMirrorModel: ObservableObject {
     }
 }
 
-/// A choice outlives the gaps in what was chosen, such as a song changing
-/// or an agent between turns: the island shows the next activity meanwhile
+/// A choice outlives the gaps in what was chosen, such as a song changing:
+/// the island shows the next activity meanwhile
 /// and returns to the chosen one. It ends when nothing is left to show, so
 /// work returning later starts from the automatic order again.
 struct NotchActivitySelection {
@@ -1057,13 +1052,6 @@ enum NotchCapsuleLayout {
 
     static func barsHeight(_ geometry: NotchGeometry) -> CGFloat { min(16, max(6, geometry.stripBodyHeight - 8)) }
 
-    /// Two working agents share a smaller mark, each in a frame wider than it.
-    static func agentMarkSize(working: Int) -> CGFloat { working > 1 ? 10 : 12 }
-    static func agentMarksWidth(working: Int) -> CGFloat {
-        let count = max(1, working)
-        return CGFloat(count) * (agentMarkSize(working: count) * 1.45 + 1) + CGFloat(count - 1)
-    }
-
     /// A level's reading keeps the room of its widest value, so its meter
     /// stays put while the value changes.
     static func levelReadingWidth(_ detail: String) -> CGFloat {
@@ -1105,15 +1093,14 @@ enum NotchCapsuleLayout {
     }
 
     /// A timer's mark, or the mark of what shares the capsule with a timer
-    /// or an event: a download's arrow and percentage, the working agents,
-    /// the cover or the event's dot and countdown.
-    static func timerMarkWidth(companion: NotchCompactActivity?, workingAgents: Int, downloadPercent: Bool,
+    /// or an event: a download's arrow and percentage, the cover or the
+    /// event's dot and countdown.
+    static func timerMarkWidth(companion: NotchCompactActivity?, downloadPercent: Bool,
                                geometry: NotchGeometry, language: AppLanguage,
                                calendarLeadTime: TimeInterval = NotchCalendarSupport.timeLeftLeadTime) -> CGFloat {
         switch companion {
         case .downloads:
             return symbolWidth + (downloadPercent ? markSpacing + downloadPercentWidth(language) : 0)
-        case .agents: return agentMarksWidth(working: workingAgents)
         case .music: return artworkSide(geometry)
         case .calendar: return calendarClockWidth(leadTime: calendarLeadTime)
         default: return symbolWidth
@@ -1131,12 +1118,12 @@ enum NotchCapsuleLayout {
 
     /// A timer's reading beside its mark, measured by its shape, so the
     /// capsule only moves when a character comes or goes.
-    static func timerSurface(reading: String, companion: NotchCompactActivity?, workingAgents: Int,
+    static func timerSurface(reading: String, companion: NotchCompactActivity?,
                              downloadPercent: Bool, geometry: NotchGeometry, language: AppLanguage,
                              calendarLeadTime: TimeInterval = NotchCalendarSupport.timeLeftLeadTime) -> CGSize {
-        let mark = timerMarkWidth(companion: companion, workingAgents: workingAgents, downloadPercent: downloadPercent,
+        let mark = timerMarkWidth(companion: companion, downloadPercent: downloadPercent,
                                   geometry: geometry, language: language, calendarLeadTime: calendarLeadTime)
-        let content = mark + markGap(companion) + width(NotchAgentSupport.readingShape(reading), font: readingFont)
+        let content = mark + markGap(companion) + width(NotchSupport.readingShape(reading), font: readingFont)
         return surface(content: content, leading: companion == .music ? artworkInset(geometry) : endPadding,
                        maximum: Maximum.activity, geometry: geometry)
     }
@@ -1144,10 +1131,10 @@ enum NotchCapsuleLayout {
     /// An event beside what shares the capsule with it: that activity's
     /// mark, then the event's dot and countdown. Its title moves to the
     /// tooltip and VoiceOver.
-    static func calendarPairSurface(companion: NotchCompactActivity, workingAgents: Int, downloadPercent: Bool,
+    static func calendarPairSurface(companion: NotchCompactActivity, downloadPercent: Bool,
                                     geometry: NotchGeometry, language: AppLanguage,
                                     calendarLeadTime: TimeInterval = NotchCalendarSupport.timeLeftLeadTime) -> CGSize {
-        let mark = timerMarkWidth(companion: companion, workingAgents: workingAgents, downloadPercent: downloadPercent,
+        let mark = timerMarkWidth(companion: companion, downloadPercent: downloadPercent,
                                   geometry: geometry, language: language)
         return surface(content: mark + markGap(.calendar) + calendarClockWidth(leadTime: calendarLeadTime),
                        leading: companion == .music ? artworkInset(geometry) : endPadding,
@@ -1159,16 +1146,9 @@ enum NotchCapsuleLayout {
     /// an end.
     static func keepAwakeSurface(reading: String?, geometry: NotchGeometry) -> CGSize {
         let cup = NotchKeepAwakeSupport.symbolWidth(NotchKeepAwakeSupport.symbol, size: symbolSize)
-        let right = reading.map { width(NotchAgentSupport.readingShape($0), font: readingFont) }
+        let right = reading.map { width(NotchSupport.readingShape($0), font: readingFont) }
             ?? NotchKeepAwakeSupport.symbolWidth(NotchKeepAwakeSupport.openSymbol, size: readingFont.pointSize) + air
         return surface(content: cup + spacing + right, maximum: Maximum.activity, geometry: geometry)
-    }
-
-    /// Working agents' marks and the reading the person chose.
-    static func agentSurface(reading: String, working: Int, geometry: NotchGeometry) -> CGSize {
-        let content = agentMarksWidth(working: working) + spacing
-            + width(NotchAgentSupport.readingShape(reading), font: readingFont)
-        return surface(content: content, maximum: Maximum.activity, geometry: geometry)
     }
 
     /// A download's arrow and name, then its meter and percentage, or a
@@ -1602,7 +1582,7 @@ enum NotchQuickAccessLayout {
 }
 
 enum NotchEvent: String, CaseIterable {
-    case volume, brightness, battery, clipboard, capture, systemNotification, keyboardLight, timer, accessory, download, agents, track, microphone, watch, inputSource
+    case volume, brightness, battery, clipboard, capture, systemNotification, keyboardLight, timer, accessory, download, track, microphone, watch, inputSource
 
     var preferenceKey: String {
         switch self {
@@ -1612,7 +1592,6 @@ enum NotchEvent: String, CaseIterable {
         case .watch: return DefaultsKey.notchWatchEnabled
         case .accessory: return DefaultsKey.notchAccessoriesEnabled
         case .download: return DefaultsKey.notchDownloadsEnabled
-        case .agents: return DefaultsKey.notchAgentsEnabled
         case .systemNotification: return DefaultsKey.notchNotificationsEnabled
         case .keyboardLight: return DefaultsKey.notchKeyboardLight
         case .inputSource: return DefaultsKey.notchInputSource
@@ -1628,7 +1607,7 @@ enum NotchEvent: String, CaseIterable {
         switch self {
         case .volume, .brightness, .keyboardLight, .microphone, .inputSource: return 3
         case .capture, .timer, .watch: return 2
-        case .battery, .systemNotification, .accessory, .agents: return 1
+        case .battery, .systemNotification, .accessory: return 1
         case .clipboard, .download, .track: return 0
         }
     }
@@ -1638,7 +1617,6 @@ enum NotchEvent: String, CaseIterable {
         case .volume, .brightness, .keyboardLight, .microphone, .inputSource: return 1.6
         case .systemNotification, .track: return 3
         case .timer, .download, .watch: return 6
-        case .agents: return 5
         case .battery, .accessory: return 4
         case .clipboard: return 2.5
         case .capture: return 12
@@ -1647,6 +1625,12 @@ enum NotchEvent: String, CaseIterable {
 }
 
 enum NotchSupport {
+    /// Every digit takes the same width, so a reading's shape, not its value,
+    /// sets the strip's width: "12:34" and "59:59" match, "1:00:00" is wider.
+    static func readingShape(_ reading: String) -> String {
+        String(reading.map { $0.isNumber ? "0" : $0 })
+    }
+
     /// Whether a connected display has a camera housing, wherever the island
     /// is: it can be off, withdrawn with the lid closed or on another display.
     static var hasNotchedDisplay: Bool {
@@ -1790,19 +1774,19 @@ enum NotchSupport {
     }
 
     /// Automatic order until the user chooses one of the live activities.
-    static func compactActivity(timer: Bool, downloads: Bool, agents: Bool = false,
+    static func compactActivity(timer: Bool, downloads: Bool,
                                 calendar: Bool = false, music: Bool, keepAwake: Bool = false) -> NotchCompactActivity? {
-        compactActivities(timer: timer, downloads: downloads, agents: agents,
+        compactActivities(timer: timer, downloads: downloads,
                           calendar: calendar, music: music, keepAwake: keepAwake).first
     }
 
     /// Keep Awake comes last: a session can run all day, even more than
     /// music plays, and it only says that the Mac stays awake. A watch
     /// follows the timer: the person started both and is waiting on them.
-    static func compactActivities(timer: Bool, watch: Bool = false, downloads: Bool, agents: Bool,
+    static func compactActivities(timer: Bool, watch: Bool = false, downloads: Bool,
                                   calendar: Bool, music: Bool, keepAwake: Bool = false) -> [NotchCompactActivity] {
         let candidates: [(Bool, NotchCompactActivity)] = [
-            (timer, .timer), (watch, .watch), (downloads, .downloads), (agents, .agents),
+            (timer, .timer), (watch, .watch), (downloads, .downloads),
             (calendar, .calendar), (music, .music), (keepAwake, .keepAwake)
         ]
         return candidates.compactMap { $0.0 ? $0.1 : nil }
@@ -1810,18 +1794,17 @@ enum NotchSupport {
 
     /// Supported, explicit pairs for the activity that keeps its reading
     /// right of the camera. A paused or finished timer needs its own mark
-    /// beside agents, an event or music; downloads already carry their
-    /// status. An event's clock always runs, so a download, agents or music
-    /// can take the side its title had.
+    /// beside an event or music; downloads already carry their status. An
+    /// event's clock always runs, so a download or music can take the side
+    /// its title had.
     static func compactCompanions(of primary: NotchCompactActivity, timer: Bool, running: Bool, downloads: Bool,
-                                  agents: Bool, calendar: Bool, music: Bool) -> [NotchCompactActivity] {
+                                  calendar: Bool, music: Bool) -> [NotchCompactActivity] {
         let pairs: [(Bool, NotchCompactActivity)]
         switch primary {
         case .timer where timer:
-            pairs = [(downloads, .downloads), (running && agents, .agents), (running && calendar, .calendar),
-                     (running && music, .music)]
+            pairs = [(downloads, .downloads), (running && calendar, .calendar), (running && music, .music)]
         case .calendar where calendar:
-            pairs = [(downloads, .downloads), (agents, .agents), (music, .music)]
+            pairs = [(downloads, .downloads), (music, .music)]
         default:
             pairs = []
         }
@@ -1865,7 +1848,6 @@ enum NotchSupport {
                 && ($0 != .camera || defaults.bool(forKey: DefaultsKey.notchCameraEnabled))
                 && ($0 != .calendar || defaults.bool(forKey: DefaultsKey.notchCalendarEnabled))
                 && ($0 != .notifications || defaults.bool(forKey: DefaultsKey.notchNotificationsEnabled))
-                && ($0 != .agents || defaults.bool(forKey: DefaultsKey.notchAgentsEnabled))
                 && ($0 != .watch || defaults.bool(forKey: DefaultsKey.notchWatchEnabled))
         }
     }
@@ -1979,7 +1961,6 @@ enum NotchSupport {
         case .none: return true
         case .battery: return AppFeature.monitorPower.isAvailable(in: defaults)
         case .music: return modules(in: defaults).contains(.music)
-        case .agents: return NotchAgentSupport.sectionShows(in: defaults)
         }
     }
 
@@ -2040,8 +2021,6 @@ enum NotchSupport {
         case .accessory: return NotchAccessorySupport.isEnabled(in: defaults)
         case .download: return AppFeature.notchDownloads.isAvailable(in: defaults)
             && modules(in: defaults).contains(.downloads)
-        case .agents: return AppFeature.notchAgents.isAvailable(in: defaults)
-            && modules(in: defaults).contains(.agents)
         case .systemNotification: return NotchNotificationSupport.isEnabled(in: defaults)
         case .keyboardLight: return AppFeature.brightness.isAvailable(in: defaults)
         case .volume: return AppFeature.mixer.isAvailable(in: defaults)
@@ -2550,19 +2529,6 @@ struct NotchGeometry: Equatable {
         compact.minimumWing = readable
         return compact
     }
-    /// A working agent keeps its mark and one reading beside the camera,
-    /// never below it, like the timer. Both wings take the width the reading
-    /// needs, so a short one leaves no band of empty black at the ends.
-    func compactAgentGeometry(wing: CGFloat) -> NotchGeometry {
-        var compact = self
-        let room = compactSideRoom ?? 0
-        let fitted = min(NotchAgentSupport.stripWingRange.upperBound,
-                         max(NotchAgentSupport.stripWingRange.lowerBound, wing.isFinite ? wing.rounded(.up) : 0))
-        compact.compactSideRoom = room.isFinite && room >= NotchAgentSupport.stripWingRange.lowerBound ? min(fitted, room) : 0
-        compact.minimumCompactWidth = cameraWidth + fitted * 2
-        compact.allowsActivityFooter = false
-        return compact
-    }
     /// A watched area keeps its mark and its reading beside the camera,
     /// never below it, with wings as wide as the reading needs.
     func compactWatchGeometry(wing: CGFloat) -> NotchGeometry {
@@ -2737,8 +2703,7 @@ struct NotchGeometry: Equatable {
                       musicExtraHeight: CGFloat = 0,
                       fileMediaHeight: CGFloat? = nil, systemCards: Int = 6, toolCount: Int? = 8,
                       capturePreviewHeight: CGFloat? = nil,
-                      timerHasSession: Bool = false, timerMode: NotchTimerMode = .timer,
-                      agentsHeight: CGFloat? = nil) -> CGSize {
+                      timerHasSession: Bool = false, timerMode: NotchTimerMode = .timer) -> CGSize {
         let budget = contentBudget
         let showsCapturePreview = module == .captures && !detail && capturePreviewHeight != nil
         let showsFileMedia = module == .files && !detail && fileMediaHeight != nil
@@ -2787,9 +2752,6 @@ struct NotchGeometry: Equatable {
                     : NotchLayout.railHeight(rows: toolRows(count: toolCount), rowHeight: NotchLayout.toolHeight, spacing: NotchLayout.toolSpacing))
             case .timer:
                 contentHeight = min(budget, NotchLayout.timer(mode: timerMode, hasSession: timerHasSession, height: budget))
-            case .agents:
-                // Only the cards a person chose; a short set leaves a short island.
-                contentHeight = min(budget, agentsHeight.map { $0 > 0 ? $0 : NotchLayout.emptyHeight } ?? budget)
             // Lists and previews fill the chosen content budget.
             case .mixer, .calendar, .clipboard, .captures, .files, .notifications, .downloads, .camera, .scratchpad, .watch:
                 contentHeight = budget

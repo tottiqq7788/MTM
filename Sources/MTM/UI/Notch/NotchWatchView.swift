@@ -349,8 +349,8 @@ struct NotchWatchThumbnail: View {
     }
 }
 
-/// The watching eye, breathing like a working agent's mark while the area
-/// is read, and still, crossed out, while its window is hidden. The motion
+/// The watching eye, breathing while the area is read, and still, crossed
+/// out, while its window is hidden. The motion
 /// is stepped at a limited rate and stops whenever the island is not on screen.
 struct NotchWatchEye: View {
     let size: CGFloat
@@ -370,13 +370,13 @@ private struct NotchWatchEyeBridge: NSViewRepresentable {
     let hidden: Bool
     let animates: Bool
 
-    func makeNSView(context: Context) -> NotchAgentAnimationView { NotchAgentAnimationView() }
-    func updateNSView(_ view: NotchAgentAnimationView, context: Context) {
+    func makeNSView(context: Context) -> NotchSteppedArtworkView { NotchSteppedArtworkView() }
+    func updateNSView(_ view: NotchSteppedArtworkView, context: Context) {
         let image = NSImage(systemSymbolName: hidden ? "eye.slash" : "eye", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
         view.configureGlyph(image: image, size: size, tint: NotchWatchStrip.eyeTint, animates: animates)
     }
-    static func dismantleNSView(_ view: NotchAgentAnimationView, coordinator: ()) { view.stop() }
+    static func dismantleNSView(_ view: NotchSteppedArtworkView, coordinator: ()) { view.stop() }
 }
 
 /// The eye at the left end and what the area reads at the right, each
@@ -394,9 +394,10 @@ struct NotchWatchStrip: View {
     @ObservedObject private var l10n = L10n.shared
 
     private var geometry: NotchGeometry { displayGeometry ?? service.compactActivityGeometry }
-    /// The size of a working agent's mark, which breathes the same way.
+    /// A single mark, the size the closed strip has always given one glyph.
     private var iconSize: CGFloat {
-        NotchTimerSupport.stripAgentMarkSize(height: geometry.compactActivityContentHeight, working: 1)
+        let height = geometry.compactActivityContentHeight
+        return min(14, max(8, height - NotchLayout.compactEdgeGap * 2 - 4))
     }
     private var textSize: CGFloat { NotchTimerSupport.stripTextSize(height: geometry.compactActivityContentHeight) }
     private var iconInset: CGFloat { geometry.compactActivityEdgeInset(boxHeight: iconSize, radius: iconSize / 2) }

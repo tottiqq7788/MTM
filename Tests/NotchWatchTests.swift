@@ -301,7 +301,7 @@ enum NotchWatchTests {
         defaults.set(true, forKey: DefaultsKey.notchWatchEnabled)
         defaults.set(false, forKey: AppFeature.notchWatch.availabilityKey)
         suite.expect(!NotchWatchSupport.isEnabled(in: defaults), "uninstalling the feature turns it off")
-        suite.expect(NotchSupport.compactActivities(timer: true, watch: true, downloads: true, agents: false,
+        suite.expect(NotchSupport.compactActivities(timer: true, watch: true, downloads: true,
                                                     calendar: false, music: true) == [.timer, .watch, .downloads, .music],
                      "a watch follows the timer in the closed island's automatic order")
         suite.expect(AppFeature.notchWatch.permissions == [.screenRecording, .notifications],

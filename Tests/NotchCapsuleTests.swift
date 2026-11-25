@@ -47,23 +47,22 @@ enum NotchCapsuleTests {
             ("rest", geometry.restingSize(showsContent: false)),
             ("music", Layout.musicSurface(title: "Song", geometry: geometry)),
             ("long music", Layout.musicSurface(title: long, geometry: geometry)),
-            ("timer", Layout.timerSurface(reading: "25min", companion: nil, workingAgents: 0, downloadPercent: false,
+            ("timer", Layout.timerSurface(reading: "25min", companion: nil, downloadPercent: false,
                                           geometry: geometry, language: language)),
-            ("timer and download", Layout.timerSurface(reading: "1h02", companion: .downloads, workingAgents: 0,
+            ("timer and download", Layout.timerSurface(reading: "1h02", companion: .downloads,
                                                        downloadPercent: true, geometry: geometry, language: language)),
-            ("timer and agents", Layout.timerSurface(reading: "12:04", companion: .agents, workingAgents: 2,
+            ("timer and a download mark", Layout.timerSurface(reading: "12:04", companion: .downloads,
                                                      downloadPercent: false, geometry: geometry, language: language)),
-            ("timer and music", Layout.timerSurface(reading: "9m", companion: .music, workingAgents: 0,
+            ("timer and music", Layout.timerSurface(reading: "9m", companion: .music,
                                                     downloadPercent: false, geometry: geometry, language: language)),
-            ("timer and event", Layout.timerSurface(reading: "1h02", companion: .calendar, workingAgents: 0,
+            ("timer and event", Layout.timerSurface(reading: "1h02", companion: .calendar,
                                                     downloadPercent: false, geometry: geometry, language: language)),
-            ("event and download", Layout.calendarPairSurface(companion: .downloads, workingAgents: 0, downloadPercent: true,
+            ("event and download", Layout.calendarPairSurface(companion: .downloads, downloadPercent: true,
                                                               geometry: geometry, language: language)),
-            ("event and agents", Layout.calendarPairSurface(companion: .agents, workingAgents: 2, downloadPercent: false,
+            ("event and a download mark", Layout.calendarPairSurface(companion: .downloads, downloadPercent: false,
                                                             geometry: geometry, language: language)),
-            ("event and music", Layout.calendarPairSurface(companion: .music, workingAgents: 0, downloadPercent: false,
+            ("event and music", Layout.calendarPairSurface(companion: .music, downloadPercent: false,
                                                            geometry: geometry, language: language)),
-            ("agents", Layout.agentSurface(reading: "1:02:33", working: 2, geometry: geometry)),
             ("keep awake", Layout.keepAwakeSurface(reading: "26h05", geometry: geometry)),
             ("keep awake without an end", Layout.keepAwakeSurface(reading: nil, geometry: geometry)),
             ("download", Layout.downloadSurface(name: "Installer.dmg", hasProgress: true, geometry: geometry, language: language)),
@@ -219,12 +218,11 @@ enum NotchCapsuleTests {
             suite.expect(other == volume, "a level notice keeps one width while the value changes: \(value)%")
         }
         for (first, second) in [("25min", "24min"), ("9m", "8m"), ("1h02", "1h59"), ("12:04", "59:59")] {
-            let a = Layout.timerSurface(reading: first, companion: nil, workingAgents: 0, downloadPercent: false,
+            let a = Layout.timerSurface(reading: first, companion: nil, downloadPercent: false,
                                         geometry: geometry, language: .enUS)
-            let b = Layout.timerSurface(reading: second, companion: nil, workingAgents: 0, downloadPercent: false,
+            let b = Layout.timerSurface(reading: second, companion: nil, downloadPercent: false,
                                         geometry: geometry, language: .enUS)
-            suite.expect(a == b && Layout.agentSurface(reading: first, working: 1, geometry: geometry)
-                            == Layout.agentSurface(reading: second, working: 1, geometry: geometry),
+            suite.expect(a == b && NotchSupport.readingShape(first) == NotchSupport.readingShape(second),
                          "a reading keeps its capsule while its digits change: \(first) and \(second)")
         }
         let music = Layout.musicSurface(title: "Song", geometry: geometry)
@@ -238,7 +236,7 @@ enum NotchCapsuleTests {
         let cover = Layout.artworkSide(geometry)
         suite.expect(abs(Layout.artworkInset(geometry) + cover / 2 - geometry.stripBodyHeight / 2) < 0.001 && cover >= 12,
                      "the cover is a circle concentric with the capsule's round end, an even gap inside it")
-        let eventAndMusic = Layout.calendarPairSurface(companion: .music, workingAgents: 0, downloadPercent: false,
+        let eventAndMusic = Layout.calendarPairSurface(companion: .music, downloadPercent: false,
                                                        geometry: geometry, language: .enUS)
         let eventAndMusicContent = Layout.artworkInset(geometry) + cover + Layout.groupSpacing + Layout.calendarClockWidth()
             + Layout.endPadding
@@ -265,9 +263,9 @@ enum NotchCapsuleTests {
         let geometry = capsule(bar: 24)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let short = Layout.calendarSurface(title: "Call", time: "· 12:30", geometry: geometry)
-        let shortPair = Layout.calendarPairSurface(companion: .agents, workingAgents: 3, downloadPercent: false,
+        let shortPair = Layout.calendarPairSurface(companion: .downloads, downloadPercent: false,
                                                    geometry: geometry, language: .enUS)
-        let shortTimer = Layout.timerSurface(reading: "25:00", companion: .calendar, workingAgents: 0,
+        let shortTimer = Layout.timerSurface(reading: "25:00", companion: .calendar,
                                              downloadPercent: false, geometry: geometry, language: .enUS)
         for minutes in [15, 60, 99, 120, 240] {
             let lead = TimeInterval(minutes * 60)
@@ -282,9 +280,9 @@ enum NotchCapsuleTests {
             }
             let single = Layout.calendarSurface(title: "Call", time: "· 12:30", geometry: geometry,
                                                  calendarLeadTime: lead)
-            let pair = Layout.calendarPairSurface(companion: .agents, workingAgents: 3, downloadPercent: false,
+            let pair = Layout.calendarPairSurface(companion: .downloads, downloadPercent: false,
                                                    geometry: geometry, language: .enUS, calendarLeadTime: lead)
-            let timer = Layout.timerSurface(reading: "25:00", companion: .calendar, workingAgents: 0,
+            let timer = Layout.timerSurface(reading: "25:00", companion: .calendar,
                                              downloadPercent: false, geometry: geometry, language: .enUS,
                                              calendarLeadTime: lead)
             if minutes < 100 {
@@ -299,7 +297,7 @@ enum NotchCapsuleTests {
             let ends = 2 * (Layout.side(geometry) + Layout.endPadding)
             let singleContent = Layout.calendarDotSide + Layout.spacing + drawnWidth("Call", font: Layout.titleFont)
                 + Layout.groupSpacing + clock + Layout.markSpacing + drawnWidth("· 12:30", font: Layout.smallFont)
-            let pairContent = Layout.agentMarksWidth(working: 3) + Layout.groupSpacing + calendarMark
+            let pairContent = Layout.symbolWidth + Layout.groupSpacing + calendarMark
             let timerContent = calendarMark + Layout.groupSpacing + drawnWidth("25:00", font: Layout.readingFont)
             suite.expect(single.width + 0.5 >= ends + singleContent && pair.width + 0.5 >= ends + pairContent
                          && timer.width + 0.5 >= ends + timerContent,

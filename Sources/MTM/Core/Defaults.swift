@@ -863,7 +863,6 @@ enum DefaultsKey {
     static let notchPreferredPlayer = "notchPreferredPlayer"
     static let notchDefaultProfileInitialized = "notchDefaultProfileInitialized" // local migration marker; never backed up
     static let notchInitialExtensionsInstalled = "notchInitialExtensionsInstalled" // local first-install marker; never backed up
-    static let notchAgentsOptInMigrated = "notchAgentsOptInMigrated" // local migration marker; never backed up
     static let notchIdleContent = "notchIdleContent"
     static let notchHiddenControls = "notchHiddenControls"
     // Travels with the controls so old backups migrate and later choices survive.
@@ -924,28 +923,6 @@ enum DefaultsKey {
     static let notchCalendarExcluded = "notchCalendarExcluded" // [EKCalendar.calendarIdentifier] left out of the island
     // [countdown key: event end] chosen from an event's menu; unregistered, so it stays out of backups
     static let notchCalendarChosenCountdowns = "notchCalendarChosenCountdowns"
-    // AI agents: what the island reads from Claude Code, Codex, OpenCode and GitHub Copilot, and shows.
-    static let notchAgentsEnabled = "notchAgentsEnabled"
-    static let notchAgentsClaude = "notchAgentsClaude"
-    static let notchAgentsClaudeProfile = "notchAgentsClaudeProfile"
-    static let notchAgentsCodex = "notchAgentsCodex"
-    /// The Codex homes, `CODEX_HOME` folders, that get limits cards of their own.
-    static let notchAgentsCodexProfiles = "notchAgentsCodexProfiles"
-    static let notchAgentsOpenCode = "notchAgentsOpenCode"
-    static let notchAgentsCopilot = "notchAgentsCopilot"
-    static let notchAgentsCardOrder = "notchAgentsCardOrder"
-    static let notchAgentsHiddenCards = "notchAgentsHiddenCards"
-    static let notchAgentsPeriod = "notchAgentsPeriod"
-    static let notchAgentsLimitDisplay = "notchAgentsLimitDisplay"
-    static let notchAgentsLimitFocus = "notchAgentsLimitFocus"
-    static let notchAgentsLiveActivity = "notchAgentsLiveActivity"
-    static let notchAgentsReadout = "notchAgentsReadout"
-    static let notchAgentsFinishAlert = "notchAgentsFinishAlert"
-    static let notchAgentsFinishMinimum = "notchAgentsFinishMinimum"
-    static let notchAgentsLimitAlert = "notchAgentsLimitAlert"
-    static let notchAgentsLimitThreshold = "notchAgentsLimitThreshold"
-    static let notchAgentsDailyBudget = "notchAgentsDailyBudget"
-    static let notchAgentsPriceUpdates = "notchAgentsPriceUpdates"
     static let notchEnabled = "notchEnabled"
     static let notchDisplay = "notchDisplay"
     // How the island looks on a display without a camera housing.
@@ -1479,26 +1456,6 @@ enum Defaults {
         DefaultsKey.notchCalendarTimeLeft: false,
         DefaultsKey.notchCalendarWeekNumbers: false,
         DefaultsKey.notchCalendarExcluded: [String](),
-        DefaultsKey.notchAgentsEnabled: false,
-        DefaultsKey.notchAgentsClaude: true,
-        DefaultsKey.notchAgentsClaudeProfile: "",
-        DefaultsKey.notchAgentsCodex: true,
-        DefaultsKey.notchAgentsCodexProfiles: "",
-        DefaultsKey.notchAgentsOpenCode: true,
-        DefaultsKey.notchAgentsCopilot: true,
-        DefaultsKey.notchAgentsCardOrder: "",
-        DefaultsKey.notchAgentsHiddenCards: "",
-        DefaultsKey.notchAgentsPeriod: AgentPeriod.today.rawValue,
-        DefaultsKey.notchAgentsLimitDisplay: NotchAgentLimitDisplay.remaining.rawValue,
-        DefaultsKey.notchAgentsLimitFocus: NotchAgentLimitFocus.mostUsed.rawValue,
-        DefaultsKey.notchAgentsLiveActivity: true,
-        DefaultsKey.notchAgentsReadout: NotchAgentReadout.elapsed.rawValue,
-        DefaultsKey.notchAgentsFinishAlert: true,
-        DefaultsKey.notchAgentsFinishMinimum: NotchAgentSupport.defaultFinishMinimum,
-        DefaultsKey.notchAgentsLimitAlert: true,
-        DefaultsKey.notchAgentsLimitThreshold: NotchAgentSupport.defaultLimitThreshold,
-        DefaultsKey.notchAgentsDailyBudget: 0.0,
-        DefaultsKey.notchAgentsPriceUpdates: true,
         DefaultsKey.notchLyricsEnabled: true,
         DefaultsKey.notchLyricsOnline: false,
         DefaultsKey.notchBrowserCovers: false,
@@ -2019,7 +1976,7 @@ enum Defaults {
     static func register() {
         let defaults = UserDefaults.standard
         migrateClipboardSensitiveTextOptIn(in: defaults)
-        migrateNotchAgentsOptIn(in: defaults)
+        removeNotchAgents(in: defaults)
         migrateExistingNotchDefaults(in: defaults)
         migrateLiquidGlassIsland(in: defaults)
         migrateFanControlVisibility(in: defaults)
@@ -2061,19 +2018,40 @@ enum Defaults {
         defaults.removeObject(forKey: "clipboardHistorySkipSensitive")
     }
 
-    /// Keep the implicit on choice of an existing island profile. A new
-    /// profile leaves the key unsaved so explicitly installing Agents can
-    /// enable it; the marker prevents a later launch from changing that choice.
-    static func migrateNotchAgentsOptIn(in defaults: UserDefaults,
-                                       domainName: String? = Bundle.main.bundleIdentifier) {
-        guard let domainName else { return }
-        let saved = defaults.persistentDomain(forName: domainName) ?? [:]
-        guard saved[DefaultsKey.notchAgentsOptInMigrated] == nil else { return }
-        if saved[DefaultsKey.notchDefaultProfileInitialized] as? Bool == true,
-           saved[DefaultsKey.notchAgentsEnabled] == nil {
-            defaults.set(true, forKey: DefaultsKey.notchAgentsEnabled)
+    /// The AI agents section is gone. Drop its preferences, a resting choice
+    /// that named it, and the cache this app wrote for it. Session logs in
+    /// the home folder belong to those tools and stay where they are.
+    static func removeNotchAgents(in defaults: UserDefaults) {
+        let keys = [
+            "notchAgentsOptInMigrated", "notchAgentsEnabled", "notchAgentsClaude",
+            "notchAgentsClaudeProfile", "notchAgentsCodex", "notchAgentsCodexProfiles",
+            "notchAgentsOpenCode", "notchAgentsCopilot", "notchAgentsCardOrder",
+            "notchAgentsHiddenCards", "notchAgentsPeriod", "notchAgentsLimitDisplay",
+            "notchAgentsLimitFocus", "notchAgentsLiveActivity", "notchAgentsReadout",
+            "notchAgentsFinishAlert", "notchAgentsFinishMinimum", "notchAgentsLimitAlert",
+            "notchAgentsLimitThreshold", "notchAgentsDailyBudget", "notchAgentsPriceUpdates",
+            "featureAvailable.notchAgents",
+        ]
+        for key in keys { defaults.removeObject(forKey: key) }
+        if defaults.string(forKey: DefaultsKey.notchIdleContent) == "agents" {
+            defaults.set(NotchIdleContent.none.rawValue, forKey: DefaultsKey.notchIdleContent)
         }
-        defaults.set(true, forKey: DefaultsKey.notchAgentsOptInMigrated)
+        for key in [DefaultsKey.notchHiddenModules, DefaultsKey.notchModuleOrder] {
+            guard let saved = defaults.string(forKey: key) else { continue }
+            let parts = saved.split(separator: ",").map(String.init)
+            guard parts.contains("agents") else { continue }
+            defaults.set(parts.filter { $0 != "agents" }.joined(separator: ","), forKey: key)
+        }
+        let files = FileManager.default
+        if let caches = files.urls(for: .cachesDirectory, in: .userDomainMask).first,
+           let bundleID = Bundle.main.bundleIdentifier {
+            let folder = caches.appendingPathComponent(bundleID, isDirectory: true)
+                .appendingPathComponent("AgentUsage", isDirectory: true)
+            try? files.removeItem(at: folder)
+        }
+        if let container = PrivateFileStore.containerURL {
+            try? files.removeItem(at: container.appendingPathComponent("agent-prices.json", isDirectory: false))
+        }
     }
 
     /// Existing users keep the island's previous glass choice. The island
@@ -2105,7 +2083,7 @@ enum Defaults {
         let automaticKeys: Set<String> = [DefaultsKey.notchScratchpadControlHidden,
                                           DefaultsKey.notchKeyboardLightControlHidden,
                                           DefaultsKey.notchHidesMenuBarIcon,
-                                          DefaultsKey.notchAgentsOptInMigrated]
+                                          "notchAgentsOptInMigrated"]
         let wasConfigured = saved.keys.contains {
             $0.hasPrefix("notch") && !automaticKeys.contains($0)
                 && ($0 != DefaultsKey.notchHiddenControls
@@ -2120,7 +2098,6 @@ enum Defaults {
                 DefaultsKey.notchNotificationsEnabled: false,
                 DefaultsKey.notchCameraEnabled: false,
                 DefaultsKey.notchAccessoriesEnabled: false,
-                DefaultsKey.notchAgentsEnabled: false,
                 DefaultsKey.notchLyricsEnabled: false,
                 DefaultsKey.notchLiveEqualizer: false,
                 DefaultsKey.notchQueueEnabled: false,

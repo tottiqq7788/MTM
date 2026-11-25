@@ -7,7 +7,7 @@ import QuartzCore
 /// Small decorative layers, stepped at a limited rate while they show.
 /// Settings retains its view hierarchy when closed, so disappearance alone
 /// cannot stop motion: observe the actual window's visibility as well.
-final class NotchAgentAnimationView: NSView {
+final class NotchSteppedArtworkView: NSView {
     private let artwork = CALayer()
     private var image: NSImage?
     private var tint: NSColor?

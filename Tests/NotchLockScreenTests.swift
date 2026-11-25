@@ -156,11 +156,11 @@ enum NotchLockScreenTests {
     }
 
     static func contentContracts(_ suite: TestSuite) {
-        suite.expect(NotchLockScreenSupport.activities(timer: true, calendar: true, agents: true, downloads: true)
+        suite.expect(NotchLockScreenSupport.activities(timer: true, calendar: true, downloads: true)
                         == NotchLockScreenActivity.allCases,
-                     "the line reads the timer, the next event, agents and downloads, in that order")
-        suite.expect(NotchLockScreenSupport.activities(timer: false, calendar: false, agents: true, downloads: true)
-                        == [.agents, .downloads],
+                     "the line reads the timer, the next event and downloads, in that order")
+        suite.expect(NotchLockScreenSupport.activities(timer: false, calendar: false, downloads: true)
+                        == [.downloads],
                      "only live activities are read out")
         suite.expect(NotchLockScreenSupport.showsMusic(isPlaying: true, playedWhileLocked: false)
                      && NotchLockScreenSupport.showsMusic(isPlaying: false, playedWhileLocked: true)
