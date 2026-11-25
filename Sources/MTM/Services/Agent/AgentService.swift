@@ -19,6 +19,14 @@ struct AgentChatTurn: Identifiable, Equatable {
     var answer: String
 }
 
+enum AgentWindowMetrics {
+    static let defaultWidth: CGFloat = 1120
+    static let defaultHeight: CGFloat = 780
+    static let minimumWidth: CGFloat = 760
+    static let minimumHeight: CGFloat = 520
+    static let screenMargin: CGFloat = 16
+}
+
 struct AgentPendingConfirm: Equatable {
     var command: String
     var args: String
@@ -47,7 +55,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     private var panel: NSPanel?
     private var engaged = false
     private var cancelled = false
-    private var sessionID = UUID()
+    @Published private(set) var sessionID = UUID()
     private var transcript: [AgentWireMessage] = []
     private var confirmFinish: ((AgentConfirmChoice) -> Void)?
     private var countdown: Timer?
@@ -85,7 +93,7 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         syncWithPreferences()
         let created = panel == nil
         let panel = ensurePanel()
-        if created { panel.center() }
+        if created { place(panel) }
         panel.orderFrontRegardless()
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -105,16 +113,19 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func newSession() {
+        guard !running else { return }
         persist()
         sessionID = UUID()
         transcript = []
         turns = []
         pending = nil
         status = ""
+        refreshSummaries()
     }
 
     func openSession(_ id: UUID) {
-        guard let container = PrivateFileStore.containerURL,
+        guard !running, id != sessionID,
+              let container = PrivateFileStore.containerURL,
               let session = AgentHistoryStore.load(id, container: container) else { return }
         persist()
         sessionID = session.id
@@ -122,6 +133,23 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
         turns = Self.turns(from: session.messages)
         pending = nil
         status = ""
+        refreshSummaries()
+    }
+
+    func deleteSession(_ id: UUID) {
+        guard let container = PrivateFileStore.containerURL else { return }
+        if id == sessionID {
+            guard !running else { return }
+            AgentHistoryStore.delete(id, container: container)
+            sessionID = UUID()
+            transcript = []
+            turns = []
+            pending = nil
+            status = ""
+        } else {
+            AgentHistoryStore.delete(id, container: container)
+        }
+        refreshSummaries()
     }
 
     func send() {
@@ -329,21 +357,43 @@ final class AgentService: NSObject, ObservableObject, NSWindowDelegate {
 
     private func ensurePanel() -> NSPanel {
         if let panel { return panel }
-        let panel = AgentPanel(contentRect: NSRect(x: 0, y: 0, width: 720, height: 560),
-                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        let panel = AgentPanel(contentRect: NSRect(x: 0, y: 0,
+                                                   width: AgentWindowMetrics.defaultWidth,
+                                                   height: AgentWindowMetrics.defaultHeight),
+                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                backing: .buffered, defer: false)
         panel.title = FeatureStrings.agent(L10n.shared.language).pageTitle
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isMovableByWindowBackground = false
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = false
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.minSize = NSSize(width: 560, height: 420)
+        panel.minSize = NSSize(width: AgentWindowMetrics.minimumWidth, height: AgentWindowMetrics.minimumHeight)
         panel.delegate = self
-        panel.contentViewController = NSHostingController(rootView: AgentChatView())
+        let host = NSHostingController(rootView: AgentChatView())
+        host.sizingOptions = []
+        panel.contentViewController = host
         self.panel = panel
         return panel
+    }
+
+    /// Opens at the default size on the screen under the pointer, shrunk to fit
+    /// a small display. The frame is not remembered.
+    private func place(_ panel: NSPanel) {
+        let visible = NSScreen.pointerVisibleFrame
+        let margin = AgentWindowMetrics.screenMargin
+        let width = min(AgentWindowMetrics.defaultWidth, max(1, visible.width - margin * 2))
+        let height = min(AgentWindowMetrics.defaultHeight, max(1, visible.height - margin * 2))
+        panel.minSize = NSSize(width: min(AgentWindowMetrics.minimumWidth, width),
+                               height: min(AgentWindowMetrics.minimumHeight, height))
+        panel.setFrame(NSRect(x: visible.minX + (visible.width - width) / 2,
+                              y: visible.minY + (visible.height - height) * 0.55,
+                              width: width, height: height),
+                       display: false)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

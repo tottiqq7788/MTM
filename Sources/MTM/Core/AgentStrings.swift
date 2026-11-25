@@ -62,6 +62,19 @@ struct AgentFeatureStrings {
     let endpointRejected: String
     let modelRequired: String
     let daysFormat: String
+    let greeting: String
+    let greetingNote: String
+    let suggestionAsk: String
+    let suggestionVolume: String
+    let suggestionTodos: String
+    let searchSessions: String
+    let recentSessions: String
+    let noSessions: String
+    let deleteSession: String
+    let inputHint: String
+    let copy: String
+    let toggleSidebar: String
+    let stepsFormat: String
 }
 
 extension FeatureStrings {
@@ -144,7 +157,20 @@ extension AgentFeatureStrings {
         stopped: "Stopped.",
         endpointRejected: "The address must be https, or http on this Mac.",
         modelRequired: "Name a model before sending.",
-        daysFormat: "%d days")
+        daysFormat: "%d days",
+        greeting: "What should MTM do today?",
+        greetingNote: "I work through the mtm command on the features you installed.",
+        suggestionAsk: "What can you do?",
+        suggestionVolume: "Set the volume to 30%",
+        suggestionTodos: "Show my to-dos for today",
+        searchSessions: "Search sessions",
+        recentSessions: "Recent",
+        noSessions: "No sessions yet",
+        deleteSession: "Delete session",
+        inputHint: "Enter to send, Shift+Enter for a new line",
+        copy: "Copy",
+        toggleSidebar: "Show or hide the sidebar",
+        stepsFormat: "Ran %d commands")
 
     static let zhHans = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -204,7 +230,20 @@ extension AgentFeatureStrings {
         stopped: "已停止。",
         endpointRejected: "地址必须是 https，或本机的 http。",
         modelRequired: "发送前先填写模型名称。",
-        daysFormat: "%d 天")
+        daysFormat: "%d 天",
+        greeting: "今天要 MTM 做什么？",
+        greetingNote: "我会通过 mtm 命令操作你已安装的功能。",
+        suggestionAsk: "你能帮我做什么？",
+        suggestionVolume: "把音量调到 30%",
+        suggestionTodos: "看看我今天的待办",
+        searchSessions: "搜索会话",
+        recentSessions: "最近",
+        noSessions: "还没有会话",
+        deleteSession: "删除会话",
+        inputHint: "Enter 发送，Shift+Enter 换行",
+        copy: "复制",
+        toggleSidebar: "显示或隐藏边栏",
+        stepsFormat: "执行了 %d 个命令")
 
     static let zhHant = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -264,7 +303,20 @@ extension AgentFeatureStrings {
         stopped: "已停止。",
         endpointRejected: "位址必須是 https，或這台 Mac 上的 http。",
         modelRequired: "送出前先填模型名稱。",
-        daysFormat: "%d 天")
+        daysFormat: "%d 天",
+        greeting: "今天要 MTM 做什麼？",
+        greetingNote: "我會透過 mtm 命令操作你已安裝的功能。",
+        suggestionAsk: "你能幫我做什麼？",
+        suggestionVolume: "把音量調到 30%",
+        suggestionTodos: "看看我今天的待辦",
+        searchSessions: "搜尋對話",
+        recentSessions: "最近",
+        noSessions: "還沒有對話",
+        deleteSession: "刪除對話",
+        inputHint: "Enter 傳送，Shift+Enter 換行",
+        copy: "拷貝",
+        toggleSidebar: "顯示或隱藏側邊欄",
+        stepsFormat: "執行了 %d 個命令")
 
     static let ja = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -324,7 +376,20 @@ extension AgentFeatureStrings {
         stopped: "停止しました。",
         endpointRejected: "アドレスは https、またはこの Mac の http だけです。",
         modelRequired: "送る前にモデル名を記入してください。",
-        daysFormat: "%d 日")
+        daysFormat: "%d 日",
+        greeting: "今日は MTM に何を頼みますか？",
+        greetingNote: "インストール済みの機能を mtm コマンドで操作します。",
+        suggestionAsk: "何ができますか？",
+        suggestionVolume: "音量を 30% にして",
+        suggestionTodos: "今日の ToDo を見せて",
+        searchSessions: "セッションを検索",
+        recentSessions: "最近",
+        noSessions: "セッションはまだありません",
+        deleteSession: "セッションを削除",
+        inputHint: "Enter で送信、Shift+Enter で改行",
+        copy: "コピー",
+        toggleSidebar: "サイドバーの表示を切り替え",
+        stepsFormat: "%d 件のコマンドを実行")
 
     static let ko = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -384,7 +449,20 @@ extension AgentFeatureStrings {
         stopped: "중지했습니다.",
         endpointRejected: "주소는 https 이거나 이 Mac 의 http 여야 합니다.",
         modelRequired: "보내기 전에 모델 이름을 적으세요.",
-        daysFormat: "%d일")
+        daysFormat: "%d일",
+        greeting: "오늘 MTM에게 무엇을 맡길까요?",
+        greetingNote: "설치된 기능을 mtm 명령으로 조작합니다.",
+        suggestionAsk: "무엇을 할 수 있어?",
+        suggestionVolume: "음량을 30%로 맞춰 줘",
+        suggestionTodos: "오늘 할 일을 보여 줘",
+        searchSessions: "세션 검색",
+        recentSessions: "최근",
+        noSessions: "아직 세션이 없습니다",
+        deleteSession: "세션 삭제",
+        inputHint: "Enter로 보내기, Shift+Enter로 줄바꿈",
+        copy: "복사",
+        toggleSidebar: "사이드바 보기 전환",
+        stepsFormat: "명령 %d개 실행")
 
     static let de = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -444,7 +522,20 @@ extension AgentFeatureStrings {
         stopped: "Gestoppt.",
         endpointRejected: "Die Adresse muss https sein, oder http auf diesem Mac.",
         modelRequired: "Trage vor dem Senden einen Modellnamen ein.",
-        daysFormat: "%d Tage")
+        daysFormat: "%d Tage",
+        greeting: "Was soll MTM heute tun?",
+        greetingNote: "Ich bediene installierte Funktionen über den Befehl mtm.",
+        suggestionAsk: "Was kannst du?",
+        suggestionVolume: "Lautstärke auf 30 % stellen",
+        suggestionTodos: "Zeig meine heutigen Aufgaben",
+        searchSessions: "Sitzungen suchen",
+        recentSessions: "Zuletzt",
+        noSessions: "Noch keine Sitzungen",
+        deleteSession: "Sitzung löschen",
+        inputHint: "Eingabe zum Senden, Umschalt+Eingabe für neue Zeile",
+        copy: "Kopieren",
+        toggleSidebar: "Seitenleiste ein- oder ausblenden",
+        stepsFormat: "%d Befehle ausgeführt")
 
     static let fr = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -504,7 +595,20 @@ extension AgentFeatureStrings {
         stopped: "Arrêté.",
         endpointRejected: "L’adresse doit être en https, ou en http sur ce Mac.",
         modelRequired: "Indique un nom de modèle avant d’envoyer.",
-        daysFormat: "%d jours")
+        daysFormat: "%d jours",
+        greeting: "Que doit faire MTM aujourd’hui\u{00A0}?",
+        greetingNote: "J’utilise la commande mtm sur les fonctions installées.",
+        suggestionAsk: "Que sais-tu faire\u{00A0}?",
+        suggestionVolume: "Mets le volume à 30\u{00A0}%",
+        suggestionTodos: "Montre mes tâches du jour",
+        searchSessions: "Rechercher une session",
+        recentSessions: "Récentes",
+        noSessions: "Aucune session pour l’instant",
+        deleteSession: "Supprimer la session",
+        inputHint: "Entrée pour envoyer, Maj+Entrée pour aller à la ligne",
+        copy: "Copier",
+        toggleSidebar: "Afficher ou masquer la barre latérale",
+        stepsFormat: "%d commandes exécutées")
 
     static let es = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -564,7 +668,20 @@ extension AgentFeatureStrings {
         stopped: "Detenido.",
         endpointRejected: "La dirección debe ser https, o http en este Mac.",
         modelRequired: "Escribe el nombre del modelo antes de enviar.",
-        daysFormat: "%d días")
+        daysFormat: "%d días",
+        greeting: "¿Qué debe hacer MTM hoy?",
+        greetingNote: "Uso el comando mtm con las funciones instaladas.",
+        suggestionAsk: "¿Qué puedes hacer?",
+        suggestionVolume: "Pon el volumen al 30 %",
+        suggestionTodos: "Muestra mis tareas de hoy",
+        searchSessions: "Buscar sesiones",
+        recentSessions: "Recientes",
+        noSessions: "Aún no hay sesiones",
+        deleteSession: "Eliminar sesión",
+        inputHint: "Intro para enviar, Mayús+Intro para nueva línea",
+        copy: "Copiar",
+        toggleSidebar: "Mostrar u ocultar la barra lateral",
+        stepsFormat: "%d comandos ejecutados")
 
     static let it = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -624,7 +741,20 @@ extension AgentFeatureStrings {
         stopped: "Fermato.",
         endpointRejected: "L’indirizzo deve essere https, oppure http su questo Mac.",
         modelRequired: "Scrivi il nome del modello prima di inviare.",
-        daysFormat: "%d giorni")
+        daysFormat: "%d giorni",
+        greeting: "Cosa deve fare MTM oggi?",
+        greetingNote: "Uso il comando mtm sulle funzioni installate.",
+        suggestionAsk: "Cosa sai fare?",
+        suggestionVolume: "Imposta il volume al 30%",
+        suggestionTodos: "Mostra le attività di oggi",
+        searchSessions: "Cerca sessioni",
+        recentSessions: "Recenti",
+        noSessions: "Ancora nessuna sessione",
+        deleteSession: "Elimina sessione",
+        inputHint: "Invio per inviare, Maiusc+Invio per andare a capo",
+        copy: "Copia",
+        toggleSidebar: "Mostra o nascondi la barra laterale",
+        stepsFormat: "%d comandi eseguiti")
 
     static let ptBR = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -684,7 +814,20 @@ extension AgentFeatureStrings {
         stopped: "Parado.",
         endpointRejected: "O endereço precisa ser https, ou http neste Mac.",
         modelRequired: "Escreva o nome do modelo antes de enviar.",
-        daysFormat: "%d dias")
+        daysFormat: "%d dias",
+        greeting: "O que o MTM deve fazer hoje?",
+        greetingNote: "Uso o comando mtm nos recursos instalados.",
+        suggestionAsk: "O que você sabe fazer?",
+        suggestionVolume: "Coloque o volume em 30%",
+        suggestionTodos: "Mostre minhas tarefas de hoje",
+        searchSessions: "Buscar sessões",
+        recentSessions: "Recentes",
+        noSessions: "Nenhuma sessão ainda",
+        deleteSession: "Apagar sessão",
+        inputHint: "Enter para enviar, Shift+Enter para nova linha",
+        copy: "Copiar",
+        toggleSidebar: "Mostrar ou ocultar a barra lateral",
+        stepsFormat: "%d comandos executados")
 
     static let ru = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -744,7 +887,20 @@ extension AgentFeatureStrings {
         stopped: "Остановлено.",
         endpointRejected: "Адрес должен быть https или http на этом Mac.",
         modelRequired: "Перед отправкой укажите название модели.",
-        daysFormat: "%d дн.")
+        daysFormat: "%d дн.",
+        greeting: "Что MTM сделать сегодня?",
+        greetingNote: "Я управляю установленными функциями через команду mtm.",
+        suggestionAsk: "Что ты умеешь?",
+        suggestionVolume: "Поставь громкость на 30%",
+        suggestionTodos: "Покажи задачи на сегодня",
+        searchSessions: "Поиск сеансов",
+        recentSessions: "Недавние",
+        noSessions: "Сеансов пока нет",
+        deleteSession: "Удалить сеанс",
+        inputHint: "Enter, чтобы отправить, Shift+Enter для новой строки",
+        copy: "Скопировать",
+        toggleSidebar: "Показать или скрыть боковую панель",
+        stepsFormat: "Выполнено команд: %d")
 
     static let uk = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -804,7 +960,20 @@ extension AgentFeatureStrings {
         stopped: "Зупинено.",
         endpointRejected: "Адреса має бути https або http на цьому Mac.",
         modelRequired: "Перед надсиланням вкажіть назву моделі.",
-        daysFormat: "%d дн.")
+        daysFormat: "%d дн.",
+        greeting: "Що MTM зробити сьогодні?",
+        greetingNote: "Я керую встановленими функціями через команду mtm.",
+        suggestionAsk: "Що ти вмієш?",
+        suggestionVolume: "Постав гучність на 30%",
+        suggestionTodos: "Покажи завдання на сьогодні",
+        searchSessions: "Пошук сеансів",
+        recentSessions: "Нещодавні",
+        noSessions: "Сеансів поки немає",
+        deleteSession: "Видалити сеанс",
+        inputHint: "Enter, щоб надіслати, Shift+Enter для нового рядка",
+        copy: "Скопіювати",
+        toggleSidebar: "Показати або сховати бічну панель",
+        stepsFormat: "Виконано команд: %d")
 
     static let tr = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -864,7 +1033,20 @@ extension AgentFeatureStrings {
         stopped: "Durdu.",
         endpointRejected: "Adres https olmalı, ya da bu Mac’te http.",
         modelRequired: "Göndermeden önce model adını yazın.",
-        daysFormat: "%d gün")
+        daysFormat: "%d gün",
+        greeting: "MTM bugün ne yapsın?",
+        greetingNote: "Kurulu özellikleri mtm komutuyla kullanırım.",
+        suggestionAsk: "Neler yapabilirsin?",
+        suggestionVolume: "Sesi %30 yap",
+        suggestionTodos: "Bugünkü yapılacaklarımı göster",
+        searchSessions: "Oturum ara",
+        recentSessions: "Son",
+        noSessions: "Henüz oturum yok",
+        deleteSession: "Oturumu sil",
+        inputHint: "Göndermek için Enter, yeni satır için Shift+Enter",
+        copy: "Kopyala",
+        toggleSidebar: "Kenar çubuğunu göster veya gizle",
+        stepsFormat: "%d komut çalıştırıldı")
 
     static let sk = AgentFeatureStrings(
         pageTitle: "Agent",
@@ -924,5 +1106,18 @@ extension AgentFeatureStrings {
         stopped: "Zastavené.",
         endpointRejected: "Adresa musí byť https, alebo http na tomto Macu.",
         modelRequired: "Pred odoslaním napíš názov modelu.",
-        daysFormat: "%d dní")
+        daysFormat: "%d dní",
+        greeting: "Čo má MTM dnes urobiť?",
+        greetingNote: "Nainštalované funkcie ovládam príkazom mtm.",
+        suggestionAsk: "Čo vieš urobiť?",
+        suggestionVolume: "Nastav hlasitosť na 30 %",
+        suggestionTodos: "Ukáž moje dnešné úlohy",
+        searchSessions: "Hľadať relácie",
+        recentSessions: "Nedávne",
+        noSessions: "Zatiaľ žiadne relácie",
+        deleteSession: "Vymazať reláciu",
+        inputHint: "Enter odošle, Shift+Enter pridá riadok",
+        copy: "Kopírovať",
+        toggleSidebar: "Zobraziť alebo skryť bočný panel",
+        stepsFormat: "Spustené príkazy: %d")
 }

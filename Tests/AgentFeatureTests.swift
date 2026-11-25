@@ -297,6 +297,12 @@ enum AgentFeatureTests {
         let loaded = AgentHistoryStore.load(original.id, container: container)
         suite.expect(loaded?.messages.contains { $0.content?.contains(secret) == true } == false,
                      "reading the saved session does not bring the clipboard text back")
+        let other = AgentSession(id: UUID(), title: "other", updatedAt: Date(), messages: [.user("hi")])
+        AgentHistoryStore.save(other, container: container)
+        AgentHistoryStore.delete(other.id, container: container)
+        suite.expect(AgentHistoryStore.load(other.id, container: container) == nil
+                     && AgentHistoryStore.load(original.id, container: container) != nil,
+                     "deleting one session leaves the others")
         AgentHistoryStore.clear(container: container)
         let left = (try? FileManager.default.contentsOfDirectory(at: AgentHistoryStore.directory(in: container),
                                                                  includingPropertiesForKeys: nil)) ?? []

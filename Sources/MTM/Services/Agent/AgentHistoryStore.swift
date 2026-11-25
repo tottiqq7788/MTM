@@ -85,6 +85,11 @@ enum AgentHistoryStore {
         return mode & 0o777
     }
 
+    static func delete(_ id: UUID, container: URL) {
+        let url = directory(in: container).appendingPathComponent(id.uuidString + ".json")
+        try? FileManager.default.removeItem(at: url)
+    }
+
     static func clear(container: URL) {
         let folder = directory(in: container)
         let urls = (try? FileManager.default.contentsOfDirectory(
