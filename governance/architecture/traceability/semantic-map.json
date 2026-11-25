@@ -35,6 +35,13 @@
       "status": "approved",
       "statement": "待办只存在正在运行的 MTM 这份本机文件里。窗口和 CLI 共用它。未安装不实例化。项目可以嵌套。收件箱不能删除，可以改名；schema 1 里挂在根上的条目迁到收件箱。选中项目只看见该项目自己的待办，待办仍属于创建时所在的项目。待办可以有备注、优先级、预计时长、实际耗时、到期日、到期时刻、一级子任务和标签。今天、规划、日程、专注和结束一天都写回这一份文件。CLI 删除项目或待办没有本次 --yes 就拒绝。界面删除待办的 5 分钟免确认只留在当次运行的内存里，不写进设置，也不放宽 CLI。不读取提醒事项、屏幕或剪贴板，不进灵动岛，不联网同步，不连接工单。",
       "source_refs": ["user-instruction-2026-11-22"]
+    },
+    {
+      "id": "L0-MTM-006",
+      "name": "内置 Agent 只通过 CLI 操作 MTM",
+      "status": "approved",
+      "statement": "内置 Agent 默认不安装，也不进入首次启动预设。只有用户发送一条消息时，才连接用户自己填写的 OpenAI 兼容地址。它只有一个工具，就是调用随包的 mtm。它不能直接调用功能服务，也不能自行传入 --yes、--socket 或 --bundle-id。需要确认的命令必须经用户本次允许才执行；用户拒绝或等待超时，结果作为工具回复交回模型。API Key 只存钥匙串。会话记录只存本机、只有本人可读，可以清空。剪贴板正文不写入磁盘。",
+      "source_refs": ["user-instruction-2026-11-25"]
     }
   ],
   "l1_responsibilities": [
@@ -76,6 +83,14 @@
       "status": "approved",
       "responsibility": "把项目、标签、待办、今天的安排、计时和结束一天写在本机文件里，让窗口和 CLI 调用同一份存储，并按安装状态决定服务是否存在。",
       "l0_refs": ["L0-MTM-005"],
+      "owners": ["implementation_owner"]
+    },
+    {
+      "id": "L1-MTM-006",
+      "name": "Agent 会话与工具门",
+      "status": "approved",
+      "responsibility": "在菜单栏进程里跑会话循环，只通过随包 mtm 调用已安装功能，并把需要确认的命令留给用户本次允许。设置页、快捷键、轻点、菜单栏按钮和 open.agent 只负责唤起会话。",
+      "l0_refs": ["L0-MTM-006", "L0-MTM-004", "L0-MTM-003"],
       "owners": ["implementation_owner"]
     }
   ],
@@ -153,6 +168,18 @@
         "Sources/MTM/Core/GlobalShortcut.swift",
         "Sources/MTM/UI/Settings/QuickToolsSettings.swift",
         "Sources/MTM/UI/MenuPanel/MenuPanelView.swift"
+      ]
+    },
+    {
+      "id": "L2-MTM-006",
+      "name": "Agent 会话、工具和设置",
+      "status": "approved",
+      "l1_refs": ["L1-MTM-006"],
+      "selectors": [
+        "Sources/MTM/Services/Agent",
+        "Sources/MTM/UI/Agent",
+        "Sources/MTM/UI/Settings/AgentSettings.swift",
+        "Sources/MTM/Core/AgentStrings.swift"
       ]
     }
   ]

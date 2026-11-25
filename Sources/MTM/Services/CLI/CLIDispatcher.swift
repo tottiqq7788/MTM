@@ -143,6 +143,8 @@ enum CLIDispatcher {
             return done(main { open(id) { QuickLauncherService.shared.show() } })
         case .openRecentCaptures:
             return done(main { open(id) { RecentCaptureService.shared.showHistoryWindow() } })
+        case .openAgent:
+            return done(main { openAgent(id) })
         case .clipboardRead:
             return done(main { clipboardRead(id, args) })
         case .processKill:
@@ -710,6 +712,14 @@ enum CLIDispatcher {
     }
 
     // MARK: - Open
+
+    private static func openAgent(_ id: String) -> CLIResponse {
+        guard UserDefaults.standard.bool(forKey: DefaultsKey.agentEnabled) else {
+            return failed(id, "Agent is off.")
+        }
+        AgentService.shared.show()
+        return .success(id, .object(["opened": .bool(true)]))
+    }
 
     private static func open(_ id: String, _ body: () -> Void) -> CLIResponse {
         body()

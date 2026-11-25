@@ -385,6 +385,10 @@ final class FeatureRuntime: ObservableObject {
         },
         .scratchpad: { ScratchpadService.shared.syncWithPreferences() },
         .todos: { TodoService.shared.syncWithPreferences() },
+        .agent: {
+            guard AppFeature.agent.isAvailable || AgentService.isAlive else { return }
+            AgentService.shared.syncWithPreferences()
+        },
         .commandBar: { CommandBarService.shared.syncWithPreferences() },
         .cleaner: {
             CleanerScheduler.shared.syncWithPreferences()

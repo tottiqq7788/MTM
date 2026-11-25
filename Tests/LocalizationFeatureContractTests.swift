@@ -454,6 +454,7 @@ enum LocalizationFeatureContractTests {
             ("radialMenuDefault", GlobalShortcut.radialMenuDefault),
             ("scratchpadDefault", GlobalShortcut.scratchpadDefault),
             ("todosDefault", GlobalShortcut.todosDefault),
+            ("agentDefault", GlobalShortcut.agentDefault),
             ("screenOCRDefault", GlobalShortcut.screenOCRDefault),
             ("screenRecorderDefault", GlobalShortcut.screenRecorderDefault),
             ("screenshotClipboardDefault", GlobalShortcut.screenshotClipboardDefault),
@@ -484,7 +485,7 @@ enum LocalizationFeatureContractTests {
             ("windowLayoutTopLeftDefault", GlobalShortcut.windowLayoutTopLeftDefault),
             ("windowLayoutTopRightDefault", GlobalShortcut.windowLayoutTopRightDefault),
         ]
-        suite.expect(defaultShortcuts.count == 43, "every default shortcut is in the round trip")
+        suite.expect(defaultShortcuts.count == 44, "every default shortcut is in the round trip")
         var brokenShortcuts: [String] = []
         for (name, shortcut) in defaultShortcuts {
             guard let restored = GlobalShortcut(storageValue: shortcut.storageValue),

@@ -138,6 +138,7 @@ struct MetricsTests {
                 FinderActionsTests.run(suite)
             }),
             ("cli", { CLITests.run(suite) }),
+            ("agent", { AgentFeatureTests.run(suite) }),
             ("todos", { TodoTests.run(suite) }),
             ("shortcut-clearing", { ShortcutClearingTests.run(suite) }),
             ("utilities", {

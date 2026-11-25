@@ -101,6 +101,7 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
     case openSnippets = "open.snippets"
     case openLauncher = "open.launcher"
     case openRecentCaptures = "open.recent-captures"
+    case openAgent = "open.agent"
 
     case clipboardRead = "clipboard.read"
     case processKill = "process.kill"
@@ -246,6 +247,8 @@ enum CLICommandID: String, Codable, CaseIterable, Equatable {
             return spec("Opens the quick launcher.", .open, ["quickLauncher"], .never, "")
         case .openRecentCaptures:
             return spec("Opens recent captures.", .open, ["screenshot", "screenRecorder"], .never, "")
+        case .openAgent:
+            return spec("Opens the agent session.", .open, ["agent"], .never, "")
         case .clipboardRead:
             return spec("Returns one text clipboard entry.", .destructive, ["clipboardHistory"], .always, "id")
         case .processKill:

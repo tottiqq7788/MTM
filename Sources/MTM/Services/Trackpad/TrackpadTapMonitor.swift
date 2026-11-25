@@ -180,6 +180,8 @@ enum ShortcutRoleAction {
             ScratchpadService.shared.toggle()
         case .todos:
             TodoService.shared.toggle()
+        case .agent:
+            AgentService.shared.toggle()
         case .snippetLibrary:
             SnippetLibraryService.shared.toggle()
         case .commandBar:

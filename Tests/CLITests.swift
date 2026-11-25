@@ -28,6 +28,12 @@ enum CLITests {
                              "\(command.rawValue) requires confirmation")
             }
         }
+        let agent = CLICommandID.openAgent.spec
+        suite.expect(CLICommandID.openAgent.rawValue == "open.agent"
+                     && agent.kind == .open
+                     && agent.features == ["agent"]
+                     && agent.confirmation == .never,
+                     "open.agent opens the installed agent and never confirms")
         suite.expect(CLICommandID.processKill.needsConfirmation(args: [:], confirmed: false),
                      "kill waits for --yes")
         suite.expect(!CLICommandID.processKill.needsConfirmation(args: [:], confirmed: true),

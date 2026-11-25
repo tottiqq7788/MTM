@@ -8,7 +8,7 @@ import Foundation
 /// below and the unit tests can reason about pages without pulling UI in.
 enum SettingsPage: Hashable, CaseIterable {
     case general, features, energy, monitor
-    case mouse, switcher, dock, keyDebounce, superKey, keyMapping, cutPaste, finder, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, killProcess, portManager, notch, notchMascot
+    case mouse, switcher, dock, keyDebounce, superKey, keyMapping, cutPaste, finder, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, agent, killProcess, portManager, notch, notchMascot
     case shortcuts, advanced, about
 
     /// Stable CLI name. A new page has to be named here or the build fails,
@@ -43,6 +43,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .screenshot: return "screenshot"
         case .radialMenu: return "radialMenu"
         case .commandBar: return "commandBar"
+        case .agent: return "agent"
         case .killProcess: return "killProcess"
         case .portManager: return "portManager"
         case .notch: return "notch"
@@ -488,6 +489,7 @@ extension AppFeature {
         case .todos:
             return FeatureSettingsDestination(.quickTools, sectionAnchor: .todos)
         case .commandBar: return FeatureSettingsDestination(.commandBar)
+        case .agent: return FeatureSettingsDestination(.agent)
         case .screenRecorder:
             return FeatureSettingsDestination(.screenshot, sectionAnchor: .screenRecorder)
 
@@ -542,6 +544,7 @@ enum FeatureVisibilitySupport {
         case .notchMascot: return [.notchMascot]
         case .radialMenu: return [.radialMenu]
         case .commandBar: return [.commandBar]
+        case .agent: return [.agent]
         case .general, .features, .shortcuts, .advanced, .about, .keyMapping:
             return []
         }

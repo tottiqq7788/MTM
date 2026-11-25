@@ -592,6 +592,12 @@ if (( TEST )); then
         Sources/MTM/Services/ManagedDownloads/WhatsAppDownloadSupport.swift
         Sources/MTM/Core/SecureInputSupport.swift
         Sources/MTM/Services/CLI/CLIProtocol.swift
+        Sources/MTM/Core/AgentStrings.swift
+        Sources/MTM/Services/Agent/AgentSupport.swift
+        Sources/MTM/Services/Agent/AgentLoop.swift
+        Sources/MTM/Services/Agent/AgentHistoryStore.swift
+        Sources/MTM/Services/Agent/AgentKeychain.swift
+        Sources/MTM/Services/Agent/AgentModelClient.swift
         Tests/*.swift
         build/generated-tests/*.swift
     )

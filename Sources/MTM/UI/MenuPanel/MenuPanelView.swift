@@ -628,7 +628,7 @@ private enum UtilityPanelItem: String, PanelOrderItem, Identifiable {
     // are migrated once without disturbing the rest of the user's layout.
     case screenshot, quickLauncher, appUpdates, cleaner, homebrew, media, clipboard, windowLayout,
          uninstaller, cleanURL, cleaning, screenOCR, colorPicker, cameraPreview, scratchpad, todos,
-         commandBar, screenRecorder, portManager
+         agent, commandBar, screenRecorder, portManager
 
     var id: String { rawValue }
 
@@ -653,6 +653,7 @@ private enum UtilityPanelItem: String, PanelOrderItem, Identifiable {
         case .cameraPreview: return .cameraPreview
         case .scratchpad: return .scratchpad
         case .todos: return .todos
+        case .agent: return .agent
         case .commandBar: return .commandBar
         case .portManager: return .portManager
         }
@@ -689,6 +690,8 @@ struct UtilitiesSection: View {
     @AppStorage(DefaultsKey.panelUtilityCameraPreview) private var showCameraPreview = true
     @AppStorage(DefaultsKey.panelUtilityScratchpad) private var showScratchpad = true
     @AppStorage(DefaultsKey.panelUtilityTodos) private var showTodos = true
+    @AppStorage(DefaultsKey.panelUtilityAgent) private var showAgent = true
+    @AppStorage(DefaultsKey.agentEnabled) private var agentEnabled = false
     @AppStorage(DefaultsKey.panelUtilityCommandBar) private var showCommandBar = true
     @AppStorage(DefaultsKey.panelUtilityScreenRecorder) private var showScreenRecorder = true
     @AppStorage(DefaultsKey.panelUtilityPortManager) private var showPortManager = true
@@ -852,6 +855,7 @@ struct UtilitiesSection: View {
         case .cameraPreview: return showCameraPreview
         case .scratchpad: return showScratchpad
         case .todos: return showTodos
+        case .agent: return showAgent && agentEnabled
         case .commandBar: return showCommandBar
         case .quickLauncher: return showQuickLauncher
         case .screenshot: return showScreenshot
@@ -1065,6 +1069,20 @@ struct UtilitiesSection: View {
                                         ScratchpadService.shared.show()
                                     }
                                 })
+        case .agent:
+            UtilityActionButton(title: FeatureStrings.agent(l10n.language).pageTitle,
+                                caption: FeatureStrings.agent(l10n.language).panelCaption,
+                                systemImage: AppFeature.agent.symbolName,
+                                isEditing: editing,
+                                showsDragHandle: true,
+                                visibility: $showAgent,
+                                shortcutHint: shortcutHint(.agent),
+                                action: {
+                                    appDelegate()?.closePopover()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                                        AgentService.shared.show()
+                                    }
+                                })
         case .todos:
             UtilityActionButton(title: FeatureStrings.todos(l10n.language).pageTitle,
                                 caption: FeatureStrings.todos(l10n.language).panelCaption,
@@ -1190,6 +1208,7 @@ struct UtilitiesSection: View {
         showCameraPreview = true
         showScratchpad = true
         showTodos = true
+        showAgent = true
         showQuickLauncher = true
         showCommandBar = true
         showPortManager = true

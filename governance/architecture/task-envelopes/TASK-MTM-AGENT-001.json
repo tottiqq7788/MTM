@@ -1,0 +1,43 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-AGENT-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-AGENT-001",
+  "allowed_scope": [
+    "新增可安装的 Agent 功能：设置页、会话窗口、快捷键、触控轻点、菜单栏按钮、本机会话记录和钥匙串里的 API Key",
+    "Agent 只有一个工具，通过随包 mtm 调用已有 CLI",
+    "需要确认的命令先不带 --yes 调用，用户本次允许后才补上 --yes；拒绝或超时作为工具结果交回模型",
+    "新增 open.agent 这一条打开界面的命令",
+    "隐私说明和 README 写明何时联网、发送什么、存在哪里"
+  ],
+  "l0_impact": "add_new",
+  "l0_rule_ids": ["L0-MTM-006", "L0-MTM-004"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-002",
+    "L0-MTM-003",
+    "L0-MTM-004",
+    "L0-MTM-005",
+    "默认不安装，不进入首次启动预设",
+    "CLI 的确认、安装检查和权限仍在菜单栏进程里判定"
+  ],
+  "must_reject": [
+    "Agent 自行传入 --yes、--socket 或 --bundle-id",
+    "没有用户本次允许就执行需要确认的命令",
+    "把 API Key 写进 UserDefaults 或设置备份",
+    "把剪贴板正文写入磁盘",
+    "卸载和清理删除改成可以无界面完成",
+    "Agent 调用 open.agent 唤起自己"
+  ],
+  "required_evidence": ["static", "unit", "runtime_e2e"],
+  "stop_conditions": [
+    "若需要让 Agent 直接调用某个功能服务，而不是通过 mtm，停止",
+    "若需要新增 open.agent 以外的 CLI 命令，停止",
+    "若需要让 Agent 在没有用户本次确认的情况下补 --yes，停止",
+    "若需要把 API Key 放到钥匙串以外的地方，停止",
+    "若需要在用户发送消息以外的时机联网，停止",
+    "若需要让 Agent 进入灵动岛或读取屏幕截图，停止"
+  ],
+  "notes": "与 WP-MTM-AGENT-001 同一次实现。用户确认计划即同意新增 L0-MTM-006。"
+}

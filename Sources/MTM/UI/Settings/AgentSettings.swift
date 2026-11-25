@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vorssaint
+
+import SwiftUI
+
+struct AgentSettings: View {
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var agent = AgentService.shared
+    @AppStorage(DefaultsKey.agentEnabled) private var enabled = false
+    @AppStorage(DefaultsKey.agentBaseURL) private var baseURL = ""
+    @AppStorage(DefaultsKey.agentModel) private var model = ""
+    @AppStorage(DefaultsKey.agentMaxToolCalls) private var maxCalls = AgentLimits.defaultMaxToolCalls
+    @AppStorage(DefaultsKey.agentConfirmationSeconds) private var confirmationSeconds = AgentLimits.defaultConfirmationSeconds
+    @AppStorage(DefaultsKey.agentInstructions) private var instructions = ""
+    @AppStorage(DefaultsKey.agentShortcutEnabled) private var shortcutEnabled = true
+    @AppStorage(DefaultsKey.panelUtilityAgent) private var showInPanel = true
+    @AppStorage(DefaultsKey.agentHistoryEnabled) private var saveHistory = true
+    @AppStorage(DefaultsKey.agentHistoryRetentionDays) private var retentionDays = 30
+
+    @State private var keyDraft = ""
+    @State private var revealKey = false
+    @State private var hasKey = false
+    @State private var testing = false
+    @State private var testResult = ""
+    @State private var sessionCount = 0
+    @State private var sessionBytes = 0
+
+    var body: some View {
+        let strings = FeatureStrings.agent(l10n.language)
+        Form {
+            Section {
+                Toggle(strings.enable, isOn: $enabled)
+                    .onChange(of: enabled) { _, _ in agent.syncWithPreferences() }
+            }
+            Section {
+                TextField(strings.baseURL, text: $baseURL)
+                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    if revealKey {
+                        TextField(strings.apiKey, text: $keyDraft)
+                    } else {
+                        SecureField(strings.apiKey, text: $keyDraft)
+                    }
+                    Button(revealKey ? strings.hideKey : strings.showKey) {
+                        if !revealKey, keyDraft.isEmpty, let stored = AgentKeychain.load() {
+                            keyDraft = stored
+                        }
+                        revealKey.toggle()
+                    }
+                    Button(strings.clearKey) {
+                        AgentKeychain.delete()
+                        keyDraft = ""
+                        hasKey = false
+                        revealKey = false
+                    }
+                }
+                Text(strings.keychainNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField(strings.modelName, text: $model)
+                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    Button(strings.testConnection) { test(strings) }
+                        .disabled(testing)
+                    if !testResult.isEmpty {
+                        Text(testResult)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text(strings.modelName)
+            }
+            Section {
+                Stepper(value: $maxCalls, in: AgentLimits.minToolCalls...AgentLimits.maxToolCalls) {
+                    Text("\(strings.maxCalls): \(maxCalls)")
+                }
+                Stepper(value: $confirmationSeconds,
+                        in: AgentLimits.minConfirmationSeconds...AgentLimits.maxConfirmationSeconds,
+                        step: 5) {
+                    Text("\(strings.confirmWait) \(confirmationSeconds)")
+                }
+                TextField(strings.instructions, text: $instructions, axis: .vertical)
+                    .lineLimit(2...5)
+            }
+            Section {
+                Toggle(l10n.s.quickToolShortcutToggle, isOn: $shortcutEnabled)
+                    .onChange(of: shortcutEnabled) { _, _ in agent.syncWithPreferences() }
+                ShortcutPreferenceRow(role: .agent, isEnabled: shortcutEnabled) {
+                    agent.syncWithPreferences()
+                }
+                if shortcutEnabled, agent.shortcutRegistrationFailed {
+                    Text(l10n.s.shortcutUnavailable)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+                Toggle(strings.showInPanel, isOn: $showInPanel)
+                Text(strings.cliHint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle(strings.saveHistory, isOn: $saveHistory)
+                Picker(strings.retention, selection: $retentionDays) {
+                    ForEach(AgentLimits.retentionChoices, id: \.self) { days in
+                        Text(String(format: strings.daysFormat, days)).tag(days)
+                    }
+                }
+                HStack {
+                    Text(String(format: strings.historyUsageFormat, sessionCount, sessionKilobytes))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(strings.clearHistory) { clearHistory() }
+                }
+            }
+            Section {
+                Text(strings.privacy)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear {
+            hasKey = AgentKeychain.hasSecret
+            refreshUsage()
+        }
+        .onSubmit { commitKey() }
+        .onDisappear { commitKey() }
+    }
+
+    private var sessionKilobytes: Int {
+        sessionBytes == 0 ? 0 : max(1, (sessionBytes + 1023) / 1024)
+    }
+
+    private func commitKey() {
+        let trimmed = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        hasKey = AgentKeychain.save(trimmed)
+    }
+
+    private func test(_ strings: AgentFeatureStrings) {
+        commitKey()
+        let key = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (AgentKeychain.load() ?? "") : keyDraft
+        guard let url = AgentSupport.chatURL(from: baseURL) else {
+            testResult = strings.endpointRejected
+            return
+        }
+        let name = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            testResult = strings.modelRequired
+            return
+        }
+        testing = true
+        testResult = ""
+        let client = AgentModelClient()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = client.testConnection(url: url, model: name, apiKey: key)
+            DispatchQueue.main.async {
+                testing = false
+                switch result {
+                case .success: testResult = strings.connected
+                case .failure(let error): testResult = strings.connectionFailed + " " + error.message
+                }
+            }
+        }
+    }
+
+    private func clearHistory() {
+        guard let container = PrivateFileStore.containerURL else { return }
+        AgentHistoryStore.clear(container: container)
+        refreshUsage()
+        agent.newSession()
+    }
+
+    private func refreshUsage() {
+        guard let container = PrivateFileStore.containerURL else {
+            sessionCount = 0
+            sessionBytes = 0
+            return
+        }
+        let usage = AgentHistoryStore.usage(container: container)
+        sessionCount = usage.count
+        sessionBytes = usage.bytes
+    }
+}

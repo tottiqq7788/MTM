@@ -644,6 +644,16 @@ enum DefaultsKey {
     static let scratchpadShortcut = "scratchpadShortcut"
     static let todosShortcutEnabled = "todosShortcutEnabled"
     static let todosShortcut = "todosShortcut"
+    static let agentEnabled = "agentEnabled"
+    static let agentShortcutEnabled = "agentShortcutEnabled"
+    static let agentShortcut = "agentShortcut"
+    static let agentBaseURL = "agentBaseURL"
+    static let agentModel = "agentModel"
+    static let agentMaxToolCalls = "agentMaxToolCalls"
+    static let agentConfirmationSeconds = "agentConfirmationSeconds"
+    static let agentInstructions = "agentInstructions"
+    static let agentHistoryEnabled = "agentHistoryEnabled"
+    static let agentHistoryRetentionDays = "agentHistoryRetentionDays"
     static let todosCloseOnClickOutside = "todosCloseOnClickOutside"
     static let todosWindowFrame = "todosWindowFrame"
     /// "all", "open", or "done". The window opens on the incomplete list.
@@ -693,6 +703,7 @@ enum DefaultsKey {
     static let panelUtilityCameraPreview = "panelUtilityCameraPreview"
     static let panelUtilityScratchpad = "panelUtilityScratchpad"
     static let panelUtilityTodos = "panelUtilityTodos"
+    static let panelUtilityAgent = "panelUtilityAgent"
     static let clipboardHistoryShortcutEnabled = "clipboardHistoryShortcutEnabled"
     static let clipboardHistoryShortcut = "clipboardHistoryShortcut"
     // Mode chooser visibility for dedicated capture shortcuts.
@@ -1800,6 +1811,16 @@ enum Defaults {
         DefaultsKey.scratchpadShortcut: GlobalShortcut.scratchpadDefault.storageValue,
         DefaultsKey.todosShortcutEnabled: false,
         DefaultsKey.todosShortcut: GlobalShortcut.todosDefault.storageValue,
+        DefaultsKey.agentEnabled: false,
+        DefaultsKey.agentShortcutEnabled: true,
+        DefaultsKey.agentShortcut: GlobalShortcut.agentDefault.storageValue,
+        DefaultsKey.agentBaseURL: "",
+        DefaultsKey.agentModel: "",
+        DefaultsKey.agentMaxToolCalls: AgentLimits.defaultMaxToolCalls,
+        DefaultsKey.agentConfirmationSeconds: AgentLimits.defaultConfirmationSeconds,
+        DefaultsKey.agentInstructions: "",
+        DefaultsKey.agentHistoryEnabled: true,
+        DefaultsKey.agentHistoryRetentionDays: 30,
         DefaultsKey.todosCloseOnClickOutside: true,
         DefaultsKey.todosListFilter: "open",
         DefaultsKey.commandBarShortcutEnabled: false,
@@ -1831,6 +1852,7 @@ enum Defaults {
         DefaultsKey.panelUtilityCameraPreview: true,
         DefaultsKey.panelUtilityScratchpad: true,
         DefaultsKey.panelUtilityTodos: true,
+        DefaultsKey.panelUtilityAgent: true,
         DefaultsKey.clipboardHistoryShortcutEnabled: true,
         DefaultsKey.clipboardHistoryShortcut: GlobalShortcut.clipboardDefault.storageValue,
         DefaultsKey.recorderShortcutEnabled: false,
