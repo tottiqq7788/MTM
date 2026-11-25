@@ -1,0 +1,17 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-AGENT-001-runtime",
+  "work_package_id": "WP-MTM-AGENT-001",
+  "commit": "59b0a6057d46432c9aa874147b322c4a673a7efc",
+  "type": "runtime_e2e",
+  "status": "passed",
+  "command_or_source": "本机 127.0.0.1:8765 的 OpenAI 兼容脚本服务，加上已安装的 MTM (Developer).app。用辅助功能读取窗口，并向该进程发送 Command-V 和按钮点击。三条任务：把音量调到 30% 再改回来；新建一个待办再删掉（点允许这一次）；清空废纸篓（点拒绝）。",
+  "result_summary": "音量从 49 调到 30 再调回 49，窗口列出 audio.volume.get 和两次 audio.volume.set，结果都是成功。待办先列出项目，再新增标题为 E2E 临时待办，确认卡片出现后点允许，步骤显示 todo.delete（已确认）和成功，todos.json 里不再有这个标题。清空废纸篓弹出确认卡片，点拒绝后工具结果是 user_declined，窗口显示 trash.empty 你拒绝了 / 未执行，回答说明没有清空。open.agent 在功能安装时返回 opened true；清理测试开关后返回 feature_unavailable。会话文件权限是 0600。结束后删掉测试用的开关、会话目录，音量仍是 49，开发版已重新打开。",
+  "limitations": [
+    "模型不是第三方服务。环境里没有可用的厂商 API Key，所以用本机脚本按固定顺序返回工具调用。这验证的是应用、确认卡片和随包 mtm，不是某个模型的判断",
+    "Computer Use 的辅助功能和屏幕录制未授权，没有窗口截图。界面记录来自辅助功能树",
+    "确认超时没有在运行态等到 60 秒，只在单元测试里覆盖",
+    "测试过程中剪贴板被写成了「把音量调到 30% 再改回来」，原来的剪贴板内容无法恢复",
+    "只在 macOS 26 的开发版（com.mtm.app.dev）上运行，正式版未启动"
+  ]
+}

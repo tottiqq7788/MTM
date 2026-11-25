@@ -1,0 +1,14 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-AGENT-001-unit",
+  "work_package_id": "WP-MTM-AGENT-001",
+  "commit": "59b0a6057d46432c9aa874147b322c4a673a7efc",
+  "type": "unit",
+  "status": "failed",
+  "command_or_source": "./build.sh --test；另单独跑 ./build.sh --test-suite=agent 与 ./build.sh --test-suite=cli。父提交 dcc0381 上单独复跑了 pointer-input、repository、switcher-model、localization。",
+  "result_summary": "agent 套件 OK（33）。cli 套件 OK（336），其中包含 open.agent 的规格。全量 ./build.sh --test 为 TESTS FAILED（6 of 118618）。失败的 6 条在父提交 dcc0381 上同样失败，涉及的源文件不在本次差异里：SuperKeyTapContract.swift:329、TodoStrings.swift 的直引号和法文空格、SwitcherModelFeatureTests.swift:389、KeyMappingStrings 的俄文和乌克兰文破折号。PREFERENCE CLEANUP、UNINSTALL SPACES、DEVELOPER INSTALL ISOLATION 通过。因此本工作包不能按全绿收口。",
+  "limitations": [
+    "全量测试跑在确认卡片文案调整之前。那次调整只在 AgentChatView.swift，测试二进制不编译这个文件，开发版在调整之后编译并通过了运行态三条",
+    "没有把父提交上已经失败的 6 条改成通过，避免把无关文案和快捷键守卫混进这个工作包"
+  ]
+}

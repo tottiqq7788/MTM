@@ -1,0 +1,14 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-AGENT-001-static",
+  "work_package_id": "WP-MTM-AGENT-001",
+  "commit": "59b0a6057d46432c9aa874147b322c4a673a7efc",
+  "type": "static",
+  "status": "passed",
+  "command_or_source": "python3 governance/architecture/tools/audit_project.py",
+  "result_summary": "审计 status passed。L0-MTM-006、L1-MTM-006、L2-MTM-006 已写入语义地图。L0-MTM-004 的原文没有改，只新增 open.agent。工作包 WP-MTM-AGENT-001 保持 approved，因为全量单元测试这条证据没有通过，不能收口。",
+  "limitations": [
+    "审计脚本只核对治理结构和引用，不评价产品行为，也不评价运行态证据",
+    "本文件记录在后续提交里，描述的是不可变提交 59b0a6057d46432c9aa874147b322c4a673a7efc"
+  ]
+}
