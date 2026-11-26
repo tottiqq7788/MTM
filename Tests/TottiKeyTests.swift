@@ -49,11 +49,12 @@ enum TottiKeyTests {
         }
         func key(_ code: Int, at time: TimeInterval,
                  modifiers: GlobalShortcutModifiers = [],
-                 autoRepeat: Bool = false) -> TottiKeyEvent {
+                 autoRepeat: Bool = false,
+                 synthesized: Bool = false) -> TottiKeyEvent {
             TottiKeyEvent(keyCode: Int64(code),
                           isKeyDown: true,
                           isAutoRepeat: autoRepeat,
-                          isSynthesized: false,
+                          isSynthesized: synthesized,
                           heldSystemModifiers: modifiers,
                           time: time)
         }
@@ -118,5 +119,50 @@ enum TottiKeyTests {
                      "a space the app itself typed is not totti")
         suite.expect(synthetic.process(key(kVK_ANSI_A, at: 0.01)) == .pass,
                      "a key after that space is not totti")
+
+        let postedL = GlobalShortcut(keyCode: Int64(kVK_ANSI_L), modifiers: [.totti])
+        var posted = TottiKeyEngine()
+        suite.expect(posted.process(space(true, at: 0)) == .suppress, "space is armed before a posted key")
+        suite.expect(posted.process(key(kVK_ANSI_L, at: 0.01, synthesized: true)) == .pass,
+                     "a posted L is not a totti chord")
+        suite.expect(posted.isTottiHeld, "a posted key leaves totti held")
+        suite.expect(posted.process(space(false, at: 0.02)) == .emitSpace,
+                     "a posted key does not consume the space tap")
+        suite.expect(!posted.isTottiHeld, "releasing after a posted key lets totti go")
+        suite.expect(posted.process(key(kVK_ANSI_L, at: 0.03)) == .pass,
+                     "L after that release is not a chord")
+
+        var realL = TottiKeyEngine()
+        suite.expect(realL.process(space(true, at: 0)) == .suppress, "space is armed before L")
+        suite.expect(realL.process(key(kVK_ANSI_L, at: 0.01)) == .chord(postedL, isRepeat: false),
+                     "a real L while space is held is totti+L")
+        suite.expect(realL.process(space(false, at: 0.02)) == .releaseTotti,
+                     "releasing after L types no space")
+
+        var staleUp = TottiKeyEngine()
+        suite.expect(staleUp.process(space(true, at: 0)) == .suppress, "space is armed before a stale key-up")
+        suite.expect(staleUp.process(space(false, at: 0.02, synthesized: true)) == .releaseTotti,
+                     "a space key-up while totti is armed releases it even with the posted mark")
+        suite.expect(!staleUp.isTottiHeld, "a marked space key-up lets totti go")
+        suite.expect(staleUp.process(space(false, at: 0.03, synthesized: true)) == .pass,
+                     "a posted space key-up does nothing once totti is already up")
+
+        var lost = TottiKeyEngine()
+        suite.expect(lost.releaseBecauseSpaceIsUp() == .pass,
+                     "a hardware release does nothing before space is pressed")
+        suite.expect(lost.process(space(true, at: 0)) == .suppress, "space is armed before the hardware check")
+        suite.expect(lost.releaseBecauseSpaceIsUp() == .releaseTotti,
+                     "a space bar that is already up releases totti without typing a space")
+        suite.expect(!lost.isTottiHeld, "the hardware release lets totti go")
+        suite.expect(lost.releaseBecauseSpaceIsUp() == .pass, "a second hardware release does nothing")
+
+        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: true, spaceDown: true) == .recheck,
+                     "space still down keeps the hold under watch")
+        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: true, spaceDown: false) == .release,
+                     "space physically up releases a hold whose key-up was lost")
+        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: false, spaceDown: false) == .recheck,
+                     "a newer press is not released by the previous press's reading")
+        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: false, sameHold: true, spaceDown: false) == .idle,
+                     "an engine that already released does not release again")
     }
 }

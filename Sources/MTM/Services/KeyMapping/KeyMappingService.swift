@@ -8,7 +8,10 @@ import Foundation
 /// Replaces saved keys while the list is not empty and Accessibility is
 /// granted. The tap sits at the tail of the keyboard, behind the Totti
 /// listener, so a Totti combination is already marked when it arrives.
-/// Posted targets carry the synthetic mark and are not mapped again.
+/// Posted targets carry the synthetic mark and are not mapped again. The
+/// post waits until this callback has returned: posting into the HID stream
+/// from inside it re-enters every listener before the space bar's key-up
+/// can be seen, which is how Totti stays armed.
 final class KeyMappingService: ObservableObject {
     static let shared = KeyMappingService()
 
@@ -18,6 +21,15 @@ final class KeyMappingService: ObservableObject {
     private var mappings: [KeyMapping] = []
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
+    private var postQueue = KeyMappingPostQueue()
+    /// Nested callbacks must not look "outside" when an inner one returns,
+    /// or a post started by the outer callback would run before it returns.
+    private var callbackDepth = 0
+    private var flushingPosts = false
+    private var flushScheduled = false
+
+    /// The source key whose target is still down. Main thread only.
+    var heldSourceKey: Int64? { engine.heldSourceKey }
 
     private init() {
         SessionActivity.shared.onChange { [weak self] _ in self?.syncWithPreferences() }
@@ -89,7 +101,16 @@ final class KeyMappingService: ObservableObject {
         isRunning = false
     }
 
+    /// The hardware source came up without a key-up. Only that key is released:
+    /// a newer hold of a different source is left alone.
+    func releaseHeldSourceIfUp(_ keyCode: Int64) {
+        guard engine.heldSourceKey == keyCode else { return }
+        releaseHeld()
+    }
+
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        callbackDepth += 1
+        defer { callbackDepth -= 1 }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if SessionActivity.shared.isActive, AXIsProcessTrusted(), !mappings.isEmpty, let tap {
                 CGEvent.tapEnable(tap: tap, enable: true)
@@ -113,8 +134,10 @@ final class KeyMappingService: ObservableObject {
         }
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let userData = event.getIntegerValueField(.eventSourceUserData)
-        var modifiers = GlobalShortcutModifiers(cgFlags: event.flags)
-        if userData == TottiKeyMark.chord { modifiers.insert(.totti) }
+        let modifiers = KeyMappingChordMark.modifiers(
+            GlobalShortcutModifiers(cgFlags: event.flags),
+            userData: userData,
+            tottiIsHeld: TottiKeyService.shared.isTottiHeld)
         let previous = engine.heldTarget
         let outcome = engine.process(KeyMappingEvent(
             keyCode: keyCode,
@@ -157,19 +180,50 @@ final class KeyMappingService: ObservableObject {
         post(target, down: false, autoRepeat: false)
     }
 
-    /// The mark is the same one a synthesized space uses, so neither this
-    /// listener nor the Totti listener treats the posted key as a new press.
+    /// Records the target and sends it once this callback has returned. A
+    /// caller that is already outside the callback (tear-down, the hold
+    /// check) sends immediately, so a released key does not wait a turn.
     @discardableResult
     private func post(_ shortcut: GlobalShortcut, down: Bool, autoRepeat: Bool) -> Bool {
-        guard shortcut.canBePosted, let code = UInt16(exactly: shortcut.keyCode) else { return false }
-        let source = CGEventSource(stateID: .hidSystemState)
-        guard let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(code), keyDown: down) else {
-            return false
+        guard shortcut.canBePosted, UInt16(exactly: shortcut.keyCode) != nil else { return false }
+        postQueue.enqueue(shortcut, down: down, autoRepeat: autoRepeat)
+        if callbackDepth > 0 || flushingPosts {
+            scheduleFlush()
+        } else {
+            flushQueuedPosts()
         }
-        event.flags = shortcut.syntheticEventFlags
-        if autoRepeat { event.setIntegerValueField(.keyboardEventAutorepeat, value: 1) }
+        return true
+    }
+
+    private func scheduleFlush() {
+        guard !flushScheduled else { return }
+        flushScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            self?.flushQueuedPosts()
+        }
+    }
+
+    private func flushQueuedPosts() {
+        guard !flushingPosts else { return }
+        flushingPosts = true
+        defer { flushingPosts = false }
+        flushScheduled = false
+        for item in postQueue.drain() {
+            deliver(item)
+        }
+    }
+
+    /// The mark is the same one a synthesized space uses, so neither this
+    /// listener nor the Totti listener treats the posted key as a new press.
+    private func deliver(_ item: KeyMappingPostQueue.Item) {
+        guard let code = UInt16(exactly: item.shortcut.keyCode) else { return }
+        let source = CGEventSource(stateID: .hidSystemState)
+        guard let event = CGEvent(keyboardEventSource: source,
+                                  virtualKey: CGKeyCode(code),
+                                  keyDown: item.isKeyDown) else { return }
+        event.flags = item.shortcut.syntheticEventFlags
+        if item.isAutoRepeat { event.setIntegerValueField(.keyboardEventAutorepeat, value: 1) }
         event.setIntegerValueField(.eventSourceUserData, value: TottiKeyMark.syntheticSpace)
         event.post(tap: .cghidEventTap)
-        return true
     }
 }

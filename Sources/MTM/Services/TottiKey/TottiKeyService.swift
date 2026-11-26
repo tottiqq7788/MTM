@@ -17,6 +17,16 @@ final class TottiKeyService {
     /// The chord key a registered shortcut consumed. Its repeats and release
     /// stay swallowed so the letter is not also typed.
     private var swallowed: GlobalShortcut?
+    /// Bumps when a new press arms Totti, so a reading taken for the previous
+    /// press cannot release the new one.
+    private var holdGeneration: UInt = 0
+    /// Bumps on tear-down, so a reading already in flight is discarded.
+    private var holdEpoch: UInt = 0
+    private var holdWatchdog: DispatchWorkItem?
+
+    /// Main thread only, like the engine. The mapping listener reads it so a
+    /// chord mark that outlived the space bar does not keep replacing keys.
+    var isTottiHeld: Bool { engine.isTottiHeld }
 
     private init() {
         SessionActivity.shared.onChange { [weak self] _ in self?.syncWithPreferences() }
@@ -59,6 +69,8 @@ final class TottiKeyService {
     }
 
     private func tearDown() {
+        holdEpoch &+= 1
+        cancelHoldWatchdog()
         engine.reset()
         swallowed = nil
         if let tap {
@@ -78,6 +90,10 @@ final class TottiKeyService {
                UserDefaults.standard.bool(forKey: DefaultsKey.tottiKeyEnabled),
                let tap {
                 CGEvent.tapEnable(tap: tap, enable: true)
+                // The key-up that arrived while the tap was off never reaches
+                // the engine. Ask the hardware immediately; space may still
+                // be down, so this does not clear the hold on its own.
+                reconcileHold()
             } else {
                 DispatchQueue.main.async { self.tearDown() }
             }
@@ -93,13 +109,7 @@ final class TottiKeyService {
         if ScreenBlackoutVisibility.swallowsKeys {
             swallowed = nil
             if type == .keyDown || type == .keyUp {
-                _ = engine.process(TottiKeyEvent(
-                    keyCode: event.getIntegerValueField(.keyboardEventKeycode),
-                    isKeyDown: type == .keyDown,
-                    isAutoRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
-                    isSynthesized: event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.syntheticSpace,
-                    heldSystemModifiers: GlobalShortcutModifiers(cgFlags: event.flags),
-                    time: Date().timeIntervalSinceReferenceDate))
+                _ = process(event, type: type)
             }
             return Unmanaged.passUnretained(event)
         }
@@ -112,13 +122,7 @@ final class TottiKeyService {
             return nil
         }
 
-        let outcome = engine.process(TottiKeyEvent(
-            keyCode: keyCode,
-            isKeyDown: type == .keyDown,
-            isAutoRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
-            isSynthesized: event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.syntheticSpace,
-            heldSystemModifiers: GlobalShortcutModifiers(cgFlags: event.flags),
-            time: Date().timeIntervalSinceReferenceDate))
+        let outcome = process(event, type: type)
         switch outcome {
         case .pass:
             return Unmanaged.passUnretained(event)
@@ -163,5 +167,105 @@ final class TottiKeyService {
         up.setIntegerValueField(.eventSourceUserData, value: TottiKeyMark.syntheticSpace)
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)
+    }
+
+    private func process(_ event: CGEvent, type: CGEventType) -> TottiKeyOutcome {
+        let wasHeld = engine.isTottiHeld
+        let outcome = engine.process(TottiKeyEvent(
+            keyCode: event.getIntegerValueField(.keyboardEventKeycode),
+            isKeyDown: type == .keyDown,
+            isAutoRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+            isSynthesized: event.getIntegerValueField(.eventSourceUserData) == TottiKeyMark.syntheticSpace,
+            heldSystemModifiers: GlobalShortcutModifiers(cgFlags: event.flags),
+            time: Date().timeIntervalSinceReferenceDate))
+        noteHold(wasHeld: wasHeld)
+        return outcome
+    }
+
+    private func noteHold(wasHeld: Bool) {
+        if engine.isTottiHeld {
+            if !wasHeld {
+                holdGeneration &+= 1
+                armHoldWatchdog()
+            }
+        } else if wasHeld {
+            cancelHoldWatchdog()
+        }
+    }
+
+    private func armHoldWatchdog() {
+        holdWatchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.reconcileHold()
+        }
+        holdWatchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + TottiKeyEngine.tapLimit, execute: work)
+    }
+
+    private func cancelHoldWatchdog() {
+        holdWatchdog?.cancel()
+        holdWatchdog = nil
+    }
+
+    /// While the engine believes the space bar is down, compare that with the
+    /// hardware. A lost key-up never arrives here, and waiting for the next
+    /// space press is what leaves L mapped to an arrow. The read is off the
+    /// main thread: `keyState` takes a lock the main run loop itself has to
+    /// service, so calling it here deadlocks.
+    private func reconcileHold() {
+        guard tap != nil else { return }
+        guard engine.isTottiHeld || KeyMappingService.shared.heldSourceKey != nil else {
+            cancelHoldWatchdog()
+            return
+        }
+        let epoch = holdEpoch
+        let generation = holdGeneration
+        let sourceKey = KeyMappingService.shared.heldSourceKey
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let spaceDown = Self.hardwareKeyIsDown(TottiKeyEngine.spaceKeyCode) ?? true
+            let sourceDown = sourceKey.flatMap(Self.hardwareKeyIsDown)
+            DispatchQueue.main.async {
+                self?.applyHoldReading(epoch: epoch,
+                                       generation: generation,
+                                       spaceDown: spaceDown,
+                                       sourceKey: sourceKey,
+                                       sourceDown: sourceDown)
+            }
+        }
+    }
+
+    private func applyHoldReading(epoch: UInt,
+                                  generation: UInt,
+                                  spaceDown: Bool,
+                                  sourceKey: Int64?,
+                                  sourceDown: Bool?) {
+        guard epoch == holdEpoch, tap != nil else { return }
+        if let sourceKey, sourceDown == false {
+            KeyMappingService.shared.releaseHeldSourceIfUp(sourceKey)
+        }
+        switch TottiKeyEngine.holdReconciliation(engineHeld: engine.isTottiHeld,
+                                                 sameHold: generation == holdGeneration,
+                                                 spaceDown: spaceDown) {
+        case .release:
+            let wasHeld = engine.isTottiHeld
+            let outcome = engine.releaseBecauseSpaceIsUp()
+            noteHold(wasHeld: wasHeld)
+            if outcome == .releaseTotti {
+                AppSwitcher.shared.noteTottiModifierReleased()
+            }
+        case .recheck:
+            guard engine.isTottiHeld else { return }
+            armHoldWatchdog()
+        case .idle:
+            cancelHoldWatchdog()
+        }
+    }
+
+    /// Nil when the code cannot be a hardware key. A failed space read is
+    /// treated as still down by the caller, so a bad conversion cannot release
+    /// a hold that is real.
+    private static func hardwareKeyIsDown(_ keyCode: Int64) -> Bool? {
+        guard let code = UInt16(exactly: keyCode) else { return nil }
+        return CGEventSource.keyState(.hidSystemState, key: CGKeyCode(code))
     }
 }

@@ -150,5 +150,26 @@ enum KeyMappingTests {
                      "a running mapping claims its source")
         suite.expect(!KeyMappingEngine.owns(plain, among: [mapping]),
                      "the same key without totti is not that mapping")
+
+        let bare = GlobalShortcutModifiers()
+        suite.expect(KeyMappingChordMark.modifiers(bare, userData: TottiKeyMark.chord, tottiIsHeld: true) == [.totti],
+                     "a chord mark counts while totti is held")
+        suite.expect(KeyMappingChordMark.modifiers(bare, userData: TottiKeyMark.chord, tottiIsHeld: false) == bare,
+                     "a chord mark is ignored once totti has been released")
+        suite.expect(KeyMappingChordMark.modifiers([.shift], userData: TottiKeyMark.chord, tottiIsHeld: true)
+                        == [.shift, .totti],
+                     "a chord mark keeps the system modifiers that were already down")
+        suite.expect(KeyMappingChordMark.modifiers(bare, userData: TottiKeyMark.syntheticSpace, tottiIsHeld: true) == bare,
+                     "a posted key does not become a totti chord")
+
+        var queue = KeyMappingPostQueue()
+        let right = GlobalShortcut(keyCode: Int64(kVK_RightArrow), modifiers: [])
+        queue.enqueue(right, down: true, autoRepeat: false)
+        queue.enqueue(right, down: false, autoRepeat: false)
+        let posted = queue.drain()
+        suite.expect(posted.count == 2 && posted[0].isKeyDown && !posted[1].isKeyDown
+                        && posted[0].shortcut == right && posted[1].shortcut == right,
+                     "a mapped key goes down before it comes up")
+        suite.expect(queue.drain().isEmpty, "draining the post queue takes everything")
     }
 }

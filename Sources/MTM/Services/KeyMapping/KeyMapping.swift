@@ -129,12 +129,47 @@ enum KeyMappingOutcome: Equatable {
     case emitUp(GlobalShortcut)
 }
 
+/// The chord mark is only meaningful while the space bar is still Totti.
+/// A mark left on a later hardware event must not keep mapping that key.
+enum KeyMappingChordMark {
+    static func modifiers(_ eventModifiers: GlobalShortcutModifiers,
+                          userData: Int64,
+                          tottiIsHeld: Bool) -> GlobalShortcutModifiers {
+        guard userData == TottiKeyMark.chord, tottiIsHeld else { return eventModifiers }
+        var modifiers = eventModifiers
+        modifiers.insert(.totti)
+        return modifiers
+    }
+}
+
+/// Target keys waiting to be posted. Down stays ahead of up, because the
+/// listener that recorded them may still be inside its callback.
+struct KeyMappingPostQueue: Equatable {
+    struct Item: Equatable {
+        var shortcut: GlobalShortcut
+        var isKeyDown: Bool
+        var isAutoRepeat: Bool
+    }
+
+    private(set) var items: [Item] = []
+
+    mutating func enqueue(_ shortcut: GlobalShortcut, down: Bool, autoRepeat: Bool) {
+        items.append(Item(shortcut: shortcut, isKeyDown: down, isAutoRepeat: autoRepeat))
+    }
+
+    mutating func drain() -> [Item] {
+        let batch = items
+        items.removeAll()
+        return batch
+    }
+}
+
 /// Decides when a key is replaced. A posted target is marked synthesized, so
 /// it cannot match another rule on the way back through the listener.
 struct KeyMappingEngine {
     var mappings: [KeyMapping]
     private(set) var heldTarget: GlobalShortcut?
-    private var heldSourceKey: Int64?
+    private(set) var heldSourceKey: Int64?
 
     init(mappings: [KeyMapping] = []) {
         self.mappings = mappings
