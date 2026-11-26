@@ -136,33 +136,16 @@ enum TottiKeyTests {
         suite.expect(realL.process(space(true, at: 0)) == .suppress, "space is armed before L")
         suite.expect(realL.process(key(kVK_ANSI_L, at: 0.01)) == .chord(postedL, isRepeat: false),
                      "a real L while space is held is totti+L")
-        suite.expect(realL.process(space(false, at: 0.02)) == .releaseTotti,
-                     "releasing after L types no space")
-
-        var staleUp = TottiKeyEngine()
-        suite.expect(staleUp.process(space(true, at: 0)) == .suppress, "space is armed before a stale key-up")
-        suite.expect(staleUp.process(space(false, at: 0.02, synthesized: true)) == .releaseTotti,
-                     "a space key-up while totti is armed releases it even with the posted mark")
-        suite.expect(!staleUp.isTottiHeld, "a marked space key-up lets totti go")
-        suite.expect(staleUp.process(space(false, at: 0.03, synthesized: true)) == .pass,
-                     "a posted space key-up does nothing once totti is already up")
-
-        var lost = TottiKeyEngine()
-        suite.expect(lost.releaseBecauseSpaceIsUp() == .pass,
-                     "a hardware release does nothing before space is pressed")
-        suite.expect(lost.process(space(true, at: 0)) == .suppress, "space is armed before the hardware check")
-        suite.expect(lost.releaseBecauseSpaceIsUp() == .releaseTotti,
-                     "a space bar that is already up releases totti without typing a space")
-        suite.expect(!lost.isTottiHeld, "the hardware release lets totti go")
-        suite.expect(lost.releaseBecauseSpaceIsUp() == .pass, "a second hardware release does nothing")
-
-        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: true, spaceDown: true) == .recheck,
-                     "space still down keeps the hold under watch")
-        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: true, spaceDown: false) == .release,
-                     "space physically up releases a hold whose key-up was lost")
-        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: true, sameHold: false, spaceDown: false) == .recheck,
-                     "a newer press is not released by the previous press's reading")
-        suite.expect(TottiKeyEngine.holdReconciliation(engineHeld: false, sameHold: true, spaceDown: false) == .idle,
-                     "an engine that already released does not release again")
+        suite.expect(realL.process(key(kVK_RightArrow, at: 0.02, synthesized: true)) == .pass,
+                     "the arrow posted for that L is not another chord")
+        suite.expect(realL.isTottiHeld, "posting the arrow leaves totti held")
+        suite.expect(realL.process(key(kVK_ANSI_L, at: 0.4)) == .chord(postedL, isRepeat: false),
+                     "another L while space is still held is totti+L again")
+        suite.expect(realL.process(space(false, at: 0.5, synthesized: true)) == .pass,
+                     "a posted space key-up does not cancel a hold")
+        suite.expect(realL.isTottiHeld, "totti stays held until the physical space key comes up")
+        suite.expect(realL.process(space(false, at: 0.5)) == .releaseTotti,
+                     "releasing space after several L presses types no space")
+        suite.expect(!realL.isTottiHeld, "the physical space key-up lets totti go")
     }
 }

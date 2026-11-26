@@ -28,9 +28,6 @@ final class KeyMappingService: ObservableObject {
     private var flushingPosts = false
     private var flushScheduled = false
 
-    /// The source key whose target is still down. Main thread only.
-    var heldSourceKey: Int64? { engine.heldSourceKey }
-
     private init() {
         SessionActivity.shared.onChange { [weak self] _ in self?.syncWithPreferences() }
     }
@@ -101,13 +98,6 @@ final class KeyMappingService: ObservableObject {
         isRunning = false
     }
 
-    /// The hardware source came up without a key-up. Only that key is released:
-    /// a newer hold of a different source is left alone.
-    func releaseHeldSourceIfUp(_ keyCode: Int64) {
-        guard engine.heldSourceKey == keyCode else { return }
-        releaseHeld()
-    }
-
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         callbackDepth += 1
         defer { callbackDepth -= 1 }
@@ -144,7 +134,7 @@ final class KeyMappingService: ObservableObject {
             modifiers: modifiers,
             isKeyDown: type == .keyDown,
             isAutoRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
-            isSynthesized: userData == TottiKeyMark.syntheticSpace))
+            isSynthesized: OwnKeyEvent.isPosted(event)))
         switch outcome {
         case .pass:
             return Unmanaged.passUnretained(event)

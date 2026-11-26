@@ -169,7 +169,7 @@ struct KeyMappingPostQueue: Equatable {
 struct KeyMappingEngine {
     var mappings: [KeyMapping]
     private(set) var heldTarget: GlobalShortcut?
-    private(set) var heldSourceKey: Int64?
+    private var heldSourceKey: Int64?
 
     init(mappings: [KeyMapping] = []) {
         self.mappings = mappings

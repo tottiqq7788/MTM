@@ -28,18 +28,6 @@ enum TottiKeyOutcome: Equatable {
     case chord(GlobalShortcut, isRepeat: Bool)
 }
 
-/// What a hardware reading means for a hold the engine still believes in.
-/// `sameHold` is false when a newer press replaced the one that was measured,
-/// so a stale "already up" must not cancel that newer press.
-enum TottiHoldReconciliation: Equatable {
-    /// Space still looks down, or the reading belongs to an older press.
-    case recheck
-    /// The space bar is physically up and this is still the press we measured.
-    case release
-    /// The engine has already let go.
-    case idle
-}
-
 /// Decides when the space bar is still a space and when it is the Totti key.
 /// A tap under 250 ms with no other key types a space. Holding it and pressing
 /// another key makes that key Totti plus whatever system modifiers are already
@@ -88,21 +76,6 @@ struct TottiKeyEngine {
         return .chord(shortcut, isRepeat: event.isAutoRepeat)
     }
 
-    /// The space bar is already up, but no key-up reached `process`. The
-    /// watchdog asks for the release a real key-up would have produced. A
-    /// space typed now would land long after the tap, so this never emits one.
-    mutating func releaseBecauseSpaceIsUp() -> TottiKeyOutcome {
-        guard armed else { return .pass }
-        disarm()
-        return .releaseTotti
-    }
-
-    static func holdReconciliation(engineHeld: Bool, sameHold: Bool, spaceDown: Bool) -> TottiHoldReconciliation {
-        guard engineHeld else { return .idle }
-        if spaceDown || !sameHold { return .recheck }
-        return .release
-    }
-
     /// A registered Totti shortcut consumes the key. The same key without
     /// Totti does not, so the two can be assigned at the same time.
     static func claims(_ shortcut: GlobalShortcut, registered: [GlobalShortcut]) -> Bool {
@@ -110,17 +83,9 @@ struct TottiKeyEngine {
     }
 
     private mutating func processSpace(_ event: TottiKeyEvent) -> TottiKeyOutcome {
-        if event.isSynthesized {
-            // The replacement space is posted only after a real release has
-            // already disarmed. A key-up that still finds Totti armed is a
-            // real release wearing a stale mark. Leaving it armed is what
-            // sticks the modifier. The tap itself is over, so no space is typed.
-            if !event.isKeyDown, armed {
-                disarm()
-                return .releaseTotti
-            }
-            return .pass
-        }
+        // A space this app posted is not a press and not a release. Only the
+        // physical key-up ends the hold; a posted one must not cancel it.
+        if event.isSynthesized { return .pass }
         if !event.isKeyDown {
             guard armed else { return .pass }
             let chorded = usedWithAnotherKey
