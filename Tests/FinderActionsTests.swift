@@ -159,7 +159,7 @@ enum FinderActionsTests {
 
     private static func catalog(_ suite: TestSuite) {
         suite.expect(!AppFeature.finder.installedByDefault
-                        && !FeaturePreset.essential.features.contains(.finder)
+                        && FeaturePreset.allCases.allSatisfy { !$0.features.contains(.finder) }
                         && AppFeature.finder.enabledKeys == [DefaultsKey.finderDismissEnabled]
                         && AppFeature.finder.onboardingPermissions.isEmpty,
                      "Finder is opt-in and command-Q stays off until the settings switch")

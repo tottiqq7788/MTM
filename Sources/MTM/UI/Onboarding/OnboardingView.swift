@@ -35,12 +35,17 @@ struct OnboardingView: View {
         let defaults = UserDefaults.standard
         let selectionWasApplied = defaults.bool(forKey: DefaultsKey.hasOnboarded)
             || defaults.integer(forKey: DefaultsKey.onboardingStep) >= 2
-        // Startup has already installed the first-run preset and any features
-        // declared in the settings file. Show the selection Continue will save.
+        // A clean install has nothing loaded yet. Offer the recommended set
+        // until the purpose step saves a choice. A settings file, or a setup
+        // resumed after a permission relaunch, keeps the features already there.
         let features = Set(AppFeature.allCases.filter(\.isAvailable))
-        _selectedFeatures = State(initialValue: features)
-        _selectedPreset = State(initialValue: !selectionWasApplied && features == FeaturePreset.essential.features
-            ? .essential : nil)
+        if !selectionWasApplied && features.isEmpty {
+            _selectedPreset = State(initialValue: .recommended)
+            _selectedFeatures = State(initialValue: FeaturePreset.recommended.features)
+        } else {
+            _selectedFeatures = State(initialValue: features)
+            _selectedPreset = State(initialValue: FeaturePreset.allCases.first { $0.features == features })
+        }
     }
 
     private var setupPermissions: [AppPermission] {
@@ -116,9 +121,11 @@ struct OnboardingView: View {
                     onFinish()
                 } else {
                     if current == .purpose {
-                        FeatureRuntime.shared.replaceAvailable(
-                            with: selectedFeatures,
-                            enabling: selectedPreset?.enableKeys ?? [])
+                        if let preset = selectedPreset {
+                            FeatureRuntime.shared.apply(preset)
+                        } else {
+                            FeatureRuntime.shared.replaceAvailable(with: selectedFeatures)
+                        }
                     }
                     withAnimation(.easeInOut(duration: 0.2)) { index += 1 }
                 }
@@ -208,15 +215,11 @@ private struct WelcomeStep: View {
 
 // MARK: - Purpose step
 
-/// Presets are quick starts, while the catalog below allows an exact choice.
-/// Both use the Features hub's own names and descriptions so setup stays
-/// consistent with what the person can change later.
+/// Two starting points. Individual features stay on the Features page.
 private struct PurposeStep: View {
     @ObservedObject private var l10n = L10n.shared
     @Binding var selectedFeatures: Set<AppFeature>
     @Binding var selectedPreset: FeaturePreset?
-
-    private var hub: FeatureHubStrings { FeatureStrings.hub(l10n.language) }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -227,36 +230,6 @@ private struct PurposeStep: View {
             VStack(spacing: 8) {
                 ForEach(FeaturePreset.allCases) { preset in
                     bundleCard(preset)
-                }
-            }
-            .padding(.horizontal, 28)
-
-            HStack {
-                Text(hub.tabFeatures.uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .tracking(1)
-                Spacer()
-                Text(String(format: hub.activeCountFormat,
-                            selectedFeatures.count, FeatureRuntime.shared.installableCount))
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 28)
-
-            // Eager, like the Features hub (#2311, #2642): a lazy stack nested
-            // here re-estimated the cards below the fold on every scroll step
-            // and re-anchored the viewport until the app hung.
-            VStack(spacing: 14) {
-                ForEach(FeatureGroup.allCases, id: \.self) { group in
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(groupTitle(group))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        ForEach(AppFeature.displayOrder(in: group), id: \.self) { feature in
-                            featureCard(feature)
-                        }
-                    }
                 }
             }
             .padding(.horizontal, 28)
@@ -274,17 +247,15 @@ private struct PurposeStep: View {
 
     private func name(_ preset: FeaturePreset) -> String {
         switch preset {
-        case .essential: return hub.presetEssentialName
-        case .windows: return hub.presetWindowsName
-        case .battery: return hub.presetBatteryName
+        case .recommended: return l10n.s.obPresetRecommendedName
+        case .empty: return l10n.s.obPresetEmptyName
         }
     }
 
     private func caption(_ preset: FeaturePreset) -> String {
         switch preset {
-        case .essential: return hub.presetEssentialDesc
-        case .windows: return hub.presetWindowsDesc
-        case .battery: return hub.presetBatteryDesc
+        case .recommended: return l10n.s.obPresetRecommendedDesc
+        case .empty: return l10n.s.obPresetEmptyDesc
         }
     }
 
@@ -333,86 +304,6 @@ private struct PurposeStep: View {
         .accessibilityLabel("\(name(preset)). \(caption(preset))")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(.easeOut(duration: 0.15), value: selectedPreset)
-    }
-
-    private func featureCard(_ feature: AppFeature) -> some View {
-        let selected = selectedFeatures.contains(feature)
-        // The picker writes availability through the same runtime gate as the
-        // hub, so a feature this Mac cannot run would silently stay off after
-        // being ticked here. It is shown and refused instead, exactly as the
-        // hub row does it.
-        let blocked = feature.installBlockedReason
-        let card = Button {
-            selectedPreset = nil
-            if selected {
-                selectedFeatures.remove(feature)
-                if feature == .notch {
-                    selectedFeatures.subtract(AppFeature.dynamicIslandExtensions)
-                }
-            } else {
-                selectedFeatures.formUnion(feature.initialInstallGroup)
-            }
-        } label: {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(selected
-                          ? AnyShapeStyle(Theme.spaceGradient)
-                          : AnyShapeStyle(Color.secondary.opacity(0.16)))
-                    .frame(width: 32, height: 32)
-                    .overlay {
-                        Image(systemName: feature.symbolName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                            .accessibilityHidden(true)
-                    }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(feature.hubTitle(l10n.s, hub: hub))
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.primary)
-                    Text(feature.hubDescription(hub))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary.opacity(0.45))
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.09) : Color.primary.opacity(0.035))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(blocked != nil)
-        .opacity(blocked == nil ? 1 : 0.4)
-        .saturation(blocked == nil ? 1 : 0)
-        .accessibilityLabel("\(feature.hubTitle(l10n.s, hub: hub)). \(feature.hubDescription(hub))"
-                            + (blocked.map { ". \($0)" } ?? ""))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        // .help() never fires on a disabled control, so the tooltip sits on a
-        // wrapper outside it, the same way the Features hub row does it.
-        return HStack(spacing: 0) { card }.help(blocked ?? "")
-    }
-
-    private func groupTitle(_ group: FeatureGroup) -> String {
-        switch group {
-        case .windowsDock: return hub.groupWindowsDock
-        case .mouseKeyboard: return hub.groupMouseKeyboard
-        case .clipboardFiles: return hub.groupClipboardFiles
-        case .finderFiles: return hub.groupFinderFiles
-        case .sound: return hub.groupSound
-        case .energyDisplay: return hub.groupEnergyDisplay
-        case .tools: return hub.groupTools
-        case .dynamicIsland: return FeatureStrings.notch(l10n.language).title
-        case .monitor: return hub.groupMonitor
-        }
     }
 }
 

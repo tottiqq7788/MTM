@@ -3,66 +3,71 @@
 
 import Foundation
 
-/// One-click starting points for the Features hub. A preset is a shape, not a
-/// prison: applying one installs and engages its features and uninstalls the
-/// rest, but nothing is deleted — every feature keeps its settings and comes
-/// back with one click, exactly like any hub install.
+/// The two choices on the first-run purpose step. Applying one installs exactly
+/// its features and uninstalls the rest. Settings and enable switches stay as
+/// they are: a preset does not turn switches on, and nothing is deleted.
 enum FeaturePreset: String, CaseIterable, Identifiable {
-    case essential, windows, battery
+    case recommended, empty
 
     var id: String { rawValue }
 
-    /// A clean install starts from the small Essential set before any feature
-    /// binding runs. Updates keep every existing availability choice, and an
+    /// A clean install starts with nothing loaded, before any feature binding
+    /// runs. Updates keep every existing availability choice, and an
     /// interrupted setup keeps the selection already applied on its purpose
-    /// step.
+    /// step. Keys declared by a settings file are left alone.
     static func prepareFirstRunAvailability(in defaults: UserDefaults = .standard,
                                             preserving configuredKeys: Set<String> = []) {
         guard !defaults.bool(forKey: DefaultsKey.hasOnboarded),
               defaults.integer(forKey: DefaultsKey.onboardingStep) == 0
         else { return }
-        let selected = FeaturePreset.essential.features
         for feature in AppFeature.allCases where !configuredKeys.contains(feature.availabilityKey) {
-            defaults.set(selected.contains(feature), forKey: feature.availabilityKey)
+            defaults.set(false, forKey: feature.availabilityKey)
         }
     }
 
     /// The features the preset keeps installed.
+    ///
+    /// Recommended is the Developer app's installed set on 2026-11-26.
+    /// Left out on purpose: Agent (it stays out of the first-run preset),
+    /// the Finder actions (they stay out of the first-run preset), fixed
+    /// Space order (turning it on restarts the Dock), and fan control (it was
+    /// not installed, and this Mac may have no controllable fan).
     var features: Set<AppFeature> {
         switch self {
-        case .essential:
-            return [.mixer, .keepAwake,
-                    .monitorCPU, .monitorGPU, .monitorMemory,
-                    .monitorNetwork, .monitorDisk, .monitorPower]
-        case .windows:
-            return [.switcher, .windowLayout, .dockPreview, .dockClick, .windowMaximizer]
-        case .battery:
-            // The lean monitor: battery, memory pressure and the processor,
-            // with nothing that listens to input events.
-            return [.monitorCPU, .monitorMemory, .monitorPower]
+        case .recommended:
+            return [
+                .switcher, .dockPreview, .dockClick, .windowMaximizer, .windowLayout, .autoQuit,
+                .dockPopupRestrict,
+                .scrollInverter, .scrollHorizontal, .scrollZoom, .focusFollowsMouse, .smoothScroll,
+                .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation,
+                .mouseButtonShortcuts, .middleClick, .mouseClickDebounce, .keyboardDebounce,
+                .textSnippets, .superKey, .quitWindowProtection,
+                .clipboardHistory, .pastePlain, .shelf, .urlCleaner, .diskImageInstaller,
+                .mixer, .soundOutputSwitcher, .audioPriority, .micMute, .musicBlock,
+                .keepAwake, .brightness, .extraBrightness, .bluetoothSleep,
+                .quickLauncher, .quickToggles, .quitApps, .colorPicker, .screenOCR, .cleaningMode,
+                .mediaTools, .cleaner, .uninstaller, .homebrew, .appUpdates, .screenshot,
+                .cameraPreview, .radialMenu, .scratchpad, .todos, .commandBar, .screenRecorder,
+                .wallpaper, .killProcess, .portManager,
+                .notch, .notchCalendar, .notchNotifications, .notchGestures, .notchTimer,
+                .notchAccessories, .notchLyrics, .notchQueue, .notchLiveEqualizer,
+                .notchDownloads, .notchWatch, .notchMascot,
+                .monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork, .monitorDisk,
+                .monitorPower, .connectedDevices,
+            ]
+        case .empty:
+            return []
         }
     }
 
-    /// Enable keys switched on along with the install, so the preset's
-    /// features actually work instead of arriving as more toggles to find.
-    /// Presets whose features are on-demand need none.
-    var enableKeys: [String] {
-        switch self {
-        case .essential, .battery:
-            return []
-        case .windows:
-            return [DefaultsKey.switcherEnabled,
-                    DefaultsKey.dockPreviewEnabled,
-                    DefaultsKey.dockClickMinimize,
-                    DefaultsKey.windowMaximizeEnabled]
-        }
-    }
+    /// Presets install features without forcing their switches on. Registered
+    /// defaults keep doing that job, including leaving intrusive controls off.
+    var enableKeys: [String] { [] }
 
     var symbolName: String {
         switch self {
-        case .essential: return "star.fill"
-        case .windows: return "macwindow.on.rectangle"
-        case .battery: return "battery.75percent"
+        case .recommended: return "star.fill"
+        case .empty: return "circle.dashed"
         }
     }
 }

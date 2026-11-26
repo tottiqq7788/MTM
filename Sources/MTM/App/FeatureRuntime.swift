@@ -131,18 +131,20 @@ final class FeatureRuntime: ObservableObject {
         if changed { finishAvailabilityChange() }
     }
 
-    /// Applies a hub preset: its features become the installed set, with
-    /// their enable keys switched on so they work right away, and everything
-    /// else uninstalls. Nothing is deleted, so any feature returns with one
-    /// click, settings intact.
+    /// Installs exactly the preset's features and uninstalls the rest.
+    /// Enable switches are not forced on. Nothing is deleted, so any feature
+    /// returns with one click, settings intact.
     func apply(_ preset: FeaturePreset) {
-        replaceAvailable(with: preset.features, enabling: preset.enableKeys)
+        replaceAvailable(with: preset.features, enabling: preset.enableKeys,
+                         enablingFirstInstalls: false)
     }
 
-    /// Replaces the installed set after the first-run picker. It uses the same
+    /// Replaces the installed set after the first-run choice. It uses the same
     /// availability layer as the hub, so unselected features disappear without
-    /// losing any of their settings.
-    func replaceAvailable(with selected: Set<AppFeature>, enabling keys: [String] = []) {
+    /// losing any of their settings. A preset passes `enablingFirstInstalls:
+    /// false` so a large set does not switch on controls the person never chose.
+    func replaceAvailable(with selected: Set<AppFeature>, enabling keys: [String] = [],
+                          enablingFirstInstalls: Bool = true) {
         for key in keys {
             UserDefaults.standard.set(true, forKey: key)
         }
@@ -150,7 +152,7 @@ final class FeatureRuntime: ObservableObject {
         for feature in AppFeature.allCases
         where mayFlip(feature, to: selected.contains(feature)) {
             let joins = selected.contains(feature)
-            if joins {
+            if joins && enablingFirstInstalls {
                 feature.enableOnFirstInstall(in: .standard, savedValues: savedValues)
             }
             UserDefaults.standard.set(joins, forKey: feature.availabilityKey)
@@ -447,8 +449,8 @@ extension AppFeature {
     /// Why a feature list must refuse to install this feature, ready to show
     /// as a tooltip. `nil` once it is installed: the check reads hardware and
     /// can be wrong, so it is never allowed to strand an existing install
-    /// behind a greyed row. Both the hub and the first-run picker read this,
-    /// so neither can drift from the gate in `FeatureRuntime`.
+    /// behind a greyed row. The hub reads this, and every install still passes
+    /// the same gate in `FeatureRuntime`.
     var installBlockedReason: String? {
         isAvailable ? nil : hardwareUnsupportedReason
     }

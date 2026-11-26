@@ -737,11 +737,11 @@ enum FeatureCatalogTests {
             of: additionalPermissionsAlignment,
             options: .regularExpression) != nil,
                "the additional onboarding permission rows share one leading edge")
-        suite.expect(FeaturePreset.essential.features.flatMap(\.onboardingPermissions).isEmpty,
-               "the essential first-run choice asks for no broad permission")
-        suite.expect(Set(FeaturePreset.windows.features.flatMap(\.onboardingPermissions))
+        suite.expect(FeaturePreset.empty.features.flatMap(\.onboardingPermissions).isEmpty,
+               "starting with nothing asks for no permission")
+        suite.expect(Set(FeaturePreset.recommended.features.flatMap(\.onboardingPermissions))
                 == [.accessibility, .screenRecording],
-               "the windows first-run choice explains exactly its two broad permissions")
+               "the recommended set explains the broad permissions its features use")
         suite.expect(AppFeature.musicBlock.permissions == [.accessibility]
                 && AppFeature.musicBlock.onboardingPermissions.isEmpty,
                "music launch blocking declares its required Accessibility access contextually")
@@ -775,8 +775,8 @@ enum FeatureCatalogTests {
             contentsOfFile: "Sources/MTM/UI/Onboarding/OnboardingView.swift",
             encoding: .utf8)) ?? ""
         suite.expect(featureHubSource.contains("installBlockedReason")
-                && onboardingFeatureSource.contains("installBlockedReason"),
-               "both feature pickers refuse an unsupported install from the same rule")
+                && !onboardingFeatureSource.contains("installBlockedReason"),
+               "the hub refuses an unsupported install, and first-run setup no longer lists features one by one")
         suite.expect(featureHubSource.contains("installableCount"),
                "the hub counts against what this Mac can install, so install-all can finish")
         // The first top-level member opened by `declaration`, with comment lines
@@ -803,9 +803,10 @@ enum FeatureCatalogTests {
         let purposeStepSource = onboardingFeatureSource
             .components(separatedBy: "private struct PurposeStep: View {").dropFirst().first ?? ""
         let compactPurposeBody = compactMember("var body: some View {", in: purposeStepSource)
-        suite.expect(compactPurposeBody.contains("ForEach(FeatureGroup.allCases")
+        suite.expect(compactPurposeBody.contains("ForEach(FeaturePreset.allCases")
+                && !compactPurposeBody.contains("ForEach(FeatureGroup.allCases")
                 && !compactPurposeBody.contains("LazyVStack("),
-               "the onboarding feature picker measures its cards eagerly instead of estimating their height during scrolling")
+               "first-run setup offers the two starting choices and no feature catalog")
         // A lazy stack on the Monitor page re-measures and re-anchors its rows
         // without settling once the Bars options make the menu bar card taller,
         // which hangs Settings on the first scroll. The same kind of source
@@ -1710,8 +1711,9 @@ enum FeatureCatalogTests {
                "Quit apps is an on-demand tool that needs no permission and keeps nothing running")
         suite.expect(AppFeature.quitApps.settingsDestination
                 == FeatureSettingsDestination(.quickTools, sectionAnchor: .quitApps)
-                && !FeaturePreset.allCases.contains { $0.features.contains(.quitApps) },
-               "Quit apps opens its own Quick tools section and joins no preset")
+                && FeaturePreset.recommended.features.contains(.quitApps)
+                && !FeaturePreset.empty.features.contains(.quitApps),
+               "Quit apps opens its own Quick tools section and is part of the recommended set")
         suite.expect(activeSet(.appManagement) == [.homebrew, .appUpdates, .diskImageInstaller],
                "package, update and disk-image installs declare App Management access")
         suite.expect(AppFeature.homebrew.permissions == [.appManagement],
@@ -2027,7 +2029,11 @@ enum FeatureCatalogTests {
                 }
             }()
             suite.expect(!strings.obPurposeTitle.isEmpty && !strings.obPurposeBody.isEmpty
-                    && !strings.obPurposeSkip.isEmpty,
+                    && !strings.obPurposeSkip.isEmpty
+                    && !strings.obPresetRecommendedName.isEmpty
+                    && !strings.obPresetRecommendedDesc.isEmpty
+                    && !strings.obPresetEmptyName.isEmpty
+                    && !strings.obPresetEmptyDesc.isEmpty,
                    "the purpose step speaks \(language.rawValue)")
             suite.expect(!strings.urlCleanerRulesTitle.isEmpty
                     && !strings.urlCleanerRulesAllSites.isEmpty
@@ -2044,34 +2050,25 @@ enum FeatureCatalogTests {
 
         // MARK: Hub presets and energy badges
 
-        suite.expect(FeaturePreset.allCases.count == 3,
-               "three starting points, not another wall of decisions")
-        suite.expect(FeaturePreset.allCases.allSatisfy { !$0.features.isEmpty },
-               "every preset installs something")
-        suite.expect(FeaturePreset.essential.features.contains(.mixer)
-                && FeaturePreset.essential.features.contains(.keepAwake)
-                && FeaturePreset.essential.features.contains(.monitorPower),
-               "the essential preset covers mixer, monitor and keep awake")
-        suite.expect(FeaturePreset.windows.features.allSatisfy { $0.group == .windowsDock },
-               "the windows preset stays inside the windows and Dock group")
-        suite.expect(FeaturePreset.battery.features.allSatisfy {
-                   $0.energyProfile != .mouse && $0.energyProfile != .pointer
-                       && $0.energyProfile != .keyboard
-                       && $0.energyProfile != .inputs
-               },
-               "battery and quiet installs nothing that listens to input")
-        suite.expect(FeaturePreset.battery.features.allSatisfy {
-                   !$0.permissions.contains(.accessibility)
-               },
-               "battery and quiet needs no accessibility permission at all")
+        let leftOutOfRecommended: Set<AppFeature> = [
+            .agent, .finder, .finderCutPaste, .finderRename, .spacesOrder, .fanControl,
+        ]
+        suite.expect(FeaturePreset.allCases.count == 2,
+               "two starting points: a recommended set and an empty install")
+        suite.expect(FeaturePreset.empty.features.isEmpty
+                && FeaturePreset.recommended.features
+                    == Set(AppFeature.allCases).subtracting(leftOutOfRecommended),
+               "recommended installs the captured set, and empty installs nothing")
+        suite.expect(FeaturePreset.allCases.allSatisfy {
+            $0.features.isDisjoint(with: leftOutOfRecommended) && $0.enableKeys.isEmpty
+        }, "neither starting point installs the excluded features or forces a switch on")
         let firstRunSuiteName = "com.mtm.tests.first-run.\(UUID().uuidString)"
         if let firstRunDefaults = UserDefaults(suiteName: firstRunSuiteName) {
             firstRunDefaults.register(defaults: AppFeature.availabilityDefaults)
             FeaturePreset.prepareFirstRunAvailability(in: firstRunDefaults)
-            suite.expect(Set(AppFeature.allCases.filter {
-                firstRunDefaults.bool(forKey: $0.availabilityKey)
-            }) == FeaturePreset.essential.features,
-            "a clean install loads only the essential feature set before onboarding")
+            suite.expect(AppFeature.allCases.allSatisfy {
+                !firstRunDefaults.bool(forKey: $0.availabilityKey)
+            }, "a clean install loads nothing before the person picks a starting set")
 
             for feature in AppFeature.allCases {
                 firstRunDefaults.set(true, forKey: feature.availabilityKey)

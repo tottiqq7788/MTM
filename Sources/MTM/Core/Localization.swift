@@ -902,6 +902,10 @@ struct Strings {
     let obPurposeTitle: String
     let obPurposeBody: String
     let obPurposeSkip: String
+    let obPresetRecommendedName: String
+    let obPresetRecommendedDesc: String
+    let obPresetEmptyName: String
+    let obPresetEmptyDesc: String
 
     // MARK: Settings — monitor / menu bar metrics
     let tabMonitor: String
@@ -1987,9 +1991,13 @@ extension Strings {
         obDoneHint: "Procure o ícone do MTM na barra de menus, no canto superior direito da tela.",
         obLanguageUpdateTitle: "Agora no seu idioma",
         obLanguageUpdateBody: "O MTM agora fala vários idiomas. Escolha o que você prefere usar; dá para mudar quando quiser nos Ajustes.",
-        obPurposeTitle: "O que te trouxe aqui?",
-        obPurposeBody: "Escolha uma configuração pronta ou marque exatamente o que quer usar.",
+        obPurposeTitle: "Como você quer começar?",
+        obPurposeBody: "O conjunto recomendado instala esta seleção pronta. Começar do zero não instala nada.",
         obPurposeSkip: "Você pode adicionar ou remover recursos depois nos Ajustes.",
+        obPresetRecommendedName: "Recomendado",
+        obPresetRecommendedDesc: "Instala este conjunto de recursos já escolhido.",
+        obPresetEmptyName: "Começar do zero",
+        obPresetEmptyDesc: "Não instala nenhum recurso.",
 
         tabMonitor: "Monitor",
         monitorMenuBarSection: "Na barra de menus",
@@ -3060,9 +3068,13 @@ extension Strings {
         obDoneHint: "Look for the MTM icon in the menu bar, at the top right of the screen.",
         obLanguageUpdateTitle: "Now in your language",
         obLanguageUpdateBody: "MTM now speaks several languages. Choose the one you’d like to use; you can change it anytime in Settings.",
-        obPurposeTitle: "What brought you here?",
-        obPurposeBody: "Choose a ready setup or select exactly what you want to use.",
+        obPurposeTitle: "How do you want to start?",
+        obPurposeBody: "The recommended set installs this ready-made setup. Starting empty installs nothing.",
         obPurposeSkip: "You can add or remove features later in Settings.",
+        obPresetRecommendedName: "Recommended",
+        obPresetRecommendedDesc: "Install this ready-made set of features.",
+        obPresetEmptyName: "Start empty",
+        obPresetEmptyDesc: "Install nothing.",
 
         tabMonitor: "Monitor",
         monitorMenuBarSection: "In the menu bar",
