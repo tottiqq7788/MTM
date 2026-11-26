@@ -781,11 +781,13 @@ enum SpacesOrderTests {
                      && SettingsSectionAnchor.spacesOrder.page == .dock
                      && FeatureVisibilitySupport.features(for: .dock).contains(.spacesOrder),
                      "fixed Space order has its own card on the Dock page")
-        suite.expect(FeaturePreset.allCases.allSatisfy {
-                         !$0.features.contains(.spacesOrder)
-                             && !$0.enableKeys.contains(DefaultsKey.spacesOrderEnabled)
-                     },
-                     "no preset installs or turns on a feature that can restart the Dock")
+        suite.expect(FeaturePreset.recommended.features.contains(.spacesOrder)
+                     && !FeaturePreset.empty.features.contains(.spacesOrder)
+                     && FeaturePreset.allCases.allSatisfy {
+                         !$0.enableKeys.contains(DefaultsKey.spacesOrderEnabled)
+                     }
+                     && TottiRecommendedSettings.preferences()[DefaultsKey.spacesOrderEnabled] == nil,
+                     "Totti推荐 installs fixed Space order and leaves the Dock-restarting switch off")
         suite.expect(SettingsBackupSupport.machineStateKeys.isSuperset(of: [marker, restartPending])
                      && SettingsBackupSupport.exportKeys().isDisjoint(with: [marker, restartPending]),
                      "the restore marker and an owed restart belong to this Mac and never travel in a backup")

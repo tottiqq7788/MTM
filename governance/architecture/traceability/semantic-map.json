@@ -12,8 +12,8 @@
       "id": "L0-MTM-002",
       "name": "访达与剪贴板分开",
       "status": "approved",
-      "statement": "菜单栏的访达分区只放新建、复制路径、跳转到剪贴板路径和显示隐藏文件，不放剪切或重命名开关。功能页的「剪贴板」只收访达以外的复制与粘贴：剪贴板历史、粘贴为纯文本、清理 URL。访达窗口里的操作和文件类工具归到「访达与文件」：访达类是访达、剪切和粘贴、重命名；文件类是暂存架和媒体。磁盘映像安装归到工具。新的访达功能不进入首次启动预设。⌘Q 默认关闭；打开后只在访达位于前台且按下单独的 ⌘Q 时关闭全部窗口并隐藏访达，不退出进程。新建不覆盖已有文件；docx、xlsx、pptx 和 pdf 必须是能打开的最小文档。复制出去的路径是原始绝对路径。",
-      "source_refs": ["user-instruction-2026-11-19"]
+      "statement": "菜单栏的访达分区只放新建、复制路径、跳转到剪贴板路径和显示隐藏文件，不放剪切或重命名开关。功能页的「剪贴板」只收访达以外的复制与粘贴：剪贴板历史、粘贴为纯文本、清理 URL。访达窗口里的操作和文件类工具归到「访达与文件」：访达类是访达、剪切和粘贴、重命名；文件类是暂存架和媒体。磁盘映像安装归到工具。从零开始不安装访达、剪切和粘贴、重命名。Totti推荐按 2026-11-26 的指定起始配置安装这三项，并写入当时已经打开的开关，其中包含 ⌘Q。此后新增的访达功能不自动加入 Totti推荐。注册默认值里 ⌘Q 仍然关闭；打开后只在访达位于前台且按下单独的 ⌘Q 时关闭全部窗口并隐藏访达，不退出进程。新建不覆盖已有文件；docx、xlsx、pptx 和 pdf 必须是能打开的最小文档。复制出去的路径是原始绝对路径。",
+      "source_refs": ["user-instruction-2026-11-19", "user-instruction-2026-11-26-totti-preset"]
     },
     {
       "id": "L0-MTM-003",
@@ -57,7 +57,7 @@
       "id": "L1-MTM-002",
       "name": "访达动作与分组",
       "status": "approved",
-      "responsibility": "把剪贴板、访达类和文件类分到对应的功能组和设置侧栏，并让访达分区只执行常用动作。⌘Q 在开关打开且访达位于前台时关窗并隐藏，不退出进程。",
+      "responsibility": "把剪贴板、访达类和文件类分到对应的功能组和设置侧栏，并让访达分区只执行常用动作。⌘Q 在开关打开且访达位于前台时关窗并隐藏，不退出进程。从零开始不安装访达三项。Totti推荐安装这三项，并写入快照里的 ⌘Q 开关。注册默认值仍是关闭。",
       "l0_refs": ["L0-MTM-002"],
       "owners": ["implementation_owner"]
     },
@@ -115,6 +115,8 @@
       "selectors": [
         "Sources/MTM/Core/FeatureCatalog.swift",
         "Sources/MTM/Core/FeaturePresets.swift",
+        "Sources/MTM/Core/TottiRecommendedSettings.swift",
+        "Resources/TottiRecommended.settings.plist",
         "Sources/MTM/Core/FeatureHubStrings.swift",
         "Sources/MTM/Services/Finder",
         "Sources/MTM/UI/MenuPanel/PanelLayout.swift",

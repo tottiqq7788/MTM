@@ -710,10 +710,10 @@ extension Strings {
         obLanguageUpdateTitle: "Artık kendi dilinde",
         obLanguageUpdateBody: "MTM artık birçok dil konuşuyor. Kullanmak istediğin dili seç; bunu istediğin zaman Ayarlar’dan değiştirebilirsin.",
         obPurposeTitle: "Nasıl başlamak istersiniz?",
-        obPurposeBody: "Önerilen set bu hazır seçimi kurar. Sıfırdan başlamak hiçbir şey kurmaz.",
+        obPurposeBody: "Totti bu seçimi kurar ve kısayolları ile anahtarları uygular. Sıfırdan başlamak hiçbir şey kurmaz.",
         obPurposeSkip: "Özellikleri daha sonra Ayarlar’dan değiştirebilirsiniz.",
-        obPresetRecommendedName: "Önerilen",
-        obPresetRecommendedDesc: "Bu hazır seçimi kurar.",
+        obPresetRecommendedName: "Totti",
+        obPresetRecommendedDesc: "Bu işlevleri kurar ve kısayolları ile anahtarları uygular.",
         obPresetEmptyName: "Sıfırdan başla",
         obPresetEmptyDesc: "Hiçbir özellik kurmaz.",
 

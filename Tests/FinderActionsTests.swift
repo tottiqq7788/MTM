@@ -159,10 +159,13 @@ enum FinderActionsTests {
 
     private static func catalog(_ suite: TestSuite) {
         suite.expect(!AppFeature.finder.installedByDefault
-                        && FeaturePreset.allCases.allSatisfy { !$0.features.contains(.finder) }
+                        && !FeaturePreset.empty.features.contains(.finder)
+                        && FeaturePreset.recommended.features.isSuperset(of: [
+                            .finder, .finderCutPaste, .finderRename,
+                        ])
                         && AppFeature.finder.enabledKeys == [DefaultsKey.finderDismissEnabled]
                         && AppFeature.finder.onboardingPermissions.isEmpty,
-                     "Finder is opt-in and command-Q stays off until the settings switch")
+                     "Finder stays out of an empty start; Totti推荐 installs the three Finder actions")
         let suiteName = "com.mtm.tests.finder-actions.\(UUID().uuidString)"
         let fresh = UserDefaults(suiteName: suiteName)!
         AppFeature.finder.enableOnFirstInstall(in: fresh, savedValues: [:])

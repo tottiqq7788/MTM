@@ -328,6 +328,7 @@ if (( TEST )); then
         Sources/MTM/Services/Notch/NotchMusicCommandWriter.swift
         Sources/MTM/Core/FeatureCatalog.swift
         Sources/MTM/Core/FeaturePresets.swift
+        Sources/MTM/Core/TottiRecommendedSettings.swift
         Sources/MTM/Core/FeatureHubStrings.swift
         Sources/MTM/Core/MixerScreenSharingStrings.swift
         Sources/MTM/Core/ShortcutSettingsStrings.swift
@@ -716,6 +717,8 @@ cp "build/$FAN_HELPER_ID" "$STAGE/Contents/Library/LaunchServices/$FAN_HELPER_ID
 mkdir -p "$STAGE/Contents/Frameworks"
 cp "build/$NOW_PLAYING_ADAPTER" "$STAGE/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
 cp Resources/now-playing.pl "$STAGE/Contents/Resources/now-playing.pl"
+cp Resources/TottiRecommended.settings.plist \
+    "$STAGE/Contents/Resources/TottiRecommended.settings.plist"
 cp Resources/com.mtm.app.fan-control.plist \
     "$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"

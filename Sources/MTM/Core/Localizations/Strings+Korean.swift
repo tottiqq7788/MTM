@@ -711,10 +711,10 @@ extension Strings {
         obLanguageUpdateTitle: "내 언어로 사용하기",
         obLanguageUpdateBody: "MTM가 여러 언어를 지원합니다. 사용할 언어를 선택하세요. 설정에서 언제든 변경할 수 있습니다.",
         obPurposeTitle: "어떻게 시작할까요?",
-        obPurposeBody: "추천 세트는 준비된 기능을 설치합니다. 처음부터는 아무것도 설치하지 않습니다.",
+        obPurposeBody: "Totti는 준비된 기능을 설치하고 단축키와 스위치도 적용합니다. 처음부터는 아무것도 설치하지 않습니다.",
         obPurposeSkip: "기능은 나중에 설정에서 추가하거나 제거할 수 있습니다.",
-        obPresetRecommendedName: "추천 세트",
-        obPresetRecommendedDesc: "준비된 기능을 설치합니다.",
+        obPresetRecommendedName: "Totti",
+        obPresetRecommendedDesc: "이 기능들을 설치하고 단축키와 스위치도 적용합니다.",
         obPresetEmptyName: "처음부터",
         obPresetEmptyDesc: "아무 기능도 설치하지 않습니다.",
 

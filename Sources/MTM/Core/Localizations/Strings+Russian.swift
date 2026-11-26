@@ -711,10 +711,10 @@ extension Strings {
         obLanguageUpdateTitle: "Теперь и на вашем языке",
         obLanguageUpdateBody: "Теперь MTM говорит на нескольких языках. Выберите тот, который хотите использовать; в любой момент его можно сменить в Настройках.",
         obPurposeTitle: "С чего начать?",
-        obPurposeBody: "Рекомендуемый набор устанавливает этот готовый состав. С нуля не устанавливается ничего.",
+        obPurposeBody: "Totti устанавливает этот состав и применяет его сочетания клавиш и переключатели. С нуля не устанавливается ничего.",
         obPurposeSkip: "Функции можно добавить или убрать позже в настройках.",
-        obPresetRecommendedName: "Рекомендуемый набор",
-        obPresetRecommendedDesc: "Устанавливает этот готовый состав.",
+        obPresetRecommendedName: "Totti",
+        obPresetRecommendedDesc: "Устанавливает эти функции и применяет сочетания клавиш и переключатели.",
         obPresetEmptyName: "С нуля",
         obPresetEmptyDesc: "Ничего не устанавливает.",
 

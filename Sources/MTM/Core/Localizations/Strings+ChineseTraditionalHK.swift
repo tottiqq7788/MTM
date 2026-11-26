@@ -711,10 +711,10 @@ extension Strings {
         obLanguageUpdateTitle: "現已支援你的語言",
         obLanguageUpdateBody: "MTM 現已支援多種語言。選取你想使用的語言，隨時可在設定中更改。",
         obPurposeTitle: "從哪一套開始？",
-        obPurposeBody: "推薦套裝會裝上這套現成的功能。從零開始則什麼都不裝。",
+        obPurposeBody: "Totti推薦會裝上這套功能，並套用已經配好的快捷鍵和開關。從零開始則什麼都不裝。",
         obPurposeSkip: "之後可隨時在設定中加入或移除功能。",
-        obPresetRecommendedName: "推薦套裝",
-        obPresetRecommendedDesc: "安裝這套已經配好的功能。",
+        obPresetRecommendedName: "Totti推薦",
+        obPresetRecommendedDesc: "安裝這些功能，並套用快捷鍵和開關。",
         obPresetEmptyName: "從零開始",
         obPresetEmptyDesc: "不安裝任何功能。",
 

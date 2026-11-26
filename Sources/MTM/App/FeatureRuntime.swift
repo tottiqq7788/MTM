@@ -132,11 +132,20 @@ final class FeatureRuntime: ObservableObject {
     }
 
     /// Installs exactly the preset's features and uninstalls the rest.
-    /// Enable switches are not forced on. Nothing is deleted, so any feature
+    /// Before onboarding is finished, Totti推荐 also writes its saved
+    /// shortcuts and switches, and 从零开始 removes those keys. A finished
+    /// Mac keeps later edits. Nothing is deleted from disk, so any feature
     /// returns with one click, settings intact.
     func apply(_ preset: FeaturePreset) {
+        let defaults = UserDefaults.standard
+        TottiRecommendedSettings.applyChoice(
+            preset, in: defaults,
+            onboardingFinished: defaults.bool(forKey: DefaultsKey.hasOnboarded))
         replaceAvailable(with: preset.features, enabling: preset.enableKeys,
                          enablingFirstInstalls: false)
+        TottiKeyService.shared.syncWithPreferences()
+        KeyMappingService.shared.syncWithPreferences()
+        TrackpadTapMonitor.refresh()
     }
 
     /// Replaces the installed set after the first-run choice. It uses the same

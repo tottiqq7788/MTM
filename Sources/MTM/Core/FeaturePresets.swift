@@ -4,8 +4,8 @@
 import Foundation
 
 /// The two choices on the first-run purpose step. Applying one installs exactly
-/// its features and uninstalls the rest. Settings and enable switches stay as
-/// they are: a preset does not turn switches on, and nothing is deleted.
+/// its features and uninstalls the rest. Totti推荐 also writes its saved
+/// shortcuts and switches, once, before onboarding is finished.
 enum FeaturePreset: String, CaseIterable, Identifiable {
     case recommended, empty
 
@@ -27,33 +27,25 @@ enum FeaturePreset: String, CaseIterable, Identifiable {
 
     /// The features the preset keeps installed.
     ///
-    /// Recommended is the Developer app's installed set on 2026-11-26.
-    /// Left out on purpose: Agent (it stays out of the first-run preset),
-    /// the Finder actions (they stay out of the first-run preset), fixed
-    /// Space order (turning it on restarts the Dock), and fan control (it was
-    /// not installed, and this Mac may have no controllable fan).
+    /// Recommended is the Developer app's installed set on 2026-11-26, the
+    /// set shown as Totti推荐. Agent stays out of the first-run preset, and
+    /// fan control stays out because this Mac may have no controllable fan.
+    /// Fixed Space order is installed with its switch left off. The Dock
+    /// popup restriction switch is part of the saved setup, and turning that
+    /// on restarts the Dock once.
     var features: Set<AppFeature> {
         switch self {
         case .recommended:
             return [
-                .switcher, .dockPreview, .dockClick, .windowMaximizer, .windowLayout, .autoQuit,
-                .dockPopupRestrict,
-                .scrollInverter, .scrollHorizontal, .scrollZoom, .focusFollowsMouse, .smoothScroll,
-                .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation,
-                .mouseButtonShortcuts, .middleClick, .mouseClickDebounce, .keyboardDebounce,
-                .textSnippets, .superKey, .quitWindowProtection,
-                .clipboardHistory, .pastePlain, .shelf, .urlCleaner, .diskImageInstaller,
-                .mixer, .soundOutputSwitcher, .audioPriority, .micMute, .musicBlock,
-                .keepAwake, .brightness, .extraBrightness, .bluetoothSleep,
-                .quickLauncher, .quickToggles, .quitApps, .colorPicker, .screenOCR, .cleaningMode,
-                .mediaTools, .cleaner, .uninstaller, .homebrew, .appUpdates, .screenshot,
-                .cameraPreview, .radialMenu, .scratchpad, .todos, .commandBar, .screenRecorder,
-                .wallpaper, .killProcess, .portManager,
-                .notch, .notchCalendar, .notchNotifications, .notchGestures, .notchTimer,
-                .notchAccessories, .notchLyrics, .notchQueue, .notchLiveEqualizer,
-                .notchDownloads, .notchWatch, .notchMascot,
-                .monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork, .monitorDisk,
-                .monitorPower, .connectedDevices,
+                .switcher, .dockPreview, .dockClick, .spacesOrder, .dockPopupRestrict,
+                .scrollInverter, .scrollHorizontal, .superKey, .quitWindowProtection,
+                .clipboardHistory, .pastePlain, .finderCutPaste, .finderRename, .shelf,
+                .urlCleaner, .finder,
+                .mixer, .soundOutputSwitcher, .audioPriority, .micMute,
+                .keepAwake, .brightness,
+                .quickToggles, .colorPicker, .screenOCR, .cleaningMode, .mediaTools,
+                .cleaner, .uninstaller, .scratchpad, .todos, .cameraPreview, .commandBar,
+                .wallpaper, .killProcess,
             ]
         case .empty:
             return []

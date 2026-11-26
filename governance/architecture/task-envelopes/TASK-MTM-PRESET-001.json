@@ -1,0 +1,40 @@
+{
+  "schema_version": "task-envelope:v0.1",
+  "task_id": "TASK-MTM-PRESET-001",
+  "role": "implementation_owner",
+  "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
+  "work_package_id": "WP-MTM-PRESET-001",
+  "allowed_scope": [
+    "Totti推荐的安装集合",
+    "首次引导里选择 Totti推荐时写入的快捷键和开关",
+    "首次引导尚未完成时，从零开始清掉这份快照里的键",
+    "引导文案里的套装名称",
+    "构建产物带上这份设置快照",
+    "L0-MTM-002 里关于首次启动预设的那一句",
+    "上述行为的单元测试"
+  ],
+  "l0_impact": "modify_existing",
+  "l0_rule_ids": ["L0-MTM-002", "L0-MTM-006"],
+  "must_preserve": [
+    "L0-MTM-001",
+    "L0-MTM-006：Agent 默认不安装，也不进入首次启动预设",
+    "每个源文件既有的 SPDX 与版权行",
+    "注册默认值里 ⌘Q 仍然关闭",
+    "⌘Q 打开后只在访达前台关窗并隐藏，不退出进程",
+    "固定 Space 顺序的开关保持关闭，选择这套不为此重启 Dock"
+  ],
+  "must_reject": [
+    "把 API Key、钥匙串账户或 agentModels 写进预设",
+    "把 Agent 放进 Totti推荐",
+    "把 agentRequireConfirmation 写成关闭",
+    "把这台 Mac 的设备标识、窗口位置或 Dock 备份标记写进预设",
+    "完成引导之后再次选择这套时覆盖后来改过的设置",
+    "⌘Q 退出访达进程"
+  ],
+  "required_evidence": ["static", "unit"],
+  "stop_conditions": [
+    "若必须把密钥或钥匙串账户写进仓库才能编译，停止",
+    "若改动会删除版权声明或更换 bundle id，停止"
+  ],
+  "notes": "用户于 2026-11-26 要求执行。快照来自当时正在运行的 com.mtm.app.dev，不包含凭证。"
+}

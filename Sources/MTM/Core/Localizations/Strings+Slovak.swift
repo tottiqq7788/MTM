@@ -710,10 +710,10 @@ extension Strings {
         obLanguageUpdateTitle: "Teraz aj vo vašom jazyku",
         obLanguageUpdateBody: "MTM teraz hovorí viacerými jazykmi. Vyberte si ten, ktorý chcete používať; kedykoľvek ho zmeníte v Nastaveniach.",
         obPurposeTitle: "Čím chcete začať?",
-        obPurposeBody: "Odporúčaná sada nainštaluje tento hotový výber. Začať od nuly nenainštaluje nič.",
+        obPurposeBody: "Totti nainštaluje tento výber a použije jeho skratky a prepínače. Začať od nuly nenainštaluje nič.",
         obPurposeSkip: "Funkcie môžete neskôr pridať alebo odstrániť v Nastaveniach.",
-        obPresetRecommendedName: "Odporúčané",
-        obPresetRecommendedDesc: "Nainštaluje tento hotový výber.",
+        obPresetRecommendedName: "Totti",
+        obPresetRecommendedDesc: "Nainštaluje tieto funkcie a použije skratky a prepínače.",
         obPresetEmptyName: "Začať od nuly",
         obPresetEmptyDesc: "Nenainštaluje žiadnu funkciu.",
 

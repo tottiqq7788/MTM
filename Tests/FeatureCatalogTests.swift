@@ -1711,9 +1711,9 @@ enum FeatureCatalogTests {
                "Quit apps is an on-demand tool that needs no permission and keeps nothing running")
         suite.expect(AppFeature.quitApps.settingsDestination
                 == FeatureSettingsDestination(.quickTools, sectionAnchor: .quitApps)
-                && FeaturePreset.recommended.features.contains(.quitApps)
+                && !FeaturePreset.recommended.features.contains(.quitApps)
                 && !FeaturePreset.empty.features.contains(.quitApps),
-               "Quit apps opens its own Quick tools section and is part of the recommended set")
+               "Quit apps opens its own Quick tools section and stays out of both starting sets")
         suite.expect(activeSet(.appManagement) == [.homebrew, .appUpdates, .diskImageInstaller],
                "package, update and disk-image installs declare App Management access")
         suite.expect(AppFeature.homebrew.permissions == [.appManagement],
@@ -2050,18 +2050,69 @@ enum FeatureCatalogTests {
 
         // MARK: Hub presets and energy badges
 
-        let leftOutOfRecommended: Set<AppFeature> = [
-            .agent, .finder, .finderCutPaste, .finderRename, .spacesOrder, .fanControl,
+        let recommended: Set<AppFeature> = [
+            .switcher, .dockPreview, .dockClick, .spacesOrder, .dockPopupRestrict,
+            .scrollInverter, .scrollHorizontal, .superKey, .quitWindowProtection,
+            .clipboardHistory, .pastePlain, .finderCutPaste, .finderRename, .shelf,
+            .urlCleaner, .finder,
+            .mixer, .soundOutputSwitcher, .audioPriority, .micMute,
+            .keepAwake, .brightness,
+            .quickToggles, .colorPicker, .screenOCR, .cleaningMode, .mediaTools,
+            .cleaner, .uninstaller, .scratchpad, .todos, .cameraPreview, .commandBar,
+            .wallpaper, .killProcess,
         ]
         suite.expect(FeaturePreset.allCases.count == 2,
-               "two starting points: a recommended set and an empty install")
+               "two starting points: Totti推荐 and an empty install")
         suite.expect(FeaturePreset.empty.features.isEmpty
-                && FeaturePreset.recommended.features
-                    == Set(AppFeature.allCases).subtracting(leftOutOfRecommended),
-               "recommended installs the captured set, and empty installs nothing")
+                && FeaturePreset.recommended.features == recommended
+                && recommended.count == 35,
+               "Totti推荐 installs the captured set, and empty installs nothing")
         suite.expect(FeaturePreset.allCases.allSatisfy {
-            $0.features.isDisjoint(with: leftOutOfRecommended) && $0.enableKeys.isEmpty
-        }, "neither starting point installs the excluded features or forces a switch on")
+            $0.features.isDisjoint(with: [.agent, .fanControl]) && $0.enableKeys.isEmpty
+        }, "neither starting point installs Agent or fan control, or forces a switch through enable keys")
+        let snapshot = TottiRecommendedSettings.preferences()
+        let forbidden = [
+            "agentModels", "agentModel", "agentRequireConfirmation", "agentShortcut",
+            DefaultsKey.audioPriorityDeviceNames, DefaultsKey.audioPriorityInputUIDs,
+            DefaultsKey.audioPriorityOutputUIDs, DefaultsKey.dockPopupRestrictHasBackup,
+            DefaultsKey.hasOnboarded, DefaultsKey.spacesOrderEnabled,
+        ]
+        suite.expect(!snapshot.isEmpty && forbidden.allSatisfy { snapshot[$0] == nil },
+               "the Totti snapshot has settings and none of the secret or per-Mac keys")
+        let snapshotName = "com.mtm.tests.totti-preset.\(UUID().uuidString)"
+        if let snapshotDefaults = UserDefaults(suiteName: snapshotName) {
+            TottiRecommendedSettings.applyChoice(.recommended, in: snapshotDefaults,
+                                                 onboardingFinished: false)
+            let mappings = KeyMappingStore.load(from: snapshotDefaults.string(forKey: DefaultsKey.keyMappings))
+            suite.expect(snapshotDefaults.bool(forKey: DefaultsKey.tottiKeyEnabled)
+                    && snapshotDefaults.string(forKey: DefaultsKey.clipboardHistoryShortcut) == "totti:9"
+                    && snapshotDefaults.string(forKey: DefaultsKey.keepAwakeShortcut) == "totti:12"
+                    && snapshotDefaults.string(forKey: DefaultsKey.todosShortcut) == "totti:41"
+                    && snapshotDefaults.string(forKey: DefaultsKey.screenBlackoutShortcut) == "totti:0"
+                    && snapshotDefaults.bool(forKey: DefaultsKey.finderDismissEnabled)
+                    && snapshotDefaults.bool(forKey: DefaultsKey.dockPopupRestrictEnabled)
+                    && mappings.contains {
+                        $0.name == "向左" && $0.source.keyCode == 38
+                            && $0.source.modifiers == GlobalShortcutModifiers.totti.rawValue
+                            && $0.target.keyCode == 123 && $0.target.modifiers == 0
+                    },
+                   "choosing Totti推荐 writes the Totti key, Totti+J as left, and the saved switches")
+            TottiRecommendedSettings.applyChoice(.recommended, in: snapshotDefaults,
+                                                 onboardingFinished: true)
+            snapshotDefaults.set(false, forKey: DefaultsKey.tottiKeyEnabled)
+            TottiRecommendedSettings.applyChoice(.recommended, in: snapshotDefaults,
+                                                 onboardingFinished: true)
+            suite.expect(snapshotDefaults.bool(forKey: DefaultsKey.tottiKeyEnabled) == false,
+                   "a finished setup does not overwrite later edits with the snapshot")
+            TottiRecommendedSettings.applyChoice(.empty, in: snapshotDefaults,
+                                                 onboardingFinished: false)
+            suite.expect(snapshotDefaults.object(forKey: DefaultsKey.tottiKeyEnabled) == nil
+                    && snapshotDefaults.object(forKey: DefaultsKey.keyMappings) == nil,
+                   "starting empty during first run removes the Totti snapshot")
+            snapshotDefaults.removePersistentDomain(forName: snapshotName)
+        } else {
+            suite.expect(false, "Totti snapshot defaults suite can be created")
+        }
         let firstRunSuiteName = "com.mtm.tests.first-run.\(UUID().uuidString)"
         if let firstRunDefaults = UserDefaults(suiteName: firstRunSuiteName) {
             firstRunDefaults.register(defaults: AppFeature.availabilityDefaults)

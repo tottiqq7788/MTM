@@ -710,10 +710,10 @@ extension Strings {
         obLanguageUpdateTitle: "Maintenant dans votre langue",
         obLanguageUpdateBody: "MTM parle désormais plusieurs langues. Choisissez celle que vous voulez utiliser\u{00A0}; vous pouvez en changer à tout moment dans les Réglages.",
         obPurposeTitle: "Par où commencer\u{00A0}?",
-        obPurposeBody: "L’ensemble recommandé installe cette sélection prête. Partir de zéro n’installe rien.",
+        obPurposeBody: "Totti installe cette sélection et applique ses raccourcis et ses interrupteurs. Partir de zéro n’installe rien.",
         obPurposeSkip: "Vous pourrez ajouter ou retirer des fonctions dans les Réglages.",
-        obPresetRecommendedName: "Recommandé",
-        obPresetRecommendedDesc: "Installe cette sélection prête.",
+        obPresetRecommendedName: "Totti",
+        obPresetRecommendedDesc: "Installe ces fonctions et applique les raccourcis et les interrupteurs.",
         obPresetEmptyName: "Partir de zéro",
         obPresetEmptyDesc: "N’installe aucune fonction.",
 
