@@ -1,0 +1,15 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-HYGIENE-001-unit",
+  "work_package_id": "WP-MTM-HYGIENE-001",
+  "commit": "a10f0991ba015749b74ae03787575183bddf016b",
+  "type": "unit",
+  "status": "passed",
+  "command_or_source": "./build.sh --test",
+  "result_summary": "在 a10f099 的干净工作树上 TESTS OK（118672 checks）。PREFERENCE CLEANUP、UNINSTALL SPACES、DEVELOPER INSTALL ISOLATION 通过。原先的 6 条失败已消失：超级键录制接管、待办直引号、待办法文空格、安全输入守卫条数、按键映射俄文和乌克兰文破折号。",
+  "limitations": [
+    "工作包不要求运行态 E2E，本次没有做",
+    "EV-MTM-AGENT-001-unit 仍是 failed，绑定 59b0a6057d46432c9aa874147b322c4a673a7efc，本次不改写",
+    "本收口提交在这次测试之后，只增加证据、收口字段和 1.23.2 的版本号"
+  ]
+}

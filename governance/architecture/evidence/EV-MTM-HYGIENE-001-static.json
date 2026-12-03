@@ -1,0 +1,13 @@
+{
+  "schema_version": "evidence:v0.1",
+  "evidence_id": "EV-MTM-HYGIENE-001-static",
+  "work_package_id": "WP-MTM-HYGIENE-001",
+  "commit": "a10f0991ba015749b74ae03787575183bddf016b",
+  "type": "static",
+  "status": "passed",
+  "command_or_source": "python3 governance/architecture/tools/audit_project.py",
+  "result_summary": "在 a10f099 的干净工作树上审计 status passed。冻结基线仍是 752660e524d63990c84fc9bd1a79a3df3a53222d。语义地图没有新增 L0。",
+  "limitations": [
+    "审计脚本只核对治理结构和引用，不评价产品行为，也不代替全量单元测试"
+  ]
+}

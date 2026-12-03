@@ -2,7 +2,7 @@
   "schema_version": "work-package:v0.1",
   "work_package_id": "WP-MTM-HYGIENE-001",
   "name": "对齐全量测试、版本协议和治理缺口",
-  "status": "approved",
+  "status": "closed",
   "baseline_commit": "752660e524d63990c84fc9bd1a79a3df3a53222d",
   "l0_impact": "none",
   "l0_rule_ids": [],
@@ -60,5 +60,10 @@
     "全量测试在已知 6 条修好后仍失败，不写通过证据，不打收口那一档版本"
   ],
   "required_evidence": ["static", "unit"],
+  "closeout": {
+    "status": "closed",
+    "commit": "a10f0991ba015749b74ae03787575183bddf016b",
+    "evidence": ["EV-MTM-HYGIENE-001-static", "EV-MTM-HYGIENE-001-unit"]
+  },
   "notes": "用户于 2026-12-03 确认清理规划后本包为 approved。不影响现有六条 L0。已在产品中但没有 L0、本次不补规则的行为：Totti 键本身、按键映射的产品语义、清洁模式和临时黑屏、设置侧边栏换页。下一轮改到它们时先重新准入。Inventory 继续空着。历史证据保持原样。"
 }
