@@ -176,7 +176,7 @@ extension KeyMappingStrings {
         duplicateName: "Такое название уже есть.",
         duplicateSource: "Это сочетание уже назначено.",
         targetContainsTotti: "Цель не может содержать клавишу Totti.",
-        identical: "Источник и цель — одна и та же клавиша.",
+        identical: "Источник и цель: одна и та же клавиша.",
         superKeyHint: "Правила вроде totti+J для стрелки влево находятся в Назначении клавиш.",
         searchArrow: "стрелка влево"
     )
@@ -495,7 +495,7 @@ extension KeyMappingStrings {
         duplicateName: "Така назва вже є.",
         duplicateSource: "Це поєднання вже призначено.",
         targetContainsTotti: "Ціль не може містити клавішу Totti.",
-        identical: "Джерело і ціль — одна й та сама клавіша.",
+        identical: "Джерело і ціль: одна й та сама клавіша.",
         superKeyHint: "Правила на зразок totti+J для стрілки ліворуч є в Призначенні клавіш.",
         searchArrow: "стрілка ліворуч"
     )

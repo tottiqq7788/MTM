@@ -2213,6 +2213,9 @@ enum SwitcherSupport {
         var actionKeysByLayout: [GlobalShortcutModifiers: [Int64]] = [:]
         for mask in 1...GlobalShortcutModifiers.validMask.rawValue {
             let modifiers = GlobalShortcutModifiers(rawValue: mask)
+            // Carbon hotkeys never carry Totti. Counting that bit would register
+            // combinations the session cannot see and double the guard set.
+            guard !modifiers.contains(.totti) else { continue }
             guard modifiers.intersection(shortcut.modifiers) == shortcut.modifiers else { continue }
             // Control and Option do not select a different character table.
             // Resolve each table once before this Carbon callback returns.

@@ -2,7 +2,7 @@
 
 本仓库使用项目治理控制面。机器可读治理对象是项目事实入口，本文件只提供工作协议，不重复业务规则。
 
-规范：`governanceStandard` v0.1.1，规范根 `governance/`（子目录，`--mode existing`）。治理骨架已接入，onboarding 尚未完成；下一步是「存量系统发现」。不要从代码自动批准 L0。
+规范：`governanceStandard` v0.1.1，规范根 `governance/`（子目录，`--mode existing`）。治理骨架已接入。冻结基线不重冻。没有 Inventory。未批准行为不能从代码补成 L0。下一轮产品改动先走架构准入。
 
 ## 权威入口
 
@@ -60,7 +60,7 @@ python3 governance/architecture/tools/audit_project.py
 
 用户看到的版本是 `Resources/Info.plist` 的 `CFBundleShortVersionString`，形式为 `X.Y.Z`，三段都是非负整数，不带 beta、rc 或其他后缀。`CFBundleVersion` 是构建号，纯十进制整数字符串。短版本每升一档，构建号在当前值上加 1。关于页通过 `AppInfo.version` 读取短版本，不要在 Swift 里另写一份当前版本。
 
-当前基线是短版本 `1.11.0`、构建号 `18`。只写本协议、还没有提交时，不要提前改这两个值。
+当前基线是短版本 `1.23.1`、构建号 `35`。只写本协议、还没有提交时，不要提前改这两个值。
 
 三段的含义：
 

@@ -326,8 +326,10 @@ enum SuperKeyTapContract {
         recording.send(key(trigger, down: false))
         recording.send(key(0, flags: .maskCommand))
         recording.send(key(0, down: false, flags: .maskCommand))
+        // Flags never carry Totti, so the recorded chord is the super-key
+        // modifiers without that bit. validMask includes it for stored shortcuts.
         suite.expect(captured.map { $0.0 } == [12, 0]
-                && captured.map { $0.1 } == [.validMask, .command]
+                && captured.map { $0.1 } == [.validMask.subtracting(.totti), .command]
                 && leaked == 0 && State.inputSourceChanges == 0 && service.soloWrites.isEmpty && !service.state.isHeld,
                      "recording owns Super key chords and solo taps after a remapper restart, preserves ordinary shortcuts, "
                      + "and leaks no keys to a later session listener")
