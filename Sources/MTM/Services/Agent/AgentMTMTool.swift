@@ -3,13 +3,16 @@
 
 import Foundation
 
-/// Runs the bundled `mtm` binary. Arguments are passed one by one, never
+/// Runs the bundled `mtm` client. Arguments are passed one by one, never
 /// through a shell. `--yes` is added only when this call was allowed.
+///
+/// The file is `mtm-cli`, not `mtm`. The app executable is `MTM`, and on a
+/// case-insensitive volume those two names are the same file.
 enum AgentMTMTool {
     static func executableURL(bundle: Bundle = .main) -> URL? {
         bundle.executableURL?
             .deletingLastPathComponent()
-            .appendingPathComponent("mtm")
+            .appendingPathComponent("mtm-cli")
     }
 
     static func run(arguments: [String],

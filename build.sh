@@ -152,7 +152,7 @@ write_swift_output_file_map() {
 
 finalize_installed_bundle_after_child() {
     local bundle="$1"
-    local cli="$bundle/Contents/MacOS/mtm"
+    local cli="$bundle/Contents/MacOS/mtm-cli"
     local helper="$bundle/Contents/Library/LaunchServices/$FAN_HELPER_ID"
     local adapter="$bundle/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
     local devid
@@ -648,10 +648,12 @@ swiftc "${APP_OPTIMIZATION_FLAGS[@]}" -incremental -enable-batch-mode -j "$(sysc
 xcrun dyld_info -imports "build/$EXECUTABLE" | awk -f Tests/AudioTapImports.awk
 
 echo "▸ Compiling mtm CLI…"
+# Not build/mtm: on a case-insensitive volume that is the same file as
+# build/MTM, so the CLI would replace the app before the bundle is assembled.
 swiftc -parse-as-library "${APP_OPTIMIZATION_FLAGS[@]}" -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" \
     Sources/MTM/Services/CLI/CLIProtocol.swift \
     Sources/MTMCLI/main.swift \
-    -o build/mtm
+    -o build/mtm-cli
 
 echo "▸ Compiling protected fan helper…"
 swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${BUILD_VARIANT_FLAGS[@]}" \
@@ -712,7 +714,7 @@ STAGE="$STAGE_TMP/$APP_NAME.app"
 mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources" \
     "$STAGE/Contents/Library/LaunchDaemons" "$STAGE/Contents/Library/LaunchServices"
 cp "build/$EXECUTABLE" "$STAGE/Contents/MacOS/$EXECUTABLE"
-cp build/mtm "$STAGE/Contents/MacOS/mtm"
+cp build/mtm-cli "$STAGE/Contents/MacOS/mtm-cli"
 cp "build/$FAN_HELPER_ID" "$STAGE/Contents/Library/LaunchServices/$FAN_HELPER_ID"
 mkdir -p "$STAGE/Contents/Frameworks"
 cp "build/$NOW_PLAYING_ADAPTER" "$STAGE/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
@@ -833,7 +835,7 @@ codesign_now_playing_adapter() {
 sign_bundle() {
     local bundle="$1"
     local executable="$bundle/Contents/MacOS/$EXECUTABLE"
-    local cli="$bundle/Contents/MacOS/mtm"
+    local cli="$bundle/Contents/MacOS/mtm-cli"
     local helper="$bundle/Contents/Library/LaunchServices/$FAN_HELPER_ID"
     local adapter="$bundle/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
 
